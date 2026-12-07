@@ -8,9 +8,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 test('names a song after its file', async () => {
   const bytes = new ArrayBuffer(3);
-  const file = Object.assign(new File([], 'My Song.MP3'), { arrayBuffer: async () => bytes });
+  const file = Object.assign(new File([], 'My Song.M4A'), { arrayBuffer: async () => bytes });
   const source = fromFile(file);
-  expect(source).toMatchObject({ title: 'My Song', fileName: 'My Song.MP3' });
+  expect(source).toMatchObject({ title: 'My Song', fileName: 'My Song.M4A' });
   expect(source.credit).toBeUndefined();
   expect(await source.load(signal)).toBe(bytes);
 });

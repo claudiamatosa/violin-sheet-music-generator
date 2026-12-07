@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { chooseMp3, mockSongs, openApp, reachPractice, reachReview } from './helpers';
+import { chooseFile, mockSongs, openApp, reachPractice, reachReview } from './helpers';
 
 const screens: Record<string, (page: Page) => Promise<unknown>> = {
   import: async (page) => {
@@ -9,12 +9,12 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   },
   processing: async (page) => {
     await openApp(page, 'slow');
-    await chooseMp3(page);
+    await chooseFile(page);
     await page.getByRole('progressbar').waitFor();
   },
   error: async (page) => {
     await openApp(page, 'no-melody');
-    await chooseMp3(page);
+    await chooseFile(page);
     await page.getByRole('alert').waitFor();
   },
   review: reachReview,

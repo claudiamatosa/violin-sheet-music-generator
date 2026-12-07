@@ -14,11 +14,11 @@ claude plugin install figma@claude-plugins-official
 
 then sign in through `/mcp`. Other tools can connect to `https://mcp.figma.com/mcp`.
 
-## Keep components in sync, both ways
+## Always keep Figma and the code in sync, both ways
 
-A component change is finished only when Figma and the code match.
+This covers components, text, states and screens. A change to any of them is finished only when Figma and the code match, so do it without being asked and before committing.
 
-- **Changed in code:** update the Figma component in the same piece of work, then check the screens that use it.
+- **Changed in code:** update Figma in the same piece of work, then check the screens that use it.
 - **Changed in Figma:** update the component, its CSS and its story to match.
 - **They already differ:** ask the user which is right. Don't overwrite either one.
 

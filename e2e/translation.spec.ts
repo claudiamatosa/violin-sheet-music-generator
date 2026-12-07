@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { chooseMp3, fixture, mockSongs, type Scenario } from './helpers';
+import { chooseFile, fixture, mockSongs, type Scenario } from './helpers';
 
 // The pseudo language wraps every translated message in ⟦ ⟧, so anything without it was hard-coded.
 const openPseudo = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}&lang=en-XA`);
@@ -82,6 +82,6 @@ test('falls back to English for a language we do not have', async ({ browser }) 
   const page = await (await browser.newContext({ locale: 'is-IS' })).newPage();
   await page.goto('http://127.0.0.1:4179/?engine=ok');
   await expect(page.getByRole('heading', { level: 1, name: 'From audio to violin score' })).toBeVisible();
-  await chooseMp3(page);
+  await chooseFile(page);
   await expect(page.getByText('Ready to export')).toBeVisible();
 });

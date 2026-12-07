@@ -1,6 +1,6 @@
 # Counterpart
 
-Turns a sung song into a violin part and a backing track. Everything runs in the browser; songs are never uploaded.
+Turns a sung song into a violin part and a backing track. Add an MP3, WAV, M4A, AAC, FLAC or OGG file, or find a song online. Everything runs in the browser; songs are never uploaded.
 
 This is an experiment. Scores are drafts: pitch is usually good, rhythm is simplified and can be wrong.
 

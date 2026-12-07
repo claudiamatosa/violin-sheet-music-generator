@@ -7,9 +7,9 @@ import { ImportPage } from './ImportPage';
 
 const file = new File(['x'], 'song.mp3');
 
-test('starts with an MP3, a found song or a saved practice', async () => {
+test('starts with an audio file, a found song or a saved practice', async () => {
   const { user, store } = renderInApp(<ImportPage />);
-  await user.upload(screen.getByLabelText('Choose MP3'), file);
+  await user.upload(screen.getByLabelText('Choose audio file'), file);
   expect(store.process).toHaveBeenLastCalledWith(expect.objectContaining({ fileName: 'song.mp3' }));
   await user.click(screen.getByRole('button', { name: `Import ${SUGGESTED_SONGS[0].title}` }));
   expect(store.process).toHaveBeenLastCalledWith(
@@ -32,6 +32,6 @@ test('asks for another song when the same one would fail again', async () => {
   const { user, store } = renderInApp(<ImportPage />, { problem: { reason: 'no-melody' } });
   expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t find a clear melody');
   expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
-  await user.upload(screen.getByLabelText('Choose another MP3'), file);
+  await user.upload(screen.getByLabelText('Choose another file'), file);
   expect(store.process).toHaveBeenCalledOnce();
 });

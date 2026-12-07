@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { chooseMp3, openApp, type Scenario } from './helpers';
+import { chooseFile, openApp, type Scenario } from './helpers';
 
 test('shows progress and can be cancelled', async ({ page }) => {
   await openApp(page, 'slow');
-  await chooseMp3(page);
+  await chooseFile(page);
   await expect(page.getByRole('heading', { name: 'Making your violin score' })).toBeVisible();
   const bar = page.getByRole('progressbar');
   await expect.poll(async () => Number(await bar.getAttribute('aria-valuenow'))).toBeGreaterThan(10);
@@ -27,16 +27,16 @@ const failures: [Scenario, string][] = [
 for (const [scenario, message] of failures) {
   test(`explains the "${scenario}" failure and lets you start again`, async ({ page }) => {
     await openApp(page, scenario);
-    await chooseMp3(page);
+    await chooseFile(page);
     await expect(page.getByRole('alert')).toContainText(message);
     await expect(page.getByLabel('Open practice file')).toBeAttached();
-    await expect(page.getByLabel(/Choose (another )?MP3/)).toBeAttached();
+    await expect(page.getByLabel(/Choose (another|audio) file/)).toBeAttached();
   });
 }
 
 test('tries the same song again after a failed download', async ({ page }) => {
   await openApp(page, 'download');
-  await chooseMp3(page);
+  await chooseFile(page);
   await expect(page.getByRole('alert')).toContainText('The audio tools didn’t download');
   await page.evaluate(() => history.replaceState(null, '', '?engine=ok'));
   await page.getByRole('button', { name: 'Try again' }).click();
@@ -45,7 +45,7 @@ test('tries the same song again after a failed download', async ({ page }) => {
 
 test('keeps a readable log of what has happened', async ({ page }) => {
   await openApp(page, 'slow');
-  await chooseMp3(page);
+  await chooseFile(page);
   const log = page.getByRole('log', { name: 'What’s happening' });
   await expect(log).toContainText('Opened northbound.mp3, 0:12 long');
   await expect(log).toContainText('The audio tools are ready');

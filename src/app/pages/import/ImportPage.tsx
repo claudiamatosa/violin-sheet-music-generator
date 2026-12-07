@@ -2,6 +2,7 @@ import { AppShell } from '@/app/components/AppShell/AppShell';
 import { OutputOverview } from '@/app/components/OutputOverview/OutputOverview';
 import { DropZone } from '@/app/pages/import/components/DropZone/DropZone';
 import { SongFinder } from '@/app/pages/import/components/SongFinder/SongFinder';
+import { ACCEPTED_AUDIO } from '@/core/audio/formats';
 import { useProjectStore } from '@/core/project/projectStore';
 import { fromFile, fromSong } from '@/core/project/sources';
 import { Badge } from '@/design-system/components/Badge/Badge';
@@ -43,7 +44,7 @@ export function ImportPage() {
                       {t('action.tryAgain')}
                     </Button>
                   )}
-                  <FileButton appearance={retry ? 'secondary' : 'primary'} accept=".mp3,audio/mpeg" onFile={importFile}>
+                  <FileButton appearance={retry ? 'secondary' : 'primary'} accept={ACCEPTED_AUDIO} onFile={importFile}>
                     {t('import.another')}
                   </FileButton>
                 </>

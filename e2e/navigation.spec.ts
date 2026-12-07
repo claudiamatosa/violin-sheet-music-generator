@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { chooseMp3, openApp, reachPractice, reachReview } from './helpers';
+import { chooseFile, openApp, reachPractice, reachReview } from './helpers';
 
 const importTitle = 'From audio to violin score';
 
 test('gives every page its own address', async ({ page }) => {
   await openApp(page);
-  await chooseMp3(page);
+  await chooseFile(page);
   await expect(page).toHaveURL(/#\/review$/);
   await page.getByRole('link', { name: 'Open full score' }).click();
   await expect(page).toHaveURL(/#\/practice$/);
@@ -33,7 +33,7 @@ test('keeps the score while looking at the import page', async ({ page }) => {
 
 test('stops processing when leaving with the back button', async ({ page }) => {
   await openApp(page, 'slow');
-  await chooseMp3(page);
+  await chooseFile(page);
   await expect(page).toHaveURL(/#\/processing$/);
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();

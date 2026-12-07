@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { chooseMp3, fixture, mockSongs, openApp, search } from './helpers';
+import { chooseFile, fixture, mockSongs, openApp, search } from './helpers';
 
 test('turns an MP3 into a score and backing track', async ({ page }) => {
   await openApp(page);
-  await chooseMp3(page);
+  await chooseFile(page);
   await expect(page.getByText('Ready to export')).toBeVisible();
   await expect(
     page
@@ -14,7 +14,17 @@ test('turns an MP3 into a score and backing track', async ({ page }) => {
   await expect(page.getByText('northbound.mp3')).toBeVisible();
 });
 
-test('accepts an MP3 dropped onto the page', async ({ page }) => {
+for (const format of ['wav', 'm4a', 'aac', 'flac', 'ogg', 'opus']) {
+  test(`turns a ${format} file into a score`, async ({ page }) => {
+    await openApp(page);
+    await chooseFile(page, `tone.${format}`);
+    await expect(page.getByText('Ready to export')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
+    await expect(page.getByText(`tone.${format}`)).toBeVisible();
+  });
+}
+
+test('accepts a song dropped onto the page', async ({ page }) => {
   await openApp(page);
   const transfer = await page.evaluateHandle(
     async (bytes) => {
@@ -24,24 +34,24 @@ test('accepts an MP3 dropped onto the page', async ({ page }) => {
     },
     [...(await import('node:fs')).readFileSync(fixture('northbound.mp3'))],
   );
-  const zone = page.getByRole('group', { name: 'Add an MP3' });
+  const zone = page.getByRole('group', { name: 'Add an audio file' });
   await zone.dispatchEvent('dragover', { dataTransfer: transfer });
-  await expect(zone).toContainText('Drop to add your MP3');
+  await expect(zone).toContainText('Drop to add your song');
   await zone.dispatchEvent('drop', { dataTransfer: transfer });
   await expect(page.getByRole('heading', { level: 1, name: 'dropped' })).toBeVisible();
 });
 
-test('explains when the file is not an MP3, then accepts a good one', async ({ page }) => {
+test('explains when the file is not audio, then accepts a good one', async ({ page }) => {
   await openApp(page);
-  await chooseMp3(page, 'notes.txt');
-  await expect(page.getByRole('alert')).toContainText('That file isn’t an MP3');
-  await chooseMp3(page);
+  await chooseFile(page, 'notes.txt');
+  await expect(page.getByRole('alert')).toContainText('We can’t use that kind of file');
+  await chooseFile(page);
   await expect(page.getByText('Ready to export')).toBeVisible();
 });
 
-test('explains when an MP3 cannot be read', async ({ page }) => {
+test('explains when a song cannot be read', async ({ page }) => {
   await openApp(page);
-  await chooseMp3(page, 'broken.mp3');
+  await chooseFile(page, 'broken.mp3');
   await expect(page.getByRole('alert')).toContainText('We couldn’t read that file');
 });
 

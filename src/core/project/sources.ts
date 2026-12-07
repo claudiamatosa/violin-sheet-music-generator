@@ -1,3 +1,4 @@
+import { withoutExtension } from '@/core/audio/formats';
 import { EngineError } from '@/core/engine/types';
 import type { Credit, Song } from '@/core/songs/types';
 
@@ -10,7 +11,7 @@ export interface Source {
 }
 
 export const fromFile = (file: File): Source => ({
-  title: file.name.replace(/\.mp3$/i, ''),
+  title: withoutExtension(file.name),
   fileName: file.name,
   load: () => file.arrayBuffer(),
 });
