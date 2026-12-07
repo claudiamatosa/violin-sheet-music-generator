@@ -1,0 +1,10 @@
+.save-later {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: 1px solid var(--border-practice-entry);
+  border-radius: var(--radius-3);
+  background: var(--surface-practice-entry);
+  font: var(--type-body-compact);
+}

@@ -1,0 +1,11 @@
+.audio-exports {
+  display: grid;
+  gap: 3px;
+}
+
+.audio-exports header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}

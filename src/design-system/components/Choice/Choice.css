@@ -1,0 +1,88 @@
+.choice {
+  display: flex;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.choice__option {
+  position: relative;
+  flex: 1;
+  display: grid;
+  cursor: pointer;
+}
+
+.choice__option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+}
+
+.choice__option span {
+  padding: 7px var(--space-6);
+  border: 1px solid transparent;
+  border-radius: var(--radius-3);
+  text-align: center;
+  font: var(--type-label-action);
+  color: var(--text-instructions);
+}
+
+.choice__option:hover span {
+  background: var(--surface-option-selected);
+}
+
+.choice__option input:checked + span {
+  background: var(--surface-card);
+  border-color: var(--border-segment-selected);
+  color: var(--action-secondary-text);
+}
+
+.choice__option input:focus-visible + span {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.choice--segments {
+  padding: var(--space-4);
+  border-radius: var(--radius-3);
+  background: var(--surface-segmented-control);
+}
+
+.choice--chips {
+  gap: var(--space-6);
+}
+
+.choice--chips span {
+  background: var(--surface-segmented-control);
+}
+
+.choice--list {
+  flex-direction: column;
+}
+
+.choice--list span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: var(--space-8);
+  text-align: left;
+  color: var(--text-option-default);
+}
+
+.choice--list span::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--border-radio);
+  border-radius: 50%;
+  background: var(--surface-card);
+}
+
+.choice--list input:checked + span {
+  background: var(--surface-option-selected);
+  border-color: transparent;
+}
+
+.choice--list input:checked + span::before {
+  border: 4px solid var(--action-primary);
+}

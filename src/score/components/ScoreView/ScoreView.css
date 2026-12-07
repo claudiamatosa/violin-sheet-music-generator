@@ -1,0 +1,13 @@
+.score-view {
+  min-height: 120px;
+}
+
+.current-note path,
+.current-note rect {
+  fill: var(--score-current-note);
+  stroke: var(--score-current-note);
+}
+
+.note-glow {
+  fill: var(--score-current-note-background);
+}

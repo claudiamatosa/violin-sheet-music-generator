@@ -1,0 +1,43 @@
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-3);
+}
+
+.step strong {
+  flex: 1;
+}
+
+.step .icon {
+  color: var(--border-radio);
+}
+
+.step--done strong,
+.step--current strong {
+  color: var(--text-primary);
+}
+
+.step--done .icon,
+.step--done span {
+  color: var(--status-positive-text);
+}
+
+.step--current {
+  background: var(--surface-option-selected);
+}
+
+.step--current .icon {
+  color: var(--action-primary);
+  animation: turn 1.2s linear infinite;
+}
+
+@keyframes turn { to { rotate: 1turn; } }
+
+.step small {
+  display: block;
+  font: var(--type-caption-small);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}

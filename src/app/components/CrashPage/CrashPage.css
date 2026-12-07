@@ -1,0 +1,5 @@
+.crash {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-40) var(--space-16);
+}

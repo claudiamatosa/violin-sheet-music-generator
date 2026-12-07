@@ -1,0 +1,53 @@
+import { useState } from 'react';
+import { useT } from '@/i18n/useT';
+import wave from './upload-wave.svg';
+import { FileButton } from '@/design-system/components/FileButton/FileButton';
+import './DropZone.css';
+
+export type DropZoneState = 'default' | 'drag-over' | 'wrong-file';
+
+const COPY = {
+  default: ['drop.title', 'drop.hint'],
+  'drag-over': ['drop.active', 'drop.hint'],
+  'wrong-file': ['drop.wrongTitle', 'drop.wrongHint'],
+} as const;
+
+const isMp3 = (file: File) => /\.mp3$/i.test(file.name);
+
+export function DropZone({ onFile, initialState = 'default' }: { onFile: (file: File) => void; initialState?: DropZoneState }) {
+  const t = useT();
+  const [state, setState] = useState(initialState);
+  const choose = (file?: File) => {
+    if (!file) return setState('default');
+    setState(isMp3(file) ? 'default' : 'wrong-file');
+    if (isMp3(file)) onFile(file);
+  };
+  const [title, text] = COPY[state];
+  return (
+    <div
+      className={`drop-zone drop-zone--${state}`}
+      role="group"
+      aria-label={t('drop.label')}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setState('drag-over');
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setState('default');
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        choose(event.dataTransfer.files[0]);
+      }}
+    >
+      <img src={wave} width={331} height={107} alt="" />
+      <div role={state === 'wrong-file' ? 'alert' : undefined}>
+        <h3>{t(title)}</h3>
+        <p>{t(text)}</p>
+      </div>
+      <FileButton appearance="primary" size="large" icon="upload" accept=".mp3,audio/mpeg" onFile={choose}>
+        {t('drop.choose')}
+      </FileButton>
+    </div>
+  );
+}

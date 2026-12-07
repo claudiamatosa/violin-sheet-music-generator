@@ -1,0 +1,21 @@
+.output {
+  display: grid;
+  gap: 13px;
+  padding: 19px;
+  font-size: 0.8125rem;
+  color: var(--text-instructions);
+}
+
+.output__header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.output__header > div {
+  flex: 1;
+}
+
+.output .eyebrow {
+  font-size: 0.625rem;
+}

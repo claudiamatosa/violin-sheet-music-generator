@@ -1,0 +1,168 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background-canvas);
+  color: var(--text-primary);
+  font: var(--type-body-default);
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+label[for] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: var(--action-secondary-text);
+}
+
+strong {
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.eyebrow {
+  font: var(--type-eyebrow-section);
+  letter-spacing: var(--tracking-eyebrow-section);
+  text-transform: uppercase;
+  color: var(--accent-brass-text);
+}
+
+.caption {
+  font: var(--type-caption-small);
+  color: var(--text-secondary);
+}
+
+h2,
+h3 {
+  font: var(--type-heading-panel);
+  letter-spacing: var(--tracking-heading-panel);
+  color: var(--text-panel-heading);
+  overflow-wrap: anywhere;
+}
+
+.tile {
+  display: inline-grid;
+  place-items: center;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: var(--radius-3);
+  background: var(--surface-difficulty-badge);
+  color: var(--action-primary);
+}
+
+.tile--green {
+  background: var(--status-positive-background);
+  color: var(--status-positive-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 308px;
+  gap: var(--space-20);
+  align-items: start;
+  padding: 0 var(--space-36);
+}
+
+.panel {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-3);
+  background: var(--surface-card);
+}
+
+.columns--practice {
+  grid-template-columns: minmax(0, 1fr) 274px;
+  padding-bottom: var(--space-20);
+}
+
+@media (max-width: 1000px) {
+  .columns  {
+    padding-inline: var(--space-24);
+  }
+
+  .columns,
+  .columns--practice  {
+    grid-template-columns: minmax(0, 1fr) 242px;
+    gap: var(--space-16);
+  }
+
+  .columns:has(.output)  {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .columns  {
+    padding-inline: var(--space-16);
+  }
+
+  .columns,
+  .columns--practice  {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after  {
+    animation: none !important;
+    transition: none !important;
+  }
+}

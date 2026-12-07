@@ -1,0 +1,14 @@
+node_modules
+dist
+public/runtime
+.DS_Store
+*.local
+.playwright-mcp
+.claude/settings.local.json
+.claude/.cc-writes
+storybook-static
+debug-storybook.log
+dist-e2e
+test-results
+playwright-report
+src/design-system/tokens/tokens.css

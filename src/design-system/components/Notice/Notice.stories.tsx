@@ -1,0 +1,9 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from '../Button/Button';
+import { Notice } from './Notice';
+
+export default { title: 'Design system/Notice' } satisfies Meta;
+
+export const Default: StoryObj = {
+  render: () => <Notice title="What went wrong" actions={<Button appearance="primary">Next thing to try</Button>}>Why it happened, and what to do about it.</Notice>,
+};

@@ -1,0 +1,24 @@
+.activity {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-14);
+  border-radius: var(--radius-3);
+  background: var(--surface-search-result);
+}
+
+.activity h3 {
+  font: var(--type-label-action);
+  color: var(--text-control-value);
+}
+
+.activity ol {
+  display: grid;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.activity li::before {
+  content: '✓' / '';
+  margin-right: var(--space-8);
+  color: var(--status-positive-text);
+}

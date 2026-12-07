@@ -1,0 +1,39 @@
+.difficulty,
+.practice-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+}
+
+.difficulty p,
+.practice-entry p {
+  flex: 1 1 200px;
+}
+
+.difficulty .choice {
+  flex: 1 1 280px;
+}
+
+.difficulty p strong,
+.practice-entry strong {
+  display: block;
+  color: var(--text-control-value);
+}
+
+.difficulty p span,
+.practice-entry p span {
+  font: var(--type-caption-small);
+  color: var(--text-instructions);
+}
+
+.practice-entry {
+  padding: 7px var(--space-10);
+  border: 1px solid var(--border-practice-entry);
+  border-radius: var(--radius-3);
+  background: var(--surface-practice-entry);
+}
+
+.output .paper {
+  min-height: 320px;
+}

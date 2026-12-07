@@ -1,0 +1,18 @@
+.notice {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-10);
+  padding: var(--space-36) var(--space-24);
+  border: 1px solid var(--status-error-border);
+  border-radius: var(--radius-3);
+  background: var(--status-error-background);
+}
+
+.notice h2,
+.notice > .icon {
+  color: var(--status-error-text);
+}
+
+.notice h2 {
+  font-size: 1.5rem;
+}

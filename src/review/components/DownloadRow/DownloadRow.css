@@ -1,0 +1,24 @@
+.download-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-6) var(--space-10);
+  border: 0;
+  border-radius: var(--radius-3);
+  font: var(--type-label-action);
+  background: var(--surface-secondary-action);
+  color: var(--action-secondary-text);
+}
+
+.download-row:hover {
+  background: var(--surface-option-selected);
+}
+
+.download-row--primary {
+  background: var(--action-primary);
+  color: var(--text-on-action);
+}
+
+.download-row--primary:hover {
+  background: var(--action-primary-hover);
+}
