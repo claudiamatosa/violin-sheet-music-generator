@@ -33,6 +33,7 @@ export function SongRow({ song, onImport, onPlay }: SongRowProps) {
   return (
     <li className="song-row">
       {/* The browser stops this when the row leaves the page. */}
+      {/* biome-ignore lint/a11y/useMediaCaption: the song library has no lyrics to show. */}
       <audio
         ref={audio}
         src={song.audioUrl}

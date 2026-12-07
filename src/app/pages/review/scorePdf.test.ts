@@ -4,7 +4,7 @@ import { scorePdf } from './scorePdf';
 const pdf = vi.hoisted(() => ({ addPage: vi.fn(), svg: vi.fn(), text: vi.fn(), setFontSize: vi.fn(), output: vi.fn(() => 'the pdf') }));
 const sheet = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock('svg2pdf.js', () => ({}));
-vi.mock('jspdf', () => ({ jsPDF: class { constructor() { return pdf; } } }));
+vi.mock('jspdf', () => ({ jsPDF: function JsPdf() { return pdf; } }));
 vi.mock('opensheetmusicdisplay', () => ({
   OpenSheetMusicDisplay: class {
     zoom = 1;

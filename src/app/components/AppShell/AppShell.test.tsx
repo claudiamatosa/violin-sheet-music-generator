@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { renderInApp } from '@/test/renderInApp';
 import { AppShell } from './AppShell';
 
-const props = { breadcrumb: 'Winter', headerAction: <button>New</button>, eyebrow: 'Step', title: 'Winter Song', intro: 'Intro' };
+const props = { breadcrumb: 'Winter', headerAction: <button type="button">New</button>, eyebrow: 'Step', title: 'Winter Song', intro: 'Intro' };
 
 test('frames a page with its title, action and workflow', () => {
   renderInApp(<AppShell {...props}>Content</AppShell>);

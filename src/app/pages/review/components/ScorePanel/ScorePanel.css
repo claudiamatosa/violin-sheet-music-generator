@@ -16,7 +16,7 @@
 }
 
 .difficulty p strong,
-.practice-entry strong {
+.practice-entry p strong {
   display: block;
   color: var(--text-control-value);
 }

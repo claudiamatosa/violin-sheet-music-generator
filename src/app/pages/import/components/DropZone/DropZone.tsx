@@ -24,9 +24,9 @@ export function DropZone({ onFile, initialState = 'default' }: { onFile: (file: 
   };
   const [title, text] = COPY[state];
   return (
-    <div
+    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: dropping is a shortcut; the button inside does the same from the keyboard.
+    <fieldset
       className={`drop-zone drop-zone--${state}`}
-      role="group"
       aria-label={t('drop.label')}
       onDragOver={(event) => {
         event.preventDefault();
@@ -48,6 +48,6 @@ export function DropZone({ onFile, initialState = 'default' }: { onFile: (file: 
       <FileButton appearance="primary" size="large" icon="upload" accept=".mp3,audio/mpeg" onFile={choose}>
         {t('drop.choose')}
       </FileButton>
-    </div>
+    </fieldset>
   );
 }

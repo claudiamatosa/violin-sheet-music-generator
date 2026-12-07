@@ -60,8 +60,8 @@ export function ScoreView({ musicXml, label, firstBar, lastBar, position }: Scor
     element.classList.add('current-note');
     const box = (element as SVGGElement).getBBox();
     const glow = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    Object.entries({ x: box.x - 5, y: box.y - 6, width: box.width + 10, height: box.height + 12, rx: 4, class: 'note-glow' })
-      .forEach(([k, v]) => glow.setAttribute(k, String(v)));
+    const shape = { x: box.x - 5, y: box.y - 6, width: box.width + 10, height: box.height + 12, rx: 4, class: 'note-glow' };
+    for (const [name, value] of Object.entries(shape)) glow.setAttribute(name, String(value));
     element.before(glow);
     keepInView(element);
     return () => {

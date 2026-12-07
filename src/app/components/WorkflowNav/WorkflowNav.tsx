@@ -34,6 +34,7 @@ export function WorkflowNav({ hasScore }: { hasScore: boolean }) {
               {isCurrent || hasScore ? (
                 <Link to={path} className={`workflow__step ${isCurrent ? 'workflow__step--current' : ''}`} aria-current={isCurrent ? 'step' : undefined}>{content}</Link>
               ) : (
+                // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: a step that is not open yet has nowhere to go.
                 <span className="workflow__step workflow__step--disabled" role="link" aria-disabled="true">{content}</span>
               )}
             </li>

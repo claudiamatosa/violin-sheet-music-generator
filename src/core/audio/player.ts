@@ -30,7 +30,8 @@ export class Player {
 
   async play() {
     this.wanted = true;
-    const context = (this.context ??= new AudioContext());
+    this.context ??= new AudioContext();
+    const { context } = this;
     await context.resume();
     if (this.playing || !this.wanted) return;
     if (this.offset >= this.duration - 0.05) this.offset = 0;
@@ -72,7 +73,7 @@ export class Player {
     if (!buffer) {
       const { channels, sampleRate } = this.tracks[name];
       buffer = new AudioBuffer({ numberOfChannels: channels.length, length: channels[0].length, sampleRate });
-      channels.forEach((data, i) => buffer!.copyToChannel(data as Float32Array<ArrayBuffer>, i));
+      for (const [i, data] of channels.entries()) buffer.copyToChannel(data as Float32Array<ArrayBuffer>, i);
       this.buffers.set(name, buffer);
     }
     return buffer;

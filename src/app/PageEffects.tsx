@@ -12,6 +12,7 @@ export function PageEffects() {
   useEffect(() => {
     document.title = song ? t('app.songTitle', { song, app: 'Counterpart' }) : 'Counterpart';
   }, [song, t]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page is the reason to scroll.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);

@@ -85,7 +85,9 @@ async function findMelody(vocals: Float32Array, modelUrl: string): Promise<{ mel
   const frames: number[][] = [];
   const onsets: number[][] = [];
   const contours: number[][] = [];
-  const addTo = (list: number[][], rows: number[][]) => rows.forEach((row) => list.push(row));
+  const addTo = (list: number[][], rows: number[][]) => {
+    for (const row of rows) list.push(row);
+  };
   await new BasicPitch(modelUrl).evaluateModel(
     halveSampleRate(vocals),
     (f, o, c) => {

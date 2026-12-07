@@ -28,6 +28,7 @@ export function usePlayback(tracks: Record<string, Track>, levels: Record<string
   }, [tracks, duration]);
 
   const levelKey = JSON.stringify(levels);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new player needs its levels too.
   useEffect(() => player.current?.setLevels(JSON.parse(levelKey)), [levelKey, tracks, duration]);
 
   useEffect(() => {

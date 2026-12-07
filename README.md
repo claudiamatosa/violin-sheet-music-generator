@@ -24,7 +24,8 @@ Making a score needs a recent Chrome or Edge with WebGPU. The first one download
 ## Test it
 
 ```sh
-npm run lint
+npm run lint         # Biome: mistakes, accessibility and formatting
+npm run format       # fixes what it can
 npm test             # every module and component on its own
 npm run coverage     # the same, showing what isn't tested
 npm run e2e          # every flow in a browser, with a stand-in for the models

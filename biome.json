@@ -1,0 +1,34 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!**/*.svg", "!package-lock.json"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "css": { "formatter": { "quoteStyle": "single" } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "a11y": "error",
+      "style": { "noNonNullAssertion": "off" },
+      "correctness": { "useExhaustiveDependencies": "error", "useHookAtTopLevel": "error", "noNestedComponentDefinitions": "error" },
+      "suspicious": { "noImportCycles": "error" }
+    }
+  },
+  "overrides": [
+    { "includes": ["**/*.test.tsx"], "linter": { "rules": { "correctness": { "noComponentHookFactories": "off" } } } },
+    {
+      "includes": ["src/core/**", "src/design-system/**", "src/i18n/**", "src/shared/**", "!**/*.test.*"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": { "patterns": [{ "group": ["@/app/**"], "message": "Shared code must not depend on the app." }] }
+            }
+          }
+        }
+      }
+    },
+    { "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!**/*.stories.tsx", "!src/test/**"], "plugins": ["./biome/one-component-per-file.grit"] }
+  ]
+}

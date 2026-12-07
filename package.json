@@ -18,7 +18,8 @@
     "build:e2e": "npm run tokens && npm run assets && vite build --mode e2e --outDir dist-e2e",
     "e2e": "playwright test",
     "e2e:real": "REAL_MODELS=1 playwright test --project=real",
-    "lint": "oxlint"
+    "lint": "biome check --error-on-warnings",
+    "format": "biome check --write"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.1",
@@ -38,6 +39,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.10",
     "@playwright/test": "1.65.2",
     "@storybook/addon-a11y": "11.0.3",
     "@storybook/react-vite": "11.0.3",
@@ -50,7 +52,6 @@
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.0.1",
-    "oxlint": "1.97.0",
     "storybook": "11.0.3",
     "typescript": "7.0.2",
     "vite": "8.4.1",

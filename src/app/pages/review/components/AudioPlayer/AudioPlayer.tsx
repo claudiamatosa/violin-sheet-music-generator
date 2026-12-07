@@ -18,6 +18,7 @@ export function AudioPlayer({ title, samples, playback }: { title: string; sampl
         <svg viewBox={`0 0 ${BARS * 4} 80`} preserveAspectRatio="none" aria-hidden="true">
           {peaks.map((p, i) => {
             const height = Math.max(2, p * 72);
+            // biome-ignore lint/suspicious/noArrayIndexKey: a bar is its place in the track.
             return <rect key={i} className={i / BARS < played ? 'played' : ''} x={i * 4} y={40 - height / 2} width={2} height={height} rx={1} />;
           })}
         </svg>

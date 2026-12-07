@@ -27,6 +27,19 @@
   color: var(--text-instructions);
 }
 
+.choice--chips span {
+  background: var(--surface-segmented-control);
+}
+
+.choice--list span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: var(--space-8);
+  text-align: left;
+  color: var(--text-option-default);
+}
+
 .choice__option:hover span {
   background: var(--surface-option-selected);
 }
@@ -52,21 +65,8 @@
   gap: var(--space-6);
 }
 
-.choice--chips span {
-  background: var(--surface-segmented-control);
-}
-
 .choice--list {
   flex-direction: column;
-}
-
-.choice--list span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: var(--space-8);
-  text-align: left;
-  color: var(--text-option-default);
 }
 
 .choice--list span::before {

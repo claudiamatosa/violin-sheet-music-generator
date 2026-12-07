@@ -13,7 +13,7 @@ test('fills every bar exactly', () => {
   const doc = parse(score([{ start: 2, length: 7, midi: 67 }, { start: 13, length: 8, midi: 69 }], { measures: 2 }));
   const bars = [...doc.querySelectorAll('measure')];
   expect(bars).toHaveLength(2);
-  bars.forEach((bar) => expect(durations(bar)).toBe(16));
+  for (const bar of bars) expect(durations(bar)).toBe(16);
 });
 
 test('ties a note across the bar line', () => {

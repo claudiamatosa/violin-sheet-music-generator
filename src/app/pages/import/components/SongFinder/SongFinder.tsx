@@ -40,8 +40,8 @@ export function SongFinder({ onImport }: { onImport: (song: Song) => void }) {
   return (
     <section className="finder" aria-labelledby="finder-title">
       <header><h3 id="finder-title">{t('finder.title')}</h3><Badge name>Openverse</Badge></header>
+      <search>
       <form
-        role="search"
         onSubmit={(event) => {
           event.preventDefault();
           if (text.trim()) void find(text.trim());
@@ -51,6 +51,7 @@ export function SongFinder({ onImport }: { onImport: (song: Song) => void }) {
         <input type="search" aria-label={t('finder.placeholder')} placeholder={t('finder.placeholder')} value={text} onChange={(e) => setText(e.target.value)} />
         <Button type="submit" disabled={results?.status === 'searching'}>{t('finder.search')}</Button>
       </form>
+      </search>
 
       {browsing && (
         <>

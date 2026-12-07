@@ -33,6 +33,7 @@ When you do this:
 ## Code
 
 - Pages go in `src/app/pages`, logic in `src/core`, and reusable interface parts in `src/design-system`. `src/core` never imports from `src/app`.
+- Fix what Biome reports. If a rule is wrong for one line, use `biome-ignore` with the reason.
 - One component per file, in its own folder with its CSS and, where useful, a story.
 - All text goes in `src/i18n/en.json`.
-- Put unit tests beside the file they cover, using the helpers in `src/test`. Cover new flows and their error states in `e2e`. Before finishing, run `npm run lint`, `npm run typecheck`, `npm test` and `npm run e2e`.
+- Put unit tests beside the file they cover, using the helpers in `src/test`. Cover new flows and their error states in `e2e`. Before finishing, run `npm run format`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run e2e`.

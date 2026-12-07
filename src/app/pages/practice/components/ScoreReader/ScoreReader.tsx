@@ -17,7 +17,8 @@ export function ScoreReader({ position }: { position?: number }) {
         <Badge testId="difficulty">{t(`difficulty.${settings.difficulty}`)}</Badge>
         <span>{t('score.measures', { count: score.measures })}</span>
       </header>
-      <div className="score-viewport" tabIndex={0} role="region" aria-label={t('practice.scroll')}>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard needs to reach an area that scrolls. */}
+      <section className="score-viewport" tabIndex={0} aria-label={t('practice.scroll')}>
         <ScorePaper
           title={title}
           part={t('score.soloInKey', { key: keyName(t, score.key) })}
@@ -25,7 +26,7 @@ export function ScoreReader({ position }: { position?: number }) {
         >
           <ScoreView musicXml={musicXml} label={t('practice.scoreLabel', { title })} position={position} />
         </ScorePaper>
-      </div>
+      </section>
     </section>
   );
 }

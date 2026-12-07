@@ -18,6 +18,7 @@ p,
 ol,
 ul,
 fieldset {
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -162,7 +163,9 @@ h3 {
   *,
   *::before,
   *::after  {
+    /* biome-ignore lint/complexity/noImportantStyles: this has to win over every component. */
     animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: as above. */
     transition: none !important;
   }
 }
