@@ -1,6 +1,6 @@
 const A4 = { width: 210, height: 297 };
 
-export async function scorePdf(musicXml: string, credit?: string): Promise<Blob> {
+export async function scorePdf(musicXml: string): Promise<Blob> {
   const [{ OpenSheetMusicDisplay }, { jsPDF }] = await Promise.all([
     import('opensheetmusicdisplay'),
     import('jspdf'),
@@ -26,7 +26,6 @@ export async function scorePdf(musicXml: string, credit?: string): Promise<Blob>
       if (i) pdf.addPage();
       await pdf.svg(page, { x: 0, y: 0, ...A4 });
     }
-    if (credit) pdf.setFontSize(8).text(credit, A4.width / 2, A4.height - 8, { align: 'center', maxWidth: 180 });
     return pdf.output('blob');
   } finally {
     sheet.remove();

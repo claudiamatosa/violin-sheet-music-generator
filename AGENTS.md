@@ -25,7 +25,7 @@ This covers components, text, states and screens. A change to any of them is fin
 When you do this:
 
 - Look for an existing component in both places before making a new one. Extend it if it's close.
-- Use the same names for components, variants and states, such as `Play button` with `Surface=Song` and `<PlayButton surface="song">`.
+- Use the same names for components, variants and states, such as `Play button` with `Surface=Backing` and `<PlayButton surface="backing">`.
 - Edit the main component in the design kit, not copies on the screens. Keep colours, spacing and radii linked to variables.
 - Change tokens in Figma, export them to `src/design-system/tokens/figma-tokens.json`, then run `npm run tokens`. Never edit `tokens.css`.
 - Say in your summary what you changed in Figma and what still differs.

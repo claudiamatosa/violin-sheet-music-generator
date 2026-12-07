@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseFile, fixture, mockSongs, openApp, search } from './helpers';
+import { chooseFile, fixture, openApp } from './helpers';
 
 test('turns an MP3 into a score and backing track', async ({ page }) => {
   await openApp(page);
@@ -61,66 +61,13 @@ test('explains when a practice file cannot be opened', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('not a practice file');
 });
 
-test.describe('finding a song', () => {
-  test('imports a suggested song and credits the artist', async ({ page }) => {
-    await mockSongs(page);
-    await openApp(page);
-    const song = page.getByRole('listitem').filter({ hasText: 'I Have To Tell You' });
-    await expect(song).toContainText('CC BY-SA');
-    await expect(song.getByRole('link', { name: /View source/ })).toHaveAttribute(
-      'href',
-      'https://www.jamendo.com/track/1169061',
-    );
-    await song.getByRole('button', { name: /Import/ }).click();
-    await expect(page.getByText('Ready to export')).toBeVisible();
-    await expect(page.getByText(/Teresa/)).toBeVisible();
+test('makes a score without contacting any other site', async ({ page, baseURL }) => {
+  const elsewhere: string[] = [];
+  page.on('request', (request) => {
+    if (/^(http|ws)/.test(request.url()) && !request.url().startsWith(baseURL!)) elsewhere.push(request.url());
   });
-
-  test('searches, shows only usable songs and loads more', async ({ page }) => {
-    const songs = await mockSongs(page);
-    await openApp(page);
-    await search(page, 'winter');
-    await expect(page.getByText('Winter Song', { exact: true })).toBeVisible();
-    await expect(page.getByText('No Arrangements')).toHaveCount(0);
-    expect(songs.searches[0].searchParams.get('license')).not.toContain('nd');
-    await page.getByRole('button', { name: 'Show more results' }).click();
-    await expect(page.getByText('Second Page Song', { exact: true })).toBeVisible();
-    await expect(page.getByText('Winter Song', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Show more results' })).toHaveCount(0);
-  });
-
-  test('filters suggestions by mood', async ({ page }) => {
-    const songs = await mockSongs(page);
-    await openApp(page);
-    await page.getByRole('radio', { name: 'Ballads' }).check({ force: true });
-    await expect(page.getByText('Winter Song', { exact: true })).toBeVisible();
-    expect(songs.searches[0].searchParams.get('q')).toContain('ballad');
-  });
-
-  test('offers suggestions when nothing matches', async ({ page }) => {
-    await mockSongs(page);
-    await openApp(page);
-    await search(page, 'zzz');
-    await expect(page.getByText('No songs found')).toBeVisible();
-    await expect(page.getByText('I Have To Tell You', { exact: true })).toBeVisible();
-  });
-
-  test('recovers when the song library was unavailable', async ({ page }) => {
-    const songs = await mockSongs(page);
-    songs.searchFails = true;
-    await openApp(page);
-    await search(page, 'winter');
-    await expect(page.getByRole('alert')).toContainText('Couldn’t reach the song library');
-    songs.searchFails = false;
-    await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByText('Winter Song', { exact: true })).toBeVisible();
-  });
-
-  test('explains when a song cannot be downloaded', async ({ page }) => {
-    const songs = await mockSongs(page);
-    songs.audioFails = true;
-    await openApp(page);
-    await page.getByRole('button', { name: 'Import hunter' }).click();
-    await expect(page.getByRole('alert')).toContainText('We couldn’t download that song');
-  });
+  await openApp(page);
+  await chooseFile(page);
+  await expect(page.getByText('Ready to export')).toBeVisible();
+  expect(elsewhere).toEqual([]);
 });

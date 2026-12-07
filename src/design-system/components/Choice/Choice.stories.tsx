@@ -4,7 +4,7 @@ import { Choice } from './Choice';
 
 export default { title: 'Design system/Choice' } satisfies Meta;
 
-function Demo({ layout }: { layout: 'segments' | 'list' | 'chips' }) {
+function Demo({ layout }: { layout: 'segments' | 'list' }) {
   const [value, setValue] = useState('One');
   return (
     <Choice
@@ -18,5 +18,4 @@ function Demo({ layout }: { layout: 'segments' | 'list' | 'chips' }) {
 }
 
 export const Segments: StoryObj = { render: () => <Demo layout="segments" /> };
-export const Chips: StoryObj = { render: () => <Demo layout="chips" /> };
 export const List: StoryObj = { render: () => <Demo layout="list" /> };

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { chooseFile, fixture, mockSongs, type Scenario } from './helpers';
+import { chooseFile, fixture, type Scenario } from './helpers';
 
 // The pseudo language wraps every translated message in ⟦ ⟧, so anything without it was hard-coded.
 const openPseudo = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}&lang=en-XA`);
@@ -25,19 +25,9 @@ const untranslated = (page: Page) =>
     return [...found];
   });
 
-test('translates the import page, search and its messages', async ({ page }) => {
-  const songs = await mockSongs(page);
+test('translates the import page', async ({ page }) => {
   await openPseudo(page);
-  expect(await untranslated(page)).toEqual([]);
-  const box = page.getByRole('searchbox');
-  await box.fill('zzz');
-  await box.press('Enter');
-  await expect(page.getByRole('radio')).toHaveCount(0);
-  expect(await untranslated(page)).toEqual([]);
-  songs.searchFails = true;
-  await box.fill('winter');
-  await box.press('Enter');
-  await page.getByRole('alert').waitFor();
+  await page.getByRole('heading', { level: 1 }).waitFor();
   expect(await untranslated(page)).toEqual([]);
 });
 

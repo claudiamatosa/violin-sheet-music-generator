@@ -1,10 +1,9 @@
 import { AppShell } from '@/app/components/AppShell/AppShell';
 import { OutputOverview } from '@/app/components/OutputOverview/OutputOverview';
 import { DropZone } from '@/app/pages/import/components/DropZone/DropZone';
-import { SongFinder } from '@/app/pages/import/components/SongFinder/SongFinder';
 import { ACCEPTED_AUDIO } from '@/core/audio/formats';
 import { useProjectStore } from '@/core/project/projectStore';
-import { fromFile, fromSong } from '@/core/project/sources';
+import { fromFile } from '@/core/project/sources';
 import { Badge } from '@/design-system/components/Badge/Badge';
 import { Button } from '@/design-system/components/Button/Button';
 import { FileButton } from '@/design-system/components/FileButton/FileButton';
@@ -55,7 +54,6 @@ export function ImportPage() {
           ) : (
             <DropZone onFile={importFile} />
           )}
-          <SongFinder onImport={(song) => void process(fromSong(song))} />
           <p className="next-step">
             <span className="tile">
               <Icon name="arrow" />

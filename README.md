@@ -1,6 +1,6 @@
 # Counterpart
 
-Turns a sung song into a violin part and a backing track. Add an MP3, WAV, M4A, AAC, FLAC or OGG file, or find a song online. Everything runs in the browser; songs are never uploaded.
+Turns a sung song into a violin part and a backing track. Add your own MP3, WAV, M4A, AAC, FLAC or OGG file. Everything runs in the browser; songs are never uploaded.
 
 This is an experiment. Scores are drafts: pitch is usually good, rhythm is simplified and can be wrong.
 
@@ -38,14 +38,13 @@ The first end-to-end run needs `npx playwright install chromium-headless-shell`.
 
 `src/app` holds the routes, the page frame (`components`) and one folder per page, in the order people use them:
 
-- `pages/import` finds or opens a song.
+- `pages/import` opens an audio file or a saved practice.
 - `pages/processing` shows progress while the score is made.
 - `pages/review` previews, compares and exports.
 - `pages/practice` plays the written part and follows it.
 
 `src/core` holds the logic, and never imports from `app`:
 
-- `songs` searches Openverse and lists the suggestions.
 - `engine` separates the voice (HTDemucs), finds its notes (Basic Pitch) and the beats (Beat This!), in a worker.
 - `score` turns notes into melody, rhythm and notation.
 - `audio` decodes, plays and renders sound.

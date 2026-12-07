@@ -4,9 +4,9 @@ import './PlayButton.css';
 
 interface PlayButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'className' | 'type'> {
   /** Where it sits, as named in Figma. */
-  surface: 'score' | 'backing' | 'song';
+  surface: 'score' | 'backing';
   playing: boolean;
-  /** What pressing it does now, such as "Pause Winter Song". */
+  /** What pressing it does now, such as "Pause". */
   'aria-label': string;
 }
 

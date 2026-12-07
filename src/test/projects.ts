@@ -16,13 +16,6 @@ export const sampleProject = (over: Partial<Project> = {}): Project => ({
   ...over,
 });
 
-export const sampleCredit = {
-  artist: 'Vitne',
-  licence: 'CC BY',
-  licenceUrl: 'https://licence.test/',
-  sourceUrl: 'https://source.test/',
-};
-
 export function sampleOpen(over: Partial<Project> = {}, openedFromFile = false): OpenProject {
   const project = sampleProject(over);
   const score = makeScore(project.melody, project.grid, project.settings.difficulty);

@@ -1,20 +1,15 @@
 import { screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { fromFile } from '@/core/project/sources';
-import { SUGGESTED_SONGS } from '@/core/songs/suggestions';
 import { renderInApp } from '@/test/renderInApp';
 import { ImportPage } from './ImportPage';
 
 const file = new File(['x'], 'song.mp3');
 
-test('starts with an audio file, a found song or a saved practice', async () => {
+test('starts with an audio file or a saved practice', async () => {
   const { user, store } = renderInApp(<ImportPage />);
   await user.upload(screen.getByLabelText('Choose audio file'), file);
   expect(store.process).toHaveBeenLastCalledWith(expect.objectContaining({ fileName: 'song.mp3' }));
-  await user.click(screen.getByRole('button', { name: `Import ${SUGGESTED_SONGS[0].title}` }));
-  expect(store.process).toHaveBeenLastCalledWith(
-    expect.objectContaining({ title: SUGGESTED_SONGS[0].title, credit: expect.anything() }),
-  );
   const practice = new File(['x'], 'song.counterpart');
   await user.upload(screen.getByLabelText('Open practice file'), practice);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(practice);

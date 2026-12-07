@@ -4,8 +4,6 @@ import { scorePdf } from './scorePdf';
 const pdf = vi.hoisted(() => ({
   addPage: vi.fn(),
   svg: vi.fn(),
-  text: vi.fn(),
-  setFontSize: vi.fn(),
   output: vi.fn(() => 'the pdf'),
 }));
 const sheet = vi.hoisted(() => ({ load: vi.fn() }));
@@ -28,22 +26,15 @@ vi.mock('opensheetmusicdisplay', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  pdf.setFontSize.mockReturnValue(pdf);
   sheet.load.mockReset();
 });
 
-test('puts each page of the score on its own page, with the credit', async () => {
-  expect(await scorePdf('<xml/>', 'Song by Vitne')).toBe('the pdf');
+test('puts each page of the score on its own page', async () => {
+  expect(await scorePdf('<xml/>')).toBe('the pdf');
   expect(sheet.load).toHaveBeenCalledWith('<xml/>');
   expect(pdf.svg).toHaveBeenCalledTimes(2);
   expect(pdf.addPage).toHaveBeenCalledTimes(1);
-  expect(pdf.text.mock.calls[0][0]).toBe('Song by Vitne');
   expect(document.body).toBeEmptyDOMElement();
-});
-
-test('leaves the credit out for a song of your own', async () => {
-  await scorePdf('<xml/>');
-  expect(pdf.text).not.toHaveBeenCalled();
 });
 
 test('cleans up after a failure', async () => {

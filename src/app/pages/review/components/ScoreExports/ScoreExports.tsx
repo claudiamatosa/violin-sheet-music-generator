@@ -12,16 +12,14 @@ const MUSICXML_TYPE = 'application/vnd.recordare.musicxml+xml';
 export function ScoreExports() {
   const t = useT();
   const { project, score, musicXml } = useOpenProject();
-  const { title, credit, settings } = project;
+  const { title, settings } = project;
   const [pdf, setPdf] = useState<'idle' | 'working' | 'failed'>('idle');
   const name = `${fileSlug(title)}-${settings.difficulty.toLowerCase()}`;
 
   const savePdf = async () => {
     setPdf('working');
     try {
-      const artist = credit?.artist || t('finder.unknownArtist');
-      const creditLine = credit && t('review.credit', { artist, licence: credit.licence, url: credit.sourceUrl });
-      download(`${name}.pdf`, await scorePdf(musicXml, creditLine));
+      download(`${name}.pdf`, await scorePdf(musicXml));
       setPdf('idle');
     } catch {
       setPdf('failed');

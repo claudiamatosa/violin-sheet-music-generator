@@ -70,8 +70,8 @@ export function ProjectProvider({ engine, children }: { engine: Engine; children
       setJob((job) => job && { ...job, seconds: duration, log: [opened] });
       const analysis = await engine.analyse(original, onUpdate, signal);
       signal.throwIfAborted();
-      const { title, fileName, credit } = source;
-      setProject({ title, fileName, credit, duration, original, ...analysis, settings: DEFAULT_SETTINGS });
+      const { title, fileName } = source;
+      setProject({ title, fileName, duration, original, ...analysis, settings: DEFAULT_SETTINGS });
       setOpenedFromFile(false);
       void navigate(PATHS.review, { replace: true });
     } catch (error) {

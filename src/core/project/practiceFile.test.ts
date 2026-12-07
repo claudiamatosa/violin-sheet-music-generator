@@ -7,7 +7,6 @@ const project: Project = {
   title: 'Northbound',
   fileName: 'northbound.mp3',
   duration: 2 / 44100,
-  credit: { artist: 'Vitne', licence: 'CC BY', licenceUrl: 'https://l.test', sourceUrl: 'https://s.test' },
   melody: [{ start: 0, end: 1, midi: 64 }],
   grid: { beats: [0, 0.5, 1], beatsPerBar: 4, bpm: 120 },
   original: { left: new Float32Array([0.5, 0]), right: new Float32Array([0, 0.5]) },
@@ -15,7 +14,7 @@ const project: Project = {
   settings: { difficulty: 'Expert', accompaniment: 'metronome', position: 12.5 },
 };
 
-test('reopens a saved practice with its music, audio, credit and place', async () => {
+test('reopens a saved practice with its music, audio and place', async () => {
   const opened = await openPracticeFile(savePracticeFile(project));
   const { original, backing, ...rest } = opened;
   const { original: _o, backing: _b, ...expected } = project;

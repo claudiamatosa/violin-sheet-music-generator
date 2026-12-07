@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { chooseFile, mockSongs, openApp, reachPractice, reachReview } from './helpers';
+import { chooseFile, openApp, reachPractice, reachReview } from './helpers';
 
 const screens: Record<string, (page: Page) => Promise<unknown>> = {
   import: async (page) => {
-    await mockSongs(page);
     await openApp(page);
+    await page.getByRole('heading', { level: 1 }).waitFor();
   },
   processing: async (page) => {
     await openApp(page, 'slow');

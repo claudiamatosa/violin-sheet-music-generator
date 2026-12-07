@@ -7,7 +7,7 @@ interface ChoiceProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   /** Segments sit side by side; list stacks radio buttons. */
-  layout?: 'segments' | 'list' | 'chips';
+  layout?: 'segments' | 'list';
 }
 
 export function Choice<T extends string>({ label, options, value, onChange, layout = 'segments' }: ChoiceProps<T>) {

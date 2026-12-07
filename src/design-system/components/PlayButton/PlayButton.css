@@ -20,12 +20,6 @@
   color: var(--text-disabled);
 }
 
-.play-button--song {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-}
-
 .play-button--backing {
   width: 30px;
   height: 30px;

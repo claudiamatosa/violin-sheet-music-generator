@@ -27,10 +27,6 @@
   color: var(--text-instructions);
 }
 
-.choice--chips span {
-  background: var(--surface-segmented-control);
-}
-
 .choice--list span {
   display: flex;
   align-items: center;
@@ -59,10 +55,6 @@
   padding: var(--space-4);
   border-radius: var(--radius-3);
   background: var(--surface-segmented-control);
-}
-
-.choice--chips {
-  gap: var(--space-6);
 }
 
 .choice--list {

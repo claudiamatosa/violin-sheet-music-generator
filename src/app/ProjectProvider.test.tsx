@@ -9,7 +9,7 @@ import type { Source } from '@/core/project/sources';
 import english from '@/i18n/en.json';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { download } from '@/shared/download';
-import { sampleCredit, sampleProject } from '@/test/projects';
+import { sampleProject } from '@/test/projects';
 import { ProjectProvider } from './ProjectProvider';
 
 vi.mock('@/core/audio/decode', () => ({ decodeSong: vi.fn() }));
@@ -23,7 +23,6 @@ const { melody, grid, backing } = sampleProject();
 const source: Source = {
   title: 'Winter Song',
   fileName: 'Winter Song.mp3',
-  credit: sampleCredit,
   load: async () => new ArrayBuffer(1),
 };
 
@@ -101,7 +100,7 @@ test('follows a song from import to review', async () => {
   expect(store().job).toBeUndefined();
   expect(store().open).toMatchObject({
     openedFromFile: false,
-    project: { title: 'Winter Song', credit: sampleCredit, duration: 2, settings: { difficulty: 'Beginner' } },
+    project: { title: 'Winter Song', duration: 2, settings: { difficulty: 'Beginner' } },
   });
   expect(store().open!.musicXml).toContain('Winter Song');
 });

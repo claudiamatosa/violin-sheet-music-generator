@@ -1,6 +1,7 @@
 import { EngineError } from '@/core/engine/types';
-import { MAX_SECONDS } from '@/core/songs/openverse';
 import { SAMPLE_RATE, type Stereo } from './types';
+
+const MAX_SECONDS = 10 * 60;
 
 export async function decodeSong(bytes: ArrayBuffer): Promise<Stereo> {
   let audio: AudioBuffer;

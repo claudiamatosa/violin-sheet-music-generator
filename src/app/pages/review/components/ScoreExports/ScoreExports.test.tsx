@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { download } from '@/shared/download';
-import { sampleCredit, sampleOpen } from '@/test/projects';
+import { sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { scorePdf } from '../../scorePdf';
 import { ScoreExports } from './ScoreExports';
@@ -20,15 +20,6 @@ test('names files after the song and difficulty', async () => {
   vi.mocked(scorePdf).mockResolvedValue(made);
   await user.click(pdf());
   expect(download).toHaveBeenLastCalledWith('winter-song-expert.pdf', made);
-  expect(vi.mocked(scorePdf).mock.lastCall![1]).toBeUndefined();
-});
-
-test('prints the credit that the licence asks for', async () => {
-  const { user } = renderInApp(<ScoreExports />, { open: sampleOpen({ credit: { ...sampleCredit, artist: '' } }) });
-  await user.click(pdf());
-  expect(vi.mocked(scorePdf).mock.lastCall![1]).toBe(
-    'Song by Unknown artist, CC BY, https://source.test/. Arranged for violin with Counterpart.',
-  );
 });
 
 test('makes one PDF at a time, and says when it fails', async () => {

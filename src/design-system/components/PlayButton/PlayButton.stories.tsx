@@ -3,7 +3,7 @@ import { PlayButton } from './PlayButton';
 
 export default { title: 'Design system/PlayButton' } satisfies Meta;
 
-const all = (surface: 'score' | 'backing' | 'song') => (
+const all = (surface: 'score' | 'backing') => (
   <div className="actions">
     <PlayButton surface={surface} playing={false} aria-label="Play" />
     <PlayButton surface={surface} playing aria-label="Pause" />
@@ -12,5 +12,4 @@ const all = (surface: 'score' | 'backing' | 'song') => (
 );
 
 export const Score: StoryObj = { render: () => all('score') };
-export const Song: StoryObj = { render: () => all('song') };
 export const Backing: StoryObj = { render: () => <div className="player">{all('backing')}</div> };

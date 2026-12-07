@@ -33,7 +33,6 @@ export type FailureReason =
   | 'no-beat'
   | 'unreadable'
   | 'too-long'
-  | 'song-download'
   | 'not-practice'
   | 'newer-practice'
   | 'failed';
