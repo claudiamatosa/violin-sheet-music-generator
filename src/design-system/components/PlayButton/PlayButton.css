@@ -1,0 +1,44 @@
+.play-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: var(--action-primary);
+  color: var(--text-on-action);
+}
+
+.play-button:hover {
+  background: var(--action-primary-hover);
+}
+
+.play-button:disabled {
+  background: var(--action-disabled-background);
+  color: var(--text-disabled);
+}
+
+.play-button--song {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.play-button--backing {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--audio-play-button);
+  color: var(--audio-icon-on-brass);
+}
+
+.play-button--backing:hover {
+  background: var(--audio-waveform-elapsed);
+}
+
+.play-button--backing:disabled {
+  background: var(--audio-waveform-grid);
+  color: var(--audio-waveform-unplayed);
+}

@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 
 export const fixture = (name: string) => `e2e/fixtures/${name}`;
 
-/** How the stand-in for the audio models should behave. See src/engine/e2eEngine.ts. */
+/** How the stand-in for the audio models should behave. See src/core/engine/e2eEngine.ts. */
 export type Scenario = 'ok' | 'slow' | 'unsupported' | 'download' | 'no-melody' | 'no-beat' | 'failed';
 
 export const openApp = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}`);

@@ -12,3 +12,4 @@ dist-e2e
 test-results
 playwright-report
 src/design-system/tokens/tokens.css
+coverage

@@ -1,6 +1,6 @@
 import { parse } from '@formatjs/icu-messageformat-parser';
 import { expect, test } from 'vitest';
-import { chooseLocale } from './locales';
+import { chooseLocale, loadLocale } from './locales';
 
 const files = import.meta.glob<Record<string, string>>('./*.json', { eager: true, import: 'default' });
 const english = files['./en.json'];
@@ -27,4 +27,16 @@ test('every message is used', () => {
   // Ids built from data, such as `failure.${reason}.title`.
   const dynamic = /^(failure|difficulty|note|mood|track|processing)\./;
   expect(Object.keys(english).filter((id) => !dynamic.test(id) && !code.includes(`'${id}'`))).toEqual([]);
+});
+
+test('loads English for a language we do not have', async () => {
+  history.replaceState(null, '', '?lang=is');
+  expect(await loadLocale()).toEqual({ locale: 'en', messages: english });
+});
+
+test('loads the pretend language while developing', async () => {
+  history.replaceState(null, '', '?lang=en-XA');
+  const { locale, messages } = await loadLocale();
+  expect(locale).toBe('en-XA');
+  expect(Object.keys(messages)).toEqual(Object.keys(english));
 });

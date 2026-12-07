@@ -1,0 +1,80 @@
+.player {
+  display: grid;
+  gap: var(--space-10);
+  padding: 13px var(--space-12);
+  border-radius: var(--radius-3);
+  background: var(--surface-audio-player);
+  color: var(--audio-timestamps);
+}
+
+.player :focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.player__header,
+.player__scale {
+  display: flex;
+  justify-content: space-between;
+  font: 500 0.5625rem/1.5 'Inter Variable', sans-serif;
+}
+
+.player__header {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.player__header strong {
+  color: var(--audio-title);
+}
+
+.player__wave {
+  position: relative;
+  height: 86px;
+}
+
+.player__wave svg {
+  width: 100%;
+  height: 100%;
+}
+
+.player__wave rect {
+  fill: var(--audio-waveform-unplayed);
+}
+
+.player__wave rect.played {
+  fill: var(--audio-waveform-elapsed);
+}
+
+.player__wave input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.player__wave input::-webkit-slider-thumb {
+  appearance: none;
+  width: 2px;
+  height: 80px;
+  background: var(--audio-waveform-playhead);
+}
+
+.player__wave input::-moz-range-thumb {
+  width: 2px;
+  height: 80px;
+  border: 0;
+  border-radius: 0;
+  background: var(--audio-waveform-playhead);
+}
+
+.player__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font: 600 0.6875rem/1.5 'Inter Variable', sans-serif;
+  color: var(--audio-time-readout);
+}

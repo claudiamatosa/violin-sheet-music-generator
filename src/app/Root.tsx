@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router';
-import type { Engine } from '@/processing/engine/types';
-import { ProjectProvider } from '@/project/ProjectProvider';
+import type { Engine } from '@/core/engine/types';
+import { ProjectProvider } from './ProjectProvider';
 import { PageEffects } from './PageEffects';
 
 export function Root({ engine }: { engine: Engine }) {

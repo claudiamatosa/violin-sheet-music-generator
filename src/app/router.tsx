@@ -1,10 +1,10 @@
 import { createHashRouter, Navigate } from 'react-router';
-import { ImportPage } from '@/import/ImportPage';
-import { PracticePage } from '@/practice/PracticePage';
-import type { Engine } from '@/processing/engine/types';
-import { ProcessingPage } from '@/processing/ProcessingPage';
-import { RequireProject } from '@/project/RequireProject';
-import { ReviewPage } from '@/review/ReviewPage';
+import { ImportPage } from '@/app/pages/import/ImportPage';
+import { PracticePage } from '@/app/pages/practice/PracticePage';
+import type { Engine } from '@/core/engine/types';
+import { ProcessingPage } from '@/app/pages/processing/ProcessingPage';
+import { RequireProject } from './RequireProject';
+import { ReviewPage } from '@/app/pages/review/ReviewPage';
 import { CrashPage } from './components/CrashPage/CrashPage';
 import { PATHS } from './paths';
 import { Root } from './Root';

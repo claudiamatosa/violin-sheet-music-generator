@@ -8,6 +8,6 @@
     "react/exhaustive-deps": "error",
     "import/no-cycle": "error"
   },
-  "overrides": [{ "files": ["**/*.stories.tsx", "e2e/**"], "rules": { "react/no-multi-comp": "off", "react/rules-of-hooks": "off" } }],
-  "ignorePatterns": ["dist", "dist-e2e", "public"]
+  "overrides": [{ "files": ["**/*.stories.tsx", "**/*.test.tsx", "src/test/**", "e2e/**"], "rules": { "react/no-multi-comp": "off", "react/rules-of-hooks": "off" } }],
+  "ignorePatterns": ["dist", "dist-e2e", "public", "coverage"]
 }

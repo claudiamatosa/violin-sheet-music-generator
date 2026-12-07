@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { PATHS } from '@/app/paths';
 import { useT } from '@/i18n/useT';
 import './WorkflowNav.css';
@@ -32,7 +32,7 @@ export function WorkflowNav({ hasScore }: { hasScore: boolean }) {
           return (
             <li key={path}>
               {isCurrent || hasScore ? (
-                <NavLink to={path} end className={`workflow__step ${isCurrent ? 'workflow__step--current' : ''}`} aria-current={isCurrent ? 'step' : undefined}>{content}</NavLink>
+                <Link to={path} className={`workflow__step ${isCurrent ? 'workflow__step--current' : ''}`} aria-current={isCurrent ? 'step' : undefined}>{content}</Link>
               ) : (
                 <span className="workflow__step workflow__step--disabled" role="link" aria-disabled="true">{content}</span>
               )}

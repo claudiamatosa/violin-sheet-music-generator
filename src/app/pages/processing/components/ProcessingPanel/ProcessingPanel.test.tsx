@@ -1,0 +1,26 @@
+import { screen, within } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+import { renderInApp } from '@/test/renderInApp';
+import { ProcessingPanel } from './ProcessingPanel';
+
+test('shows finished, current and waiting steps, and can be cancelled', async () => {
+  const onCancel = vi.fn();
+  const { user } = renderInApp(
+    <ProcessingPanel details="song.mp3" progress={{ step: 'separate', fraction: 0.5 }} seconds={200} log={[{ id: 'log.tools' }]} onCancel={onCancel} />,
+  );
+  const [steps] = screen.getAllByRole('list');
+  expect(within(steps).getAllByRole('listitem').map((li) => li.className)).toEqual(['step step--done', 'step step--current', 'step step--waiting', 'step step--waiting']);
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+  expect(screen.getByRole('log')).toHaveTextContent('The audio tools are ready');
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(onCancel).toHaveBeenCalledOnce();
+});
+
+test('warns about the download only while it may be happening', () => {
+  const panel = (step: 'tools' | 'notes') => <ProcessingPanel details="song.mp3" progress={{ step, fraction: 0 }} log={[]} onCancel={() => {}} />;
+  const { unmount } = renderInApp(panel('tools'));
+  expect(screen.getByText('The first visit downloads about 260 MB')).toBeInTheDocument();
+  unmount();
+  renderInApp(panel('notes'));
+  expect(screen.getByText('Usually takes a minute or two')).toBeInTheDocument();
+});
