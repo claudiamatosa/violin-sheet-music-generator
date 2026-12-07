@@ -17,10 +17,15 @@ export function renderInApp(ui: ReactNode, { path = '/', ...state }: { path?: st
     discard: vi.fn<ProjectStore['discard']>(),
     ...state,
   };
-  const router = createMemoryRouter([{ element: <Outlet context={store.open} />, children: [{ path: '*', element: ui }] }], { initialEntries: [path] });
+  const router = createMemoryRouter(
+    [{ element: <Outlet context={store.open} />, children: [{ path: '*', element: ui }] }],
+    { initialEntries: [path] },
+  );
   const view = render(
     <I18nProvider locale="en" messages={english}>
-      <ProjectContext value={store}><RouterProvider router={router} /></ProjectContext>
+      <ProjectContext value={store}>
+        <RouterProvider router={router} />
+      </ProjectContext>
     </I18nProvider>,
   );
   return { ...view, store, user: userEvent.setup({ applyAccept: false }), path: () => router.state.location.pathname };

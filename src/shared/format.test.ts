@@ -1,7 +1,13 @@
 import { expect, test } from 'vitest';
 import { fileSlug, formatTime } from './format';
 
-test.each([[0, '0:00'], [9.9, '0:09'], [60, '1:00'], [59.9995, '1:00'], [605, '10:05']])('writes %s seconds as %s', (seconds, text) => {
+test.each([
+  [0, '0:00'],
+  [9.9, '0:09'],
+  [60, '1:00'],
+  [59.9995, '1:00'],
+  [605, '10:05'],
+])('writes %s seconds as %s', (seconds, text) => {
   expect(formatTime(seconds)).toBe(text);
 });
 

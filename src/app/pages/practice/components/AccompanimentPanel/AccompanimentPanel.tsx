@@ -1,7 +1,7 @@
-import { Choice } from '@/design-system/components/Choice/Choice';
-import { useT } from '@/i18n/useT';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import type { Accompaniment } from '@/core/project/types';
+import { Choice } from '@/design-system/components/Choice/Choice';
+import { useT } from '@/i18n/useT';
 
 const ACCOMPANIMENTS: Accompaniment[] = ['none', 'backing', 'backing-metronome', 'metronome'];
 

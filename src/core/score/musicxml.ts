@@ -3,8 +3,14 @@ import type { Score } from './types';
 const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const VALUES: [length: number, type: string, dotted: boolean][] = [
-  [16, 'whole', false], [12, 'half', true], [8, 'half', false], [6, 'quarter', true],
-  [4, 'quarter', false], [3, 'eighth', true], [2, 'eighth', false], [1, '16th', false],
+  [16, 'whole', false],
+  [12, 'half', true],
+  [8, 'half', false],
+  [6, 'quarter', true],
+  [4, 'quarter', false],
+  [3, 'eighth', true],
+  [2, 'eighth', false],
+  [1, '16th', false],
 ];
 
 interface Piece {

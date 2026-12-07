@@ -1,7 +1,7 @@
+import { type AudioExport, audioExport } from '@/app/pages/review/audioExport';
+import { useOpenProject } from '@/core/project/projectStore';
 import { Badge } from '@/design-system/components/Badge/Badge';
 import { useT } from '@/i18n/useT';
-import { useOpenProject } from '@/core/project/projectStore';
-import { type AudioExport, audioExport } from '@/app/pages/review/audioExport';
 import { download } from '@/shared/download';
 import { fileSlug } from '@/shared/format';
 import { DownloadRow } from '../DownloadRow/DownloadRow';
@@ -14,7 +14,10 @@ export function AudioExports() {
   const { project } = useOpenProject();
   return (
     <div className="audio-exports">
-      <header><h3 className="eyebrow">{t('review.exportAudio')}</h3><Badge name>WAV</Badge></header>
+      <header>
+        <h3 className="eyebrow">{t('review.exportAudio')}</h3>
+        <Badge name>WAV</Badge>
+      </header>
       {TRACKS.map((track, i) => (
         <DownloadRow
           key={track}

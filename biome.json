@@ -10,7 +10,11 @@
       "preset": "recommended",
       "a11y": "error",
       "style": { "noNonNullAssertion": "off" },
-      "correctness": { "useExhaustiveDependencies": "error", "useHookAtTopLevel": "error", "noNestedComponentDefinitions": "error" },
+      "correctness": {
+        "useExhaustiveDependencies": "error",
+        "useHookAtTopLevel": "error",
+        "noNestedComponentDefinitions": "error"
+      },
       "suspicious": { "noImportCycles": "error" }
     }
   },
@@ -23,12 +27,17 @@
           "style": {
             "noRestrictedImports": {
               "level": "error",
-              "options": { "patterns": [{ "group": ["@/app/**"], "message": "Shared code must not depend on the app." }] }
+              "options": {
+                "patterns": [{ "group": ["@/app/**"], "message": "Shared code must not depend on the app." }]
+              }
             }
           }
         }
       }
     },
-    { "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!**/*.stories.tsx", "!src/test/**"], "plugins": ["./biome/one-component-per-file.grit"] }
+    {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!**/*.stories.tsx", "!src/test/**"],
+      "plugins": ["./biome/one-component-per-file.grit"]
+    }
   ]
 }

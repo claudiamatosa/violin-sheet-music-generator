@@ -11,7 +11,11 @@ vi.mock('./pages/import/ImportPage', () => ({ ImportPage: vi.fn(() => 'Import pa
 const engine: Engine = { analyse: () => new Promise(() => {}) };
 const visit = (hash: string) => {
   location.hash = hash;
-  render(<I18nProvider locale="en" messages={english}><App router={createRouter(engine)} /></I18nProvider>);
+  render(
+    <I18nProvider locale="en" messages={english}>
+      <App router={createRouter(engine)} />
+    </I18nProvider>,
+  );
 };
 beforeEach(() => void vi.stubGlobal('scrollTo', () => {}));
 afterEach(() => {
@@ -19,15 +23,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test.each(['/', '/processing', '/review', '/practice', '/unknown'])('opens %s at import when there is no song', async (path) => {
-  visit(path);
-  expect(await screen.findByText('Import page')).toBeInTheDocument();
-  expect(location.hash).toBe('#/');
-});
+test.each(['/', '/processing', '/review', '/practice', '/unknown'])(
+  'opens %s at import when there is no song',
+  async (path) => {
+    visit(path);
+    expect(await screen.findByText('Import page')).toBeInTheDocument();
+    expect(location.hash).toBe('#/');
+  },
+);
 
 test('shows a way out when a page crashes', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  vi.mocked(ImportPage).mockImplementation(() => { throw new Error('broken'); });
+  vi.mocked(ImportPage).mockImplementation(() => {
+    throw new Error('broken');
+  });
   visit('/');
   expect(await screen.findByRole('link', { name: 'Start again' })).toBeInTheDocument();
 });

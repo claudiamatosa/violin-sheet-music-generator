@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
-import { formatTime } from '@/shared/format';
-import { useT } from '@/i18n/useT';
 import type { Song } from '@/core/songs/types';
 import { Badge } from '@/design-system/components/Badge/Badge';
 import { Button } from '@/design-system/components/Button/Button';
 import { PlayButton } from '@/design-system/components/PlayButton/PlayButton';
+import { useT } from '@/i18n/useT';
+import { formatTime } from '@/shared/format';
 import './SongRow.css';
 
 interface SongRowProps {
@@ -46,17 +46,39 @@ export function SongRow({ song, onImport, onPlay }: SongRowProps) {
         onPause={(event) => setStatus(event.currentTarget.error ? 'failed' : 'paused')}
         onError={() => setStatus('failed')}
       />
-      <PlayButton surface="song" playing={playing} onClick={toggle} aria-label={t(playing ? 'finder.pauseSong' : 'finder.playSong', { title: song.title })} />
+      <PlayButton
+        surface="song"
+        playing={playing}
+        onClick={toggle}
+        aria-label={t(playing ? 'finder.pauseSong' : 'finder.playSong', { title: song.title })}
+      />
       <div className="song-row__details">
         <strong translate="no">{song.title}</strong>
         <span>
-          <span translate="no">{song.artist || t('finder.unknownArtist')} · {formatTime(song.seconds)}</span>{' '}
-          <a href={song.sourceUrl} target="_blank" rel="noreferrer" aria-label={t('finder.sourceOf', { title: song.title })}>{t('finder.source')}</a>
+          <span translate="no">
+            {song.artist || t('finder.unknownArtist')} · {formatTime(song.seconds)}
+          </span>{' '}
+          <a
+            href={song.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t('finder.sourceOf', { title: song.title })}
+          >
+            {t('finder.source')}
+          </a>
         </span>
-        {status === 'failed' && <p className="song-row__error" role="alert">{t('finder.playFailed')}</p>}
+        {status === 'failed' && (
+          <p className="song-row__error" role="alert">
+            {t('finder.playFailed')}
+          </p>
+        )}
       </div>
-      <Badge tone="positive" name>{song.licence}</Badge>
-      <Button onClick={() => onImport(song)} aria-label={t('finder.importSong', { title: song.title })}>{t('finder.import')}</Button>
+      <Badge tone="positive" name>
+        {song.licence}
+      </Badge>
+      <Button onClick={() => onImport(song)} aria-label={t('finder.importSong', { title: song.title })}>
+        {t('finder.import')}
+      </Button>
     </li>
   );
 }

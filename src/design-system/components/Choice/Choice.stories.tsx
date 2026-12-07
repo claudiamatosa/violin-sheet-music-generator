@@ -6,7 +6,15 @@ export default { title: 'Design system/Choice' } satisfies Meta;
 
 function Demo({ layout }: { layout: 'segments' | 'list' | 'chips' }) {
   const [value, setValue] = useState('One');
-  return <Choice label="Example" layout={layout} options={['One', 'Two', 'Three'].map((v) => ({ value: v, label: v }))} value={value} onChange={setValue} />;
+  return (
+    <Choice
+      label="Example"
+      layout={layout}
+      options={['One', 'Two', 'Three'].map((v) => ({ value: v, label: v }))}
+      value={value}
+      onChange={setValue}
+    />
+  );
 }
 
 export const Segments: StoryObj = { render: () => <Demo layout="segments" /> };

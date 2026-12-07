@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
-import { useT } from '@/i18n/useT';
 import { useProjectStore } from '@/core/project/projectStore';
+import { useT } from '@/i18n/useT';
 
 /** Keeps the window title and scroll position right as pages change. */
 export function PageEffects() {

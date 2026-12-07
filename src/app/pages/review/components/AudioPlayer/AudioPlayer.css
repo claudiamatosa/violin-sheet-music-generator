@@ -15,7 +15,9 @@
 .player__scale {
   display: flex;
   justify-content: space-between;
-  font: 500 0.5625rem/1.5 'Inter Variable', sans-serif;
+  font:
+    500 0.5625rem / 1.5 'Inter Variable',
+    sans-serif;
 }
 
 .player__header {
@@ -75,6 +77,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  font: 600 0.6875rem/1.5 'Inter Variable', sans-serif;
+  font:
+    600 0.6875rem / 1.5 'Inter Variable',
+    sans-serif;
   color: var(--audio-time-readout);
 }

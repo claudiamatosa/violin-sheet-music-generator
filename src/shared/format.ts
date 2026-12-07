@@ -4,5 +4,11 @@ export function formatTime(seconds: number) {
 }
 
 export function fileSlug(title: string) {
-  return title.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'score';
+  return (
+    title
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[^\p{L}\p{N}]+/gu, '-')
+      .replace(/^-|-$/g, '') || 'score'
+  );
 }

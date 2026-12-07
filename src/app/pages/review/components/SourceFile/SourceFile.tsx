@@ -1,6 +1,6 @@
+import { useOpenProject } from '@/core/project/projectStore';
 import { Icon } from '@/design-system/components/Icon/Icon';
 import { useT } from '@/i18n/useT';
-import { useOpenProject } from '@/core/project/projectStore';
 import { formatTime } from '@/shared/format';
 import './SourceFile.css';
 
@@ -16,7 +16,9 @@ export function SourceFile() {
         <span>
           {credit ? (
             <>
-              <span translate="no">{credit.artist || t('finder.unknownArtist')} · <a href={credit.licenceUrl}>{credit.licence}</a></span>
+              <span translate="no">
+                {credit.artist || t('finder.unknownArtist')} · <a href={credit.licenceUrl}>{credit.licence}</a>
+              </span>
               {' · '}
               <a href={credit.sourceUrl}>{t('review.source')}</a>
             </>

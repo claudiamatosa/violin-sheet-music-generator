@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { decodeOwnWav } from '@/core/audio/wav';
 import { sampleProject } from '@/test/projects';
-import { audioExport, type AudioExport } from './audioExport';
+import { type AudioExport, audioExport } from './audioExport';
 
 const side = () => new Float32Array(44100).fill(0.25);
 const project = sampleProject({ duration: 1, backing: { left: side(), right: side() } });

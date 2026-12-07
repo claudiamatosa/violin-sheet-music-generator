@@ -16,7 +16,10 @@ export class Player {
   private wanted = false;
   playing = false;
 
-  constructor(private tracks: Record<string, Track>, readonly duration: number) {}
+  constructor(
+    private tracks: Record<string, Track>,
+    readonly duration: number,
+  ) {}
 
   get position() {
     if (!this.playing || !this.context) return this.offset;
@@ -25,7 +28,8 @@ export class Player {
 
   setLevels(levels: Record<string, number>) {
     this.levels = levels;
-    for (const [name, gain] of this.gains) gain.gain.setTargetAtTime(levels[name] ?? 0, this.context!.currentTime, 0.02);
+    for (const [name, gain] of this.gains)
+      gain.gain.setTargetAtTime(levels[name] ?? 0, this.context!.currentTime, 0.02);
   }
 
   async play() {

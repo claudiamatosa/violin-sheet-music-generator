@@ -18,7 +18,10 @@ export function findKey(notes: SungNote[]): Key {
   for (let tonic = 0; tonic < 12; tonic++) {
     for (const minor of [false, true]) {
       const profile = minor ? MINOR : MAJOR;
-      const fit = correlation(held, held.map((_, i) => profile[(i - tonic + 12) % 12]));
+      const fit = correlation(
+        held,
+        held.map((_, i) => profile[(i - tonic + 12) % 12]),
+      );
       if (fit > best.fit) best = { fit, tonic, minor };
     }
   }
@@ -35,7 +38,10 @@ export function makeScore(melody: SungNote[], grid: BeatGrid, level: Difficulty)
   if (melody.length === 0) throw new Error('No clear melody found');
   const key = findKey(melody);
   const written = writeRhythm(melody, grid, level);
-  const toViolin = violinRange(written.map((n) => n.midi), HIGHEST[level]);
+  const toViolin = violinRange(
+    written.map((n) => n.midi),
+    HIGHEST[level],
+  );
   const notes = written.map((n) => ({ ...n, midi: toViolin(n.midi) }));
   const last = notes.at(-1)!;
   return {

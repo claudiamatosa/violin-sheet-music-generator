@@ -36,7 +36,9 @@ test('exports three different audio tracks', async ({ page }) => {
     await download(page, 'Metronome only WAV'),
   ];
   expect(files.map((f) => f.name)).toEqual([
-    'northbound-backing.wav', 'northbound-backing-metronome.wav', 'northbound-metronome.wav',
+    'northbound-backing.wav',
+    'northbound-backing-metronome.wav',
+    'northbound-metronome.wav',
   ]);
   for (const { bytes } of files) expect(bytes.subarray(0, 4).toString()).toBe('RIFF');
   expect(files[0].bytes.equals(files[1].bytes)).toBe(false);
@@ -65,7 +67,9 @@ test('saves a practice file and reopens it with the same settings', async ({ pag
 
   await openApp(page, 'unsupported');
   await page.getByLabel('Open practice file').setInputFiles({
-    name: saved.name, mimeType: 'application/octet-stream', buffer: saved.bytes,
+    name: saved.name,
+    mimeType: 'application/octet-stream',
+    buffer: saved.bytes,
   });
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
   await expect(page.getByText('Opened from file')).toBeVisible();

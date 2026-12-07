@@ -1,8 +1,14 @@
 // Turns the tokens exported from Figma into CSS variables. Edit tokens in Figma, not here.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const { primitives, semantic, layout, text } = JSON.parse(readFileSync('src/design-system/tokens/figma-tokens.json', 'utf8'));
-const slug = (name) => name.replace('Concert Hall / ', '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const { primitives, semantic, layout, text } = JSON.parse(
+  readFileSync('src/design-system/tokens/figma-tokens.json', 'utf8'),
+);
+const slug = (name) =>
+  name
+    .replace('Concert Hall / ', '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-');
 const WEIGHTS = { Regular: 400, Medium: 500, 'Semi Bold': 600, Bold: 700 };
 const FONTS = { Inter: "'Inter Variable', sans-serif", 'Playfair Display': "'Playfair Display Variable', serif" };
 

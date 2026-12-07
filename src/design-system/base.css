@@ -133,28 +133,28 @@ h3 {
 }
 
 @media (max-width: 1000px) {
-  .columns  {
+  .columns {
     padding-inline: var(--space-24);
   }
 
   .columns,
-  .columns--practice  {
+  .columns--practice {
     grid-template-columns: minmax(0, 1fr) 242px;
     gap: var(--space-16);
   }
 
-  .columns:has(.output)  {
+  .columns:has(.output) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 700px) {
-  .columns  {
+  .columns {
     padding-inline: var(--space-16);
   }
 
   .columns,
-  .columns--practice  {
+  .columns--practice {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -162,7 +162,7 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after  {
+  *::after {
     /* biome-ignore lint/complexity/noImportantStyles: this has to win over every component. */
     animation: none !important;
     /* biome-ignore lint/complexity/noImportantStyles: as above. */

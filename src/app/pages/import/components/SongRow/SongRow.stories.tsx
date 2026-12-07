@@ -4,4 +4,10 @@ import { SongRow } from './SongRow';
 
 export default { title: 'Import/SongRow' } satisfies Meta;
 
-export const Default: StoryObj = { render: () => <ul><SongRow song={SUGGESTED_SONGS[0]} onImport={() => {}} /></ul> };
+export const Default: StoryObj = {
+  render: () => (
+    <ul>
+      <SongRow song={SUGGESTED_SONGS[0]} onImport={() => {}} />
+    </ul>
+  ),
+};

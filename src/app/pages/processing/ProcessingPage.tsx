@@ -1,12 +1,12 @@
 import { Navigate, useNavigate } from 'react-router';
 import { AppShell } from '@/app/components/AppShell/AppShell';
-import { Badge } from '@/design-system/components/Badge/Badge';
 import { OutputOverview } from '@/app/components/OutputOverview/OutputOverview';
 import { ProcessingPanel } from '@/app/pages/processing/components/ProcessingPanel/ProcessingPanel';
-import { formatTime } from '@/shared/format';
-import { useT } from '@/i18n/useT';
 import { PATHS } from '@/app/paths';
 import { useProjectStore } from '@/core/project/projectStore';
+import { Badge } from '@/design-system/components/Badge/Badge';
+import { useT } from '@/i18n/useT';
+import { formatTime } from '@/shared/format';
 
 export function ProcessingPage() {
   const t = useT();

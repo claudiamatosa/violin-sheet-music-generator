@@ -1,12 +1,15 @@
 import { expect, test } from 'vitest';
 import { buildBeatGrid } from './beats';
 
-const every = (step: number, count: number, from = 0) =>
-  Array.from({ length: count }, (_, i) => from + i * step);
+const every = (step: number, count: number, from = 0) => Array.from({ length: count }, (_, i) => from + i * step);
 
 test('starts the grid on a bar line at or before the song starts', () => {
   const beats = every(0.5, 40, 1);
-  const grid = buildBeatGrid(beats, beats.filter((_, i) => i % 4 === 2), 22);
+  const grid = buildBeatGrid(
+    beats,
+    beats.filter((_, i) => i % 4 === 2),
+    22,
+  );
   expect(grid.beats[0]).toBeCloseTo(0);
   expect(grid.beatsPerBar).toBe(4);
   expect(grid.bpm).toBeCloseTo(120);
@@ -14,7 +17,13 @@ test('starts the grid on a bar line at or before the song starts', () => {
 
 test('recognises three beats in a bar', () => {
   const beats = every(0.5, 30);
-  expect(buildBeatGrid(beats, beats.filter((_, i) => i % 3 === 0), 15).beatsPerBar).toBe(3);
+  expect(
+    buildBeatGrid(
+      beats,
+      beats.filter((_, i) => i % 3 === 0),
+      15,
+    ).beatsPerBar,
+  ).toBe(3);
 });
 
 test('fills in beats the model missed', () => {

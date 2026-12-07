@@ -26,12 +26,18 @@ test('names files after the song and difficulty', async () => {
 test('prints the credit that the licence asks for', async () => {
   const { user } = renderInApp(<ScoreExports />, { open: sampleOpen({ credit: { ...sampleCredit, artist: '' } }) });
   await user.click(pdf());
-  expect(vi.mocked(scorePdf).mock.lastCall![1]).toBe('Song by Unknown artist, CC BY, https://source.test/. Arranged for violin with Counterpart.');
+  expect(vi.mocked(scorePdf).mock.lastCall![1]).toBe(
+    'Song by Unknown artist, CC BY, https://source.test/. Arranged for violin with Counterpart.',
+  );
 });
 
 test('makes one PDF at a time, and says when it fails', async () => {
   let fail!: (error: Error) => void;
-  vi.mocked(scorePdf).mockReturnValue(new Promise((_, reject) => { fail = reject; }));
+  vi.mocked(scorePdf).mockReturnValue(
+    new Promise((_, reject) => {
+      fail = reject;
+    }),
+  );
   const { user } = renderInApp(<ScoreExports />, { open: sampleOpen() });
   await user.click(pdf());
   expect(pdf()).toBeDisabled();

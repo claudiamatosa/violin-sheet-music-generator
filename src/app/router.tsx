@@ -1,12 +1,12 @@
 import { createHashRouter, Navigate } from 'react-router';
 import { ImportPage } from '@/app/pages/import/ImportPage';
 import { PracticePage } from '@/app/pages/practice/PracticePage';
-import type { Engine } from '@/core/engine/types';
 import { ProcessingPage } from '@/app/pages/processing/ProcessingPage';
-import { RequireProject } from './RequireProject';
 import { ReviewPage } from '@/app/pages/review/ReviewPage';
+import type { Engine } from '@/core/engine/types';
 import { CrashPage } from './components/CrashPage/CrashPage';
 import { PATHS } from './paths';
+import { RequireProject } from './RequireProject';
 import { Root } from './Root';
 
 /** Hash addresses, because GitHub Pages cannot send every path to the app. */

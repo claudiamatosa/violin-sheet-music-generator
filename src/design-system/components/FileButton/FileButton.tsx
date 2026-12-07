@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from 'react';
-import { buttonClass, type ButtonLook } from '../Button/buttonLook';
+import { type ButtonLook, buttonClass } from '../Button/buttonLook';
 import { Icon } from '../Icon/Icon';
 import '../Button/Button.css';
 import './FileButton.css';

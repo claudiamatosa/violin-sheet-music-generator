@@ -4,12 +4,16 @@ language js(typescript, jsx)
 // Reports any component declared after another one at the top level of a file.
 or {
   JsFunctionDeclaration(id=$name) as $component,
-  JsVariableDeclarator(id=$name, initializer=$value) as $component where { $value <: contains JsArrowFunctionExpression() }
+  JsVariableDeclarator(id=$name, initializer=$value) as $component where {
+    $value <: contains JsArrowFunctionExpression()
+  }
 } where {
   $name <: r"[A-Z][a-z].*",
   $program <: contains or {
     JsFunctionDeclaration(id=$other),
-    JsVariableDeclarator(id=$other, initializer=$otherValue) where { $otherValue <: contains JsArrowFunctionExpression() }
+    JsVariableDeclarator(id=$other, initializer=$otherValue) where {
+      $otherValue <: contains JsArrowFunctionExpression()
+    }
   } where { $other <: r"[A-Z][a-z].*", ! $other <: $name },
   register_diagnostic(span=$name, message="Give each component its own file.", severity="error")
 }

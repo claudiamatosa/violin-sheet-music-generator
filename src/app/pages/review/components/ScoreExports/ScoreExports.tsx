@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { scorePdf } from '@/app/pages/review/scorePdf';
+import { useOpenProject } from '@/core/project/projectStore';
 import { Button } from '@/design-system/components/Button/Button';
 import { keyName, useT } from '@/i18n/useT';
-import { useOpenProject } from '@/core/project/projectStore';
-import { scorePdf } from '@/app/pages/review/scorePdf';
 import { download } from '@/shared/download';
 import { fileSlug } from '@/shared/format';
 import './ScoreExports.css';
@@ -31,11 +31,25 @@ export function ScoreExports() {
   return (
     <>
       <div className="score-exports">
-        <p><strong>{t('score.clef', { key: keyName(t, score.key), beats: score.beatsPerBar })}</strong><span>{t('score.line')}</span></p>
-        <Button icon="download" onClick={() => download(`${name}.musicxml`, new Blob([musicXml], { type: MUSICXML_TYPE }))}>{t('review.musicXml')}</Button>
-        <Button appearance="primary" icon="download" disabled={pdf === 'working'} onClick={() => void savePdf()}>{t('review.pdf')}</Button>
+        <p>
+          <strong>{t('score.clef', { key: keyName(t, score.key), beats: score.beatsPerBar })}</strong>
+          <span>{t('score.line')}</span>
+        </p>
+        <Button
+          icon="download"
+          onClick={() => download(`${name}.musicxml`, new Blob([musicXml], { type: MUSICXML_TYPE }))}
+        >
+          {t('review.musicXml')}
+        </Button>
+        <Button appearance="primary" icon="download" disabled={pdf === 'working'} onClick={() => void savePdf()}>
+          {t('review.pdf')}
+        </Button>
       </div>
-      {pdf === 'failed' && <p role="alert" className="score-exports__error">{t('review.pdfFailed')}</p>}
+      {pdf === 'failed' && (
+        <p role="alert" className="score-exports__error">
+          {t('review.pdfFailed')}
+        </p>
+      )}
     </>
   );
 }

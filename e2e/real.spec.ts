@@ -9,7 +9,12 @@ test('makes a score with the real audio models @real', async ({ page }) => {
   // Whichever comes first, so a failure is reported at once.
   await expect(page.getByText('Ready to export').or(page.getByRole('alert'))).toBeVisible({ timeout: 14 * 60_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await expect(page.getByRole('img', { name: /Score preview/ }).locator('svg').first()).toBeVisible();
+  await expect(
+    page
+      .getByRole('img', { name: /Score preview/ })
+      .locator('svg')
+      .first(),
+  ).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('review.png'), fullPage: true });
   await page.getByRole('link', { name: 'Open full score' }).click();
   await page.getByRole('slider', { name: 'Position' }).fill('60');

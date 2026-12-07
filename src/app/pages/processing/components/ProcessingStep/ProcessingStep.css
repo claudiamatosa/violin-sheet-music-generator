@@ -33,7 +33,11 @@
   animation: turn 1.2s linear infinite;
 }
 
-@keyframes turn { to { rotate: 1turn; } }
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
 
 .step small {
   display: block;

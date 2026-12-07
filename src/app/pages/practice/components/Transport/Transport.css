@@ -21,7 +21,9 @@
 }
 
 .transport p span {
-  font: 500 0.6875rem/1.4 'Inter Variable', sans-serif;
+  font:
+    500 0.6875rem / 1.4 'Inter Variable',
+    sans-serif;
   color: var(--text-playback-position);
 }
 
@@ -31,7 +33,9 @@
   height: 22px;
   margin: 0;
   appearance: none;
-  background: linear-gradient(to right, var(--audio-timeline-elapsed) var(--played), var(--audio-timeline-rail) var(--played)) center / 100% 6px no-repeat;
+  background:
+    linear-gradient(to right, var(--audio-timeline-elapsed) var(--played), var(--audio-timeline-rail) var(--played))
+    center / 100% 6px no-repeat;
   cursor: pointer;
 }
 
@@ -58,27 +62,27 @@
 }
 
 @media (max-width: 1000px) {
-  .transport  {
+  .transport {
     padding-inline: var(--space-24);
   }
 }
 
 @media (max-width: 700px) {
-  .transport  {
+  .transport {
     padding-inline: var(--space-16);
   }
 
-  .transport  {
+  .transport {
     flex-wrap: wrap;
     gap: var(--space-8) 13px;
     padding-block: var(--space-10);
   }
 
-  .transport p  {
+  .transport p {
     flex: 1;
   }
 
-  .transport input  {
+  .transport input {
     order: 4;
     flex-basis: 100%;
   }

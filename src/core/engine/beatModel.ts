@@ -81,7 +81,10 @@ function melBands(): [bin: number, weight: number][][] {
     const band: [number, number][] = [];
     for (let bin = 0; bin < BINS; bin++) {
       const hz = (bin * 11025) / (BINS - 1);
-      const weight = Math.min((hz - edge[m]) / (edge[m + 1] - edge[m]), (edge[m + 2] - hz) / (edge[m + 2] - edge[m + 1]));
+      const weight = Math.min(
+        (hz - edge[m]) / (edge[m + 1] - edge[m]),
+        (edge[m + 2] - hz) / (edge[m + 2] - edge[m + 1]),
+      );
       if (weight > 0) band.push([bin, weight]);
     }
     return band;

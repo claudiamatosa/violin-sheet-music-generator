@@ -9,10 +9,15 @@ vi.mock('opensheetmusicdisplay', () => ({
     zoom = 1;
     xml = '';
     GraphicSheet = { MeasureList: [] as unknown[] };
-    constructor(private sheet: HTMLElement, readonly options: Record<string, unknown>) {
+    constructor(
+      private sheet: HTMLElement,
+      readonly options: Record<string, unknown>,
+    ) {
       sheets.made.push(this);
     }
-    load = async (xml: string) => { this.xml = xml; };
+    load = async (xml: string) => {
+      this.xml = xml;
+    };
     /** Draws a quarter note, a quarter rest and a half note. */
     render() {
       const svg = this.sheet.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
@@ -21,7 +26,11 @@ vi.mock('opensheetmusicdisplay', () => ({
         element.dataset.testid = `note-${start * 16}`;
         Object.assign(element, { getBBox: () => ({ x: 10, y: 10, width: 10, height: 10 }) });
         element.getBoundingClientRect = () => ({ top: start * 1000, bottom: start * 1000 + 10 }) as DOMRect;
-        const sourceNote = { isRest: () => rest, getAbsoluteTimestamp: () => ({ RealValue: start }), Length: { RealValue: length } };
+        const sourceNote = {
+          isRest: () => rest,
+          getAbsoluteTimestamp: () => ({ RealValue: start }),
+          Length: { RealValue: length },
+        };
         return { sourceNote, getSVGGElement: () => element };
       };
       const notes = [note(0, 1 / 4), note(1 / 4, 1 / 4, true), note(1 / 2, 1 / 2)];
@@ -34,16 +43,20 @@ let resize: (width: number) => Promise<void>;
 beforeEach(() => {
   sheets.made = [];
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
-  vi.stubGlobal('ResizeObserver', class {
-    constructor(report: (entries: { contentRect: { width: number } }[]) => void) {
-      resize = (width) => act(async () => {
-        report([{ contentRect: { width } }]);
-        await vi.dynamicImportSettled();
-      });
-    }
-    observe() {}
-    disconnect() {}
-  });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(report: (entries: { contentRect: { width: number } }[]) => void) {
+        resize = (width) =>
+          act(async () => {
+            report([{ contentRect: { width } }]);
+            await vi.dynamicImportSettled();
+          });
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -52,7 +65,11 @@ test('draws the score once it knows its width', async () => {
   expect(sheets.made).toHaveLength(0);
   await resize(800);
   expect(screen.getByRole('img', { name: 'Full score' }).querySelectorAll('svg')).toHaveLength(1);
-  expect(sheets.made[0]).toMatchObject({ xml: '<xml/>', zoom: 0.9, options: { drawFromMeasureNumber: 3, drawUpToMeasureNumber: 10 } });
+  expect(sheets.made[0]).toMatchObject({
+    xml: '<xml/>',
+    zoom: 0.9,
+    options: { drawFromMeasureNumber: 3, drawUpToMeasureNumber: 10 },
+  });
 });
 
 test('redraws smaller on a narrow screen, replacing the old score', async () => {
@@ -79,13 +96,23 @@ test('highlights only the note being played', async () => {
   expect(container.querySelectorAll('.note-glow')).toHaveLength(0);
 });
 
-test.each([[false, 'smooth'], [true, 'auto']])('scrolls its own area to the note (reduced motion: %s)', async (matches, behavior) => {
+test.each([
+  [false, 'smooth'],
+  [true, 'auto'],
+])('scrolls its own area to the note (reduced motion: %s)', async (matches, behavior) => {
   vi.stubGlobal('matchMedia', () => ({ matches }));
-  const at = (position: number) => <div className="score-viewport" data-testid="viewport"><ScoreView musicXml="<xml/>" label="Full score" position={position} /></div>;
+  const at = (position: number) => (
+    <div className="score-viewport" data-testid="viewport">
+      <ScoreView musicXml="<xml/>" label="Full score" position={position} />
+    </div>
+  );
   const { rerender } = render(at(5));
   await resize(800);
   const scrollBy = vi.fn();
-  Object.assign(screen.getByTestId('viewport'), { scrollBy, getBoundingClientRect: () => ({ top: 0, bottom: 300, height: 300 }) });
+  Object.assign(screen.getByTestId('viewport'), {
+    scrollBy,
+    getBoundingClientRect: () => ({ top: 0, bottom: 300, height: 300 }),
+  });
   rerender(at(8));
   expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ top: 400, behavior });
 });

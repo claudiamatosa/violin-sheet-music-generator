@@ -11,7 +11,10 @@ interface FinderMessageProps {
 export function FinderMessage({ title, text, error, action }: FinderMessageProps) {
   return (
     <div className={`finder-message ${error ? 'finder-message--error' : ''}`} role={error ? 'alert' : undefined}>
-      <p><strong>{title}</strong><span>{text}</span></p>
+      <p>
+        <strong>{title}</strong>
+        <span>{text}</span>
+      </p>
       {action}
     </div>
   );

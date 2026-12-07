@@ -10,7 +10,8 @@ const listener = () => {
   const run = vi.fn(async ({ spect }: { spect: { data: Float32Array; dims: number[] } }) => {
     const [, frames, bands] = spect.dims;
     const energy = Float32Array.from({ length: frames }, (_, f) =>
-      spect.data.subarray(f * bands, (f + 1) * bands).reduce((a, b) => a + b, 0));
+      spect.data.subarray(f * bands, (f + 1) * bands).reduce((a, b) => a + b, 0),
+    );
     return { beat: { data: energy.map((e) => e - 1) }, downbeat: { data: energy.map((e) => e - 300) } };
   });
   return { run, session: { run } as unknown as InferenceSession };

@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import { FileButton } from '@/design-system/components/FileButton/FileButton';
 import { useT } from '@/i18n/useT';
 import wave from './upload-wave.svg';
-import { FileButton } from '@/design-system/components/FileButton/FileButton';
 import './DropZone.css';
 
 export type DropZoneState = 'default' | 'drag-over' | 'wrong-file';
@@ -14,7 +14,13 @@ const COPY = {
 
 const isMp3 = (file: File) => /\.mp3$/i.test(file.name);
 
-export function DropZone({ onFile, initialState = 'default' }: { onFile: (file: File) => void; initialState?: DropZoneState }) {
+export function DropZone({
+  onFile,
+  initialState = 'default',
+}: {
+  onFile: (file: File) => void;
+  initialState?: DropZoneState;
+}) {
   const t = useT();
   const [state, setState] = useState(initialState);
   const choose = (file?: File) => {

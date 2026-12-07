@@ -25,9 +25,17 @@ export async function reachPractice(page: Page) {
 }
 
 const track = (id: number, title: string, artist: string, over: object = {}) => ({
-  id: `track-${id}`, title, creator: artist, duration: 200_000, license: 'by', license_version: '3.0',
-  license_url: 'https://creativecommons.org/licenses/by/3.0/', url: `https://audio.test/${id}.mp3`,
-  foreign_landing_url: `https://www.jamendo.com/track/${id}`, tags: [{ name: 'vocal' }], ...over,
+  id: `track-${id}`,
+  title,
+  creator: artist,
+  duration: 200_000,
+  license: 'by',
+  license_version: '3.0',
+  license_url: 'https://creativecommons.org/licenses/by/3.0/',
+  url: `https://audio.test/${id}.mp3`,
+  foreign_landing_url: `https://www.jamendo.com/track/${id}`,
+  tags: [{ name: 'vocal' }],
+  ...over,
 });
 
 /** Replaces Openverse and the song host, so tests never depend on the network. */
@@ -44,7 +52,10 @@ export async function mockSongs(page: Page) {
       : second
         ? [track(3, 'Second Page Song', 'Ada')]
         : [track(1, 'Winter Song', 'Vitne'), track(2, 'No Arrangements', 'Bo', { license: 'by-nd' })];
-    return route.fulfill({ json: { results, page_count: results.length ? 2 : 0 }, headers: { 'access-control-allow-origin': '*' } });
+    return route.fulfill({
+      json: { results, page_count: results.length ? 2 : 0 },
+      headers: { 'access-control-allow-origin': '*' },
+    });
   });
   await page.route(/audio\.test|storage\.jamendo\.com/, (route) =>
     state.audioFails

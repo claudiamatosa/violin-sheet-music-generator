@@ -7,7 +7,11 @@ const song = new File(['x'], 'Song.MP3');
 const notes = new File(['x'], 'notes.txt');
 const setUp = () => {
   const onFile = vi.fn();
-  return { ...renderInApp(<DropZone onFile={onFile} />), onFile, zone: screen.getByRole('group', { name: 'Add an MP3' }) };
+  return {
+    ...renderInApp(<DropZone onFile={onFile} />),
+    onFile,
+    zone: screen.getByRole('group', { name: 'Add an MP3' }),
+  };
 };
 
 // jsdom has no drag events, so it drops relatedTarget.

@@ -13,8 +13,14 @@ test('shows both outputs', () => {
   expect(screen.getByRole('region', { name: 'Cleaned backing track' })).toBeInTheDocument();
 });
 
-test.each([[false, 0], [true, 1]])('asks before throwing the score away (answer: %s)', async (answer, times) => {
-  vi.stubGlobal('confirm', vi.fn(() => answer));
+test.each([
+  [false, 0],
+  [true, 1],
+])('asks before throwing the score away (answer: %s)', async (answer, times) => {
+  vi.stubGlobal(
+    'confirm',
+    vi.fn(() => answer),
+  );
   const { user, store } = renderInApp(<ReviewPage />, { open: sampleOpen(), path: '/review' });
   await user.click(screen.getByRole('button', { name: /New project/ }));
   expect(window.confirm).toHaveBeenCalledOnce();

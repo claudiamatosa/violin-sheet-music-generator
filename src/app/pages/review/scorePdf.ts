@@ -2,14 +2,21 @@ const A4 = { width: 210, height: 297 };
 
 export async function scorePdf(musicXml: string, credit?: string): Promise<Blob> {
   const [{ OpenSheetMusicDisplay }, { jsPDF }] = await Promise.all([
-    import('opensheetmusicdisplay'), import('jspdf'), import('svg2pdf.js'),
+    import('opensheetmusicdisplay'),
+    import('jspdf'),
+    import('svg2pdf.js'),
   ]);
   const sheet = document.createElement('div');
   Object.assign(sheet.style, { position: 'absolute', left: '-10000px', width: '900px' });
   document.body.append(sheet);
   try {
     const osmd = new OpenSheetMusicDisplay(sheet, {
-      autoResize: false, autoBeam: true, backend: 'svg', drawPartNames: false, pageFormat: 'A4_P', pageBackgroundColor: '#FFFFFF',
+      autoResize: false,
+      autoBeam: true,
+      backend: 'svg',
+      drawPartNames: false,
+      pageFormat: 'A4_P',
+      pageBackgroundColor: '#FFFFFF',
     });
     await osmd.load(musicXml);
     osmd.zoom = 0.8;

@@ -3,9 +3,20 @@ import { expect, type Page, test } from '@playwright/test';
 import { chooseMp3, mockSongs, openApp, reachPractice, reachReview } from './helpers';
 
 const screens: Record<string, (page: Page) => Promise<unknown>> = {
-  import: async (page) => { await mockSongs(page); await openApp(page); },
-  processing: async (page) => { await openApp(page, 'slow'); await chooseMp3(page); await page.getByRole('progressbar').waitFor(); },
-  error: async (page) => { await openApp(page, 'no-melody'); await chooseMp3(page); await page.getByRole('alert').waitFor(); },
+  import: async (page) => {
+    await mockSongs(page);
+    await openApp(page);
+  },
+  processing: async (page) => {
+    await openApp(page, 'slow');
+    await chooseMp3(page);
+    await page.getByRole('progressbar').waitFor();
+  },
+  error: async (page) => {
+    await openApp(page, 'no-melody');
+    await chooseMp3(page);
+    await page.getByRole('alert').waitFor();
+  },
   review: reachReview,
   practice: reachPractice,
 };

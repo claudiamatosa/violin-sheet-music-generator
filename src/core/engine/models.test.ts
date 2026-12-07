@@ -42,7 +42,10 @@ test.each([
 
 test.each([
   ['storage is blocked', { open: () => Promise.reject(new Error('blocked')) }],
-  ['the disk is full', { open: async () => ({ match: async () => undefined, put: () => Promise.reject(new Error('full')) }) }],
+  [
+    'the disk is full',
+    { open: async () => ({ match: async () => undefined, put: () => Promise.reject(new Error('full')) }) },
+  ],
 ])('still works when %s', async (_, caches) => {
   vi.stubGlobal('caches', caches);
   answer(new Uint8Array(4));

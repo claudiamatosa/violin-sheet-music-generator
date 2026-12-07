@@ -7,7 +7,13 @@ import { pseudoTranslate } from './pseudo';
 import { keyName, useT } from './useT';
 
 const translate = (locale = 'en', messages: Messages = english) =>
-  renderHook(() => useT(), { wrapper: ({ children }) => <I18nProvider locale={locale} messages={messages}>{children}</I18nProvider> }).result.current;
+  renderHook(() => useT(), {
+    wrapper: ({ children }) => (
+      <I18nProvider locale={locale} messages={messages}>
+        {children}
+      </I18nProvider>
+    ),
+  }).result.current;
 
 test('fills in values and plurals', () => {
   const t = translate();

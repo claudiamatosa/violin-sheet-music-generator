@@ -13,7 +13,12 @@ const untranslated = (page: Page) =>
       if (!whole?.includes('⟦')) found.add(text.trim());
     };
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) check(walker.currentNode.textContent, walker.currentNode.parentElement!, walker.currentNode.parentElement!.textContent);
+    while (walker.nextNode())
+      check(
+        walker.currentNode.textContent,
+        walker.currentNode.parentElement!,
+        walker.currentNode.parentElement!.textContent,
+      );
     for (const element of document.querySelectorAll('[aria-label], [placeholder], [alt], [title]')) {
       for (const name of ['aria-label', 'placeholder', 'alt', 'title']) check(element.getAttribute(name), element);
     }

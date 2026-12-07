@@ -1,8 +1,7 @@
 import { expect, test } from 'vitest';
 import { findKey, makeScore, previewBars } from './score';
 
-const notes = (pitches: number[]) =>
-  pitches.map((midi, i) => ({ start: i * 0.5, end: i * 0.5 + 0.5, midi }));
+const notes = (pitches: number[]) => pitches.map((midi, i) => ({ start: i * 0.5, end: i * 0.5 + 0.5, midi }));
 const grid = { beats: Array.from({ length: 64 }, (_, i) => i * 0.5), beatsPerBar: 4, bpm: 120 };
 
 test('finds the key of a G major tune', () => {

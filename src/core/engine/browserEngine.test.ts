@@ -45,7 +45,10 @@ test('reports a worker that crashes', async () => {
 
 test('hands over the song and returns what the worker found', async () => {
   const { result, worker } = start();
-  expect(worker.postMessage).toHaveBeenCalledWith({ audio, pitchModelUrl: expect.stringContaining('basic-pitch/model.json') });
+  expect(worker.postMessage).toHaveBeenCalledWith({
+    audio,
+    pitchModelUrl: expect.stringContaining('basic-pitch/model.json'),
+  });
   const analysis = { melody: [], grid: {}, backing: audio };
   worker.onmessage!({ data: { type: 'done', analysis } });
   await expect(result).resolves.toBe(analysis);

@@ -11,32 +11,54 @@ export function fakeAudio() {
       return audio.sources.filter((s) => !s.stopped);
     },
   };
-  vi.stubGlobal('AudioContext', class {
-    destination = {};
-    get currentTime() { return audio.now; }
-    resume = async () => {};
-    close = async () => { audio.closed = true; };
-  });
-  vi.stubGlobal('AudioBuffer', class {
-    copyToChannel() {}
-  });
-  vi.stubGlobal('AudioBufferSourceNode', class {
-    record = { at: 0, offset: 0, stopped: false };
-    connect() {}
-    start(at: number, offset: number) {
-      Object.assign(this.record, { at, offset });
-      audio.sources.push(this.record);
-    }
-    stop() { this.record.stopped = true; }
-  });
-  vi.stubGlobal('GainNode', class {
-    record: { level: number };
-    gain = { setTargetAtTime: (level: number) => { this.record.level = level; } };
-    constructor(_context: unknown, options: { gain: number }) {
-      this.record = { level: options.gain };
-      audio.gains.push(this.record);
-    }
-    connect() {}
-  });
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      destination = {};
+      get currentTime() {
+        return audio.now;
+      }
+      resume = async () => {};
+      close = async () => {
+        audio.closed = true;
+      };
+    },
+  );
+  vi.stubGlobal(
+    'AudioBuffer',
+    class {
+      copyToChannel() {}
+    },
+  );
+  vi.stubGlobal(
+    'AudioBufferSourceNode',
+    class {
+      record = { at: 0, offset: 0, stopped: false };
+      connect() {}
+      start(at: number, offset: number) {
+        Object.assign(this.record, { at, offset });
+        audio.sources.push(this.record);
+      }
+      stop() {
+        this.record.stopped = true;
+      }
+    },
+  );
+  vi.stubGlobal(
+    'GainNode',
+    class {
+      record: { level: number };
+      gain = {
+        setTargetAtTime: (level: number) => {
+          this.record.level = level;
+        },
+      };
+      constructor(_context: unknown, options: { gain: number }) {
+        this.record = { level: options.gain };
+        audio.gains.push(this.record);
+      }
+      connect() {}
+    },
+  );
   return audio;
 }

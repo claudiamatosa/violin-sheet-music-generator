@@ -14,7 +14,10 @@ test('saves the content under its name, then frees the memory', () => {
     clicked.push(`${this.download} from ${this.href}`);
   });
   const revoke = vi.fn();
-  vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: () => 'blob:song', revokeObjectURL: revoke }));
+  vi.stubGlobal(
+    'URL',
+    Object.assign(class extends URL {}, { createObjectURL: () => 'blob:song', revokeObjectURL: revoke }),
+  );
   download('song.wav', new Blob(['x']));
   expect(clicked).toEqual(['song.wav from blob:song']);
   expect(revoke).not.toHaveBeenCalled();

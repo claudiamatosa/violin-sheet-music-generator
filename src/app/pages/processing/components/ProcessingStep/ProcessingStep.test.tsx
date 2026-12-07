@@ -16,7 +16,10 @@ test.each([
   expect(item).toHaveTextContent('50%');
 });
 
-test.each([['done', 'Done'], ['waiting', 'Waiting']] as const)('keeps a %s step short', (state, text) => {
+test.each([
+  ['done', 'Done'],
+  ['waiting', 'Waiting'],
+] as const)('keeps a %s step short', (state, text) => {
   renderInApp(<ProcessingStep step="notes" state={state} fraction={0.5} seconds={200} />);
   expect(screen.getByRole('listitem')).toHaveTextContent(`Find the notes in the melody${text}`);
   expect(screen.getByRole('listitem')).not.toHaveAttribute('aria-current');

@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
+import { SUGGESTED_SONGS } from '@/core/songs/suggestions';
+import type { Song } from '@/core/songs/types';
+import { useSongSearch } from '@/core/songs/useSongSearch';
 import { Badge } from '@/design-system/components/Badge/Badge';
 import { Button } from '@/design-system/components/Button/Button';
 import { Choice } from '@/design-system/components/Choice/Choice';
+import { useT } from '@/i18n/useT';
 import { FinderMessage } from '../FinderMessage/FinderMessage';
 import { SongRow } from '../SongRow/SongRow';
-import { useT } from '@/i18n/useT';
-import { useSongSearch } from '@/core/songs/useSongSearch';
-import { SUGGESTED_SONGS } from '@/core/songs/suggestions';
-import type { Song } from '@/core/songs/types';
 import './SongFinder.css';
 
 type Mood = 'all' | 'ballad' | 'upbeat' | 'acoustic';
@@ -39,18 +39,29 @@ export function SongFinder({ onImport }: { onImport: (song: Song) => void }) {
 
   return (
     <section className="finder" aria-labelledby="finder-title">
-      <header><h3 id="finder-title">{t('finder.title')}</h3><Badge name>Openverse</Badge></header>
+      <header>
+        <h3 id="finder-title">{t('finder.title')}</h3>
+        <Badge name>Openverse</Badge>
+      </header>
       <search>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (text.trim()) void find(text.trim());
-          else showSuggestions('all');
-        }}
-      >
-        <input type="search" aria-label={t('finder.placeholder')} placeholder={t('finder.placeholder')} value={text} onChange={(e) => setText(e.target.value)} />
-        <Button type="submit" disabled={results?.status === 'searching'}>{t('finder.search')}</Button>
-      </form>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (text.trim()) void find(text.trim());
+            else showSuggestions('all');
+          }}
+        >
+          <input
+            type="search"
+            aria-label={t('finder.placeholder')}
+            placeholder={t('finder.placeholder')}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <Button type="submit" disabled={results?.status === 'searching'}>
+            {t('finder.search')}
+          </Button>
+        </form>
       </search>
 
       {browsing && (
@@ -59,11 +70,19 @@ export function SongFinder({ onImport }: { onImport: (song: Song) => void }) {
             <strong>{t('finder.suggested')}</strong>
             <span>{t(mood === 'all' ? 'finder.suggestedAll' : 'finder.suggestedMood')}</span>
           </p>
-          <Choice label={t('mood.label')} layout="chips" options={MOODS.map((value) => ({ value, label: t(`mood.${value}`) }))} value={mood} onChange={showSuggestions} />
+          <Choice
+            label={t('mood.label')}
+            layout="chips"
+            options={MOODS.map((value) => ({ value, label: t(`mood.${value}`) }))}
+            value={mood}
+            onChange={showSuggestions}
+          />
         </>
       )}
       <div aria-live="polite">
-        {results?.status === 'searching' && <FinderMessage title={t('finder.searching')} text={t('finder.searchingHint')} />}
+        {results?.status === 'searching' && (
+          <FinderMessage title={t('finder.searching')} text={t('finder.searchingHint')} />
+        )}
         {nothingFound && <FinderMessage title={t('finder.empty')} text={t('finder.emptyHint')} />}
       </div>
       {results?.status === 'unavailable' && (
@@ -71,11 +90,23 @@ export function SongFinder({ onImport }: { onImport: (song: Song) => void }) {
           error
           title={t('finder.unavailable')}
           text={t('finder.unavailableHint')}
-          action={<Button appearance="primary" onClick={() => void find(results.query, results.page)}>{t('action.tryAgain')}</Button>}
+          action={
+            <Button appearance="primary" onClick={() => void find(results.query, results.page)}>
+              {t('action.tryAgain')}
+            </Button>
+          }
         />
       )}
-      {songs.length > 0 && <ul className="finder__songs">{songs.map((song) => <SongRow key={song.id} song={song} onImport={onImport} onPlay={playOnly} />)}</ul>}
-      {results?.hasMore && <Button onClick={() => void find(results.query, results.page + 1)}>{t('finder.more')}</Button>}
+      {songs.length > 0 && (
+        <ul className="finder__songs">
+          {songs.map((song) => (
+            <SongRow key={song.id} song={song} onImport={onImport} onPlay={playOnly} />
+          ))}
+        </ul>
+      )}
+      {results?.hasMore && (
+        <Button onClick={() => void find(results.query, results.page + 1)}>{t('finder.more')}</Button>
+      )}
       <p className="caption">{t('finder.licences')}</p>
     </section>
   );

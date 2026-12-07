@@ -3,17 +3,23 @@ import { useLocation, useNavigate } from 'react-router';
 import { decodeSong } from '@/core/audio/decode';
 import { SAMPLE_RATE } from '@/core/audio/types';
 import { type Engine, EngineError, type FailureReason, type LogEntry, type Update } from '@/core/engine/types';
-import { fileSlug, formatTime } from '@/shared/format';
-import { useT } from '@/i18n/useT';
-import { toMusicXml } from '@/core/score/musicxml';
-import { makeScore } from '@/core/score/score';
-import { PATHS } from './paths';
-import { download } from '@/shared/download';
 import { WORTH_RETRYING } from '@/core/project/failures';
 import { openPracticeFile, savePracticeFile } from '@/core/project/practiceFile';
-import { type Job, type OpenProject, type Problem, ProjectContext, type ProjectStore } from '@/core/project/projectStore';
+import {
+  type Job,
+  type OpenProject,
+  type Problem,
+  ProjectContext,
+  type ProjectStore,
+} from '@/core/project/projectStore';
 import type { Source } from '@/core/project/sources';
 import type { PracticeSettings, Project } from '@/core/project/types';
+import { toMusicXml } from '@/core/score/musicxml';
+import { makeScore } from '@/core/score/score';
+import { useT } from '@/i18n/useT';
+import { download } from '@/shared/download';
+import { fileSlug, formatTime } from '@/shared/format';
+import { PATHS } from './paths';
 
 const DEFAULT_SETTINGS: PracticeSettings = { difficulty: 'Beginner', accompaniment: 'backing-metronome', position: 0 };
 

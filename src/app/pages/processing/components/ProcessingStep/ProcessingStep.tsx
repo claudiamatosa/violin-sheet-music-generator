@@ -1,7 +1,7 @@
 import { FormattedNumber } from 'react-intl';
+import type { Step } from '@/core/engine/types';
 import { Icon } from '@/design-system/components/Icon/Icon';
 import { useT } from '@/i18n/useT';
-import type { Step } from '@/core/engine/types';
 import { formatTime } from '@/shared/format';
 import './ProcessingStep.css';
 

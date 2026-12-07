@@ -14,7 +14,11 @@ export default defineConfig({
     launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 960 } }, grepInvert: /@real/ },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 960 } },
+      grepInvert: /@real/,
+    },
     { name: 'phone', use: { ...devices['Pixel 7'] }, grepInvert: /@real/ },
     // Downloads about 260 MB and needs a graphics chip: npm run e2e:real
     ...(process.env.REAL_MODELS

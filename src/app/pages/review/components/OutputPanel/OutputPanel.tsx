@@ -15,8 +15,13 @@ export function OutputPanel({ icon, eyebrow, title, badge, children }: OutputPan
   return (
     <section className="panel output" aria-labelledby={id}>
       <header className="output__header">
-        <span className={`tile ${icon === 'wave' ? 'tile--green' : ''}`}><Icon name={icon} /></span>
-        <div><p className="eyebrow">{eyebrow}</p><h2 id={id}>{title}</h2></div>
+        <span className={`tile ${icon === 'wave' ? 'tile--green' : ''}`}>
+          <Icon name={icon} />
+        </span>
+        <div>
+          <p className="eyebrow">{eyebrow}</p>
+          <h2 id={id}>{title}</h2>
+        </div>
         {badge}
       </header>
       {children}

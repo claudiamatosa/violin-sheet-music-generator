@@ -6,7 +6,12 @@ import type { Reply } from './worker';
 const SECONDS = 10;
 const song = () => new Float32Array(SECONDS * SAMPLE_RATE).fill(0.5);
 const beats = Array.from({ length: SECONDS * 2 }, (_, i) => i / 2);
-const sung = Array.from({ length: 12 }, (_, i) => ({ startTimeSeconds: i / 2, durationSeconds: 0.5, pitchMidi: 67 + (i % 3) * 2, amplitude: 0.8 }));
+const sung = Array.from({ length: 12 }, (_, i) => ({
+  startTimeSeconds: i / 2,
+  durationSeconds: 0.5,
+  pitchMidi: 67 + (i % 3) * 2,
+  amplitude: 0.8,
+}));
 
 // The models are replaced; everything between them is real.
 const models = vi.hoisted(() => ({ notes: vi.fn(), beats: vi.fn(), load: vi.fn(), separate: vi.fn() }));
@@ -27,7 +32,11 @@ vi.mock('demucs-web', () => ({
 }));
 vi.mock('@spotify/basic-pitch', () => ({
   BasicPitch: class {
-    evaluateModel = async (_audio: Float32Array, onOutput: (...rows: number[][][]) => void, onProgress: (n: number) => void) => {
+    evaluateModel = async (
+      _audio: Float32Array,
+      onOutput: (...rows: number[][][]) => void,
+      onProgress: (n: number) => void,
+    ) => {
       onOutput([[0]], [[0]], [[0]]);
       onProgress(0.5);
     };
@@ -61,7 +70,9 @@ afterEach(() => {
 });
 
 const analyse = async () => {
-  self.dispatchEvent(new MessageEvent('message', { data: { audio: { left: song(), right: song() }, pitchModelUrl: '' } }));
+  self.dispatchEvent(
+    new MessageEvent('message', { data: { audio: { left: song(), right: song() }, pitchModelUrl: '' } }),
+  );
   await vi.waitFor(() => expect(replies.at(-1)?.type).toMatch(/done|failed/), 5000);
   return replies.at(-1)!;
 };

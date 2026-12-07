@@ -1,8 +1,8 @@
-import { Badge } from '@/design-system/components/Badge/Badge';
-import { keyName, useT } from '@/i18n/useT';
-import { useOpenProject } from '@/core/project/projectStore';
 import { ScorePaper } from '@/app/components/ScorePaper/ScorePaper';
 import { ScoreView } from '@/app/components/ScoreView/ScoreView';
+import { useOpenProject } from '@/core/project/projectStore';
+import { Badge } from '@/design-system/components/Badge/Badge';
+import { keyName, useT } from '@/i18n/useT';
 import './ScoreReader.css';
 
 /** The whole score in its own scrolling area. `position` is the written place to highlight, in sixteenths. */

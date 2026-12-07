@@ -1,15 +1,15 @@
 import { AppShell } from '@/app/components/AppShell/AppShell';
+import { OutputOverview } from '@/app/components/OutputOverview/OutputOverview';
+import { DropZone } from '@/app/pages/import/components/DropZone/DropZone';
+import { SongFinder } from '@/app/pages/import/components/SongFinder/SongFinder';
+import { useProjectStore } from '@/core/project/projectStore';
+import { fromFile, fromSong } from '@/core/project/sources';
 import { Badge } from '@/design-system/components/Badge/Badge';
 import { Button } from '@/design-system/components/Button/Button';
 import { FileButton } from '@/design-system/components/FileButton/FileButton';
-import { DropZone } from '@/app/pages/import/components/DropZone/DropZone';
 import { Icon } from '@/design-system/components/Icon/Icon';
 import { Notice } from '@/design-system/components/Notice/Notice';
-import { OutputOverview } from '@/app/components/OutputOverview/OutputOverview';
-import { SongFinder } from '@/app/pages/import/components/SongFinder/SongFinder';
 import { useT } from '@/i18n/useT';
-import { useProjectStore } from '@/core/project/projectStore';
-import { fromFile, fromSong } from '@/core/project/sources';
 import './ImportPage.css';
 
 export function ImportPage() {
@@ -29,14 +29,23 @@ export function ImportPage() {
     >
       <div className="columns">
         <section className="panel source" aria-labelledby="source-title">
-          <header><h2 id="source-title">{t('import.source')}</h2><Badge>{t('import.formats')}</Badge></header>
+          <header>
+            <h2 id="source-title">{t('import.source')}</h2>
+            <Badge>{t('import.formats')}</Badge>
+          </header>
           {problem ? (
             <Notice
               title={t(`failure.${problem.reason}.title`)}
               actions={
                 <>
-                  {retry && <Button appearance="primary" onClick={() => void process(retry)}>{t('action.tryAgain')}</Button>}
-                  <FileButton appearance={retry ? 'secondary' : 'primary'} accept=".mp3,audio/mpeg" onFile={importFile}>{t('import.another')}</FileButton>
+                  {retry && (
+                    <Button appearance="primary" onClick={() => void process(retry)}>
+                      {t('action.tryAgain')}
+                    </Button>
+                  )}
+                  <FileButton appearance={retry ? 'secondary' : 'primary'} accept=".mp3,audio/mpeg" onFile={importFile}>
+                    {t('import.another')}
+                  </FileButton>
                 </>
               }
             >
@@ -46,13 +55,20 @@ export function ImportPage() {
             <DropZone onFile={importFile} />
           )}
           <SongFinder onImport={(song) => void process(fromSong(song))} />
-          <p className="next-step"><span className="tile"><Icon name="arrow" /></span>{t('import.next')}</p>
+          <p className="next-step">
+            <span className="tile">
+              <Icon name="arrow" />
+            </span>
+            {t('import.next')}
+          </p>
         </section>
         <OutputOverview>
           <section className="panel saved-practice">
             <h3>{t('saved.title')}</h3>
             <p>{t('saved.hint')}</p>
-            <FileButton accept=".counterpart" onFile={(file) => void openFile(file)}>{t('saved.open')}</FileButton>
+            <FileButton accept=".counterpart" onFile={(file) => void openFile(file)}>
+              {t('saved.open')}
+            </FileButton>
           </section>
         </OutputOverview>
       </div>

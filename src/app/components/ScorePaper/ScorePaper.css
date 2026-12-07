@@ -10,7 +10,9 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-12);
-  font: 700 0.5625rem/1.6 'Inter Variable', sans-serif;
+  font:
+    700 0.5625rem / 1.6 'Inter Variable',
+    sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent-brass-text);
@@ -27,7 +29,7 @@
 }
 
 @media (max-width: 700px) {
-  .paper  {
+  .paper {
     padding-inline: var(--space-10);
   }
 }

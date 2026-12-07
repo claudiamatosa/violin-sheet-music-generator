@@ -8,10 +8,17 @@ import { RequireProject } from './RequireProject';
 const Title = () => <p>{useOpenProject().project.title}</p>;
 const visitReview = (open?: OpenProject) => {
   const router = createMemoryRouter(
-    [{ path: '/', element: 'Import' }, { element: <RequireProject />, children: [{ path: '/review', element: <Title /> }] }],
+    [
+      { path: '/', element: 'Import' },
+      { element: <RequireProject />, children: [{ path: '/review', element: <Title /> }] },
+    ],
     { initialEntries: ['/review'] },
   );
-  render(<ProjectContext value={{ open } as ProjectStore}><RouterProvider router={router} /></ProjectContext>);
+  render(
+    <ProjectContext value={{ open } as ProjectStore}>
+      <RouterProvider router={router} />
+    </ProjectContext>,
+  );
 };
 
 test('gives its pages the open song', () => {

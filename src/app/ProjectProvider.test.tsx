@@ -13,15 +13,28 @@ import { sampleCredit, sampleProject } from '@/test/projects';
 import { ProjectProvider } from './ProjectProvider';
 
 vi.mock('@/core/audio/decode', () => ({ decodeSong: vi.fn() }));
-vi.mock('@/core/project/practiceFile', () => ({ openPracticeFile: vi.fn(), savePracticeFile: vi.fn(() => new Blob()) }));
+vi.mock('@/core/project/practiceFile', () => ({
+  openPracticeFile: vi.fn(),
+  savePracticeFile: vi.fn(() => new Blob()),
+}));
 vi.mock('@/shared/download', () => ({ download: vi.fn() }));
 
 const { melody, grid, backing } = sampleProject();
-const source: Source = { title: 'Winter Song', fileName: 'Winter Song.mp3', credit: sampleCredit, load: async () => new ArrayBuffer(1) };
+const source: Source = {
+  title: 'Winter Song',
+  fileName: 'Winter Song.mp3',
+  credit: sampleCredit,
+  load: async () => new ArrayBuffer(1),
+};
 
 /** An engine that waits for the test to say what happens. */
 function setUp() {
-  const engine = {} as { update: (u: Update) => void; finish: (a: Analysis) => void; fail: (e: Error) => void; signal: AbortSignal };
+  const engine = {} as {
+    update: (u: Update) => void;
+    finish: (a: Analysis) => void;
+    fail: (e: Error) => void;
+    signal: AbortSignal;
+  };
   const analyse: Engine['analyse'] = (_audio, update, signal) =>
     new Promise((finish, fail) => {
       Object.assign(engine, { update, finish, fail, signal });
@@ -32,8 +45,21 @@ function setUp() {
     store = useProjectStore();
     return null;
   };
-  const router = createMemoryRouter([{ path: '*', element: <ProjectProvider engine={{ analyse }}><Page /></ProjectProvider> }]);
-  render(<I18nProvider locale="en" messages={english}><RouterProvider router={router} /></I18nProvider>);
+  const router = createMemoryRouter([
+    {
+      path: '*',
+      element: (
+        <ProjectProvider engine={{ analyse }}>
+          <Page />
+        </ProjectProvider>
+      ),
+    },
+  ]);
+  render(
+    <I18nProvider locale="en" messages={english}>
+      <RouterProvider router={router} />
+    </I18nProvider>,
+  );
   return {
     engine,
     router,
@@ -57,16 +83,26 @@ test('follows a song from import to review', async () => {
   const { begin, engine, store, path } = setUp();
   await begin();
   expect(path()).toBe('/processing');
-  expect(store().job).toMatchObject({ source, seconds: 2, log: [{ id: 'log.opened', values: { name: 'Winter Song.mp3', time: '0:02' } }] });
+  expect(store().job).toMatchObject({
+    source,
+    seconds: 2,
+    log: [{ id: 'log.opened', values: { name: 'Winter Song.mp3', time: '0:02' } }],
+  });
 
   act(() => engine.update({ step: 'separate', fraction: 0.5 }));
   act(() => engine.update({ step: 'separate', fraction: 1, log: { id: 'log.separated' } }));
-  expect(store().job).toMatchObject({ progress: { step: 'separate', fraction: 1 }, log: [{ id: 'log.opened' }, { id: 'log.separated' }] });
+  expect(store().job).toMatchObject({
+    progress: { step: 'separate', fraction: 1 },
+    log: [{ id: 'log.opened' }, { id: 'log.separated' }],
+  });
 
   await act(async () => engine.finish({ melody, grid, backing }));
   expect(path()).toBe('/review');
   expect(store().job).toBeUndefined();
-  expect(store().open).toMatchObject({ openedFromFile: false, project: { title: 'Winter Song', credit: sampleCredit, duration: 2, settings: { difficulty: 'Beginner' } } });
+  expect(store().open).toMatchObject({
+    openedFromFile: false,
+    project: { title: 'Winter Song', credit: sampleCredit, duration: 2, settings: { difficulty: 'Beginner' } },
+  });
   expect(store().open!.musicXml).toContain('Winter Song');
 });
 
@@ -138,7 +174,9 @@ test('rewrites the score for a new difficulty, but not for other settings', asyn
 });
 
 test('saves the practice at the current place', async () => {
-  vi.mocked(openPracticeFile).mockResolvedValue(sampleProject({ settings: { difficulty: 'Expert', accompaniment: 'none', position: 3 } }));
+  vi.mocked(openPracticeFile).mockResolvedValue(
+    sampleProject({ settings: { difficulty: 'Expert', accompaniment: 'none', position: 3 } }),
+  );
   const { store } = setUp();
   store().save();
   expect(download).not.toHaveBeenCalled();

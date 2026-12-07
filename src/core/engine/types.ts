@@ -26,10 +26,23 @@ export interface Analysis {
   backing: Stereo;
 }
 
-export type FailureReason = 'unsupported' | 'download' | 'no-melody' | 'no-beat' | 'unreadable' | 'too-long' | 'song-download' | 'not-practice' | 'newer-practice' | 'failed';
+export type FailureReason =
+  | 'unsupported'
+  | 'download'
+  | 'no-melody'
+  | 'no-beat'
+  | 'unreadable'
+  | 'too-long'
+  | 'song-download'
+  | 'not-practice'
+  | 'newer-practice'
+  | 'failed';
 
 export class EngineError extends Error {
-  constructor(readonly reason: FailureReason, detail?: string) {
+  constructor(
+    readonly reason: FailureReason,
+    detail?: string,
+  ) {
     super(detail ?? reason);
   }
 }

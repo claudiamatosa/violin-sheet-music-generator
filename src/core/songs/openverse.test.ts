@@ -2,12 +2,23 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { searchSongs } from './openverse';
 
 const track = (over: object = {}) => ({
-  id: 'a1', title: 'Winter Song', creator: 'Vitne', duration: 224000, license: 'by-sa', license_version: '3.0',
-  license_url: 'https://creativecommons.org/licenses/by-sa/3.0/', url: 'https://audio.test/a1.mp3',
-  foreign_landing_url: 'https://www.jamendo.com/track/1', tags: [{ name: 'vocal' }], ...over,
+  id: 'a1',
+  title: 'Winter Song',
+  creator: 'Vitne',
+  duration: 224000,
+  license: 'by-sa',
+  license_version: '3.0',
+  license_url: 'https://creativecommons.org/licenses/by-sa/3.0/',
+  url: 'https://audio.test/a1.mp3',
+  foreign_landing_url: 'https://www.jamendo.com/track/1',
+  tags: [{ name: 'vocal' }],
+  ...over,
 });
 const reply = (results: object[], pages = 1, status = 200) =>
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ results, page_count: pages }), { status })));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify({ results, page_count: pages }), { status })),
+  );
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -16,9 +27,14 @@ test('describes a song with its artist, length, licence and source', async () =>
   const { songs } = await searchSongs('winter');
   expect(songs).toEqual([
     {
-      id: 'a1', title: 'Winter Song', artist: 'Vitne', seconds: 224, licence: 'CC BY-SA',
+      id: 'a1',
+      title: 'Winter Song',
+      artist: 'Vitne',
+      seconds: 224,
+      licence: 'CC BY-SA',
       licenceUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
-      audioUrl: 'https://audio.test/a1.mp3', sourceUrl: 'https://www.jamendo.com/track/1',
+      audioUrl: 'https://audio.test/a1.mp3',
+      sourceUrl: 'https://www.jamendo.com/track/1',
     },
   ]);
 });

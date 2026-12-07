@@ -2,7 +2,9 @@
   flex: none;
   padding: var(--space-4) var(--space-8);
   border-radius: var(--radius-3);
-  font: 600 0.625rem/1.5 'Inter Variable', sans-serif;
+  font:
+    600 0.625rem / 1.5 'Inter Variable',
+    sans-serif;
   background: var(--surface-source-badge);
   color: var(--text-badge);
   white-space: nowrap;

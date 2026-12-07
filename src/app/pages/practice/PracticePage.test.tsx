@@ -6,10 +6,13 @@ import { sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { PracticePage } from './PracticePage';
 
-const settings = (accompaniment: Accompaniment, position = 0) => ({ difficulty: 'Beginner', accompaniment, position }) as const;
+const settings = (accompaniment: Accompaniment, position = 0) =>
+  ({ difficulty: 'Beginner', accompaniment, position }) as const;
 const measure = () => screen.getByTestId('measure').textContent;
 let audio: ReturnType<typeof fakeAudio>;
-beforeEach(() => { audio = fakeAudio(); });
+beforeEach(() => {
+  audio = fakeAudio();
+});
 afterEach(() => vi.unstubAllGlobals());
 
 test.each([
@@ -18,7 +21,10 @@ test.each([
   ['backing-metronome', [1, 0.8, 0.7]],
   ['metronome', [1, 0.8, 0]],
 ] as const)('plays the violin with "%s"', async (accompaniment, levels) => {
-  const { user } = renderInApp(<PracticePage />, { open: sampleOpen({ settings: settings(accompaniment) }), path: '/practice' });
+  const { user } = renderInApp(<PracticePage />, {
+    open: sampleOpen({ settings: settings(accompaniment) }),
+    path: '/practice',
+  });
   await user.click(screen.getByRole('button', { name: 'Play' }));
   await waitFor(() => expect(audio.gains.map((g) => g.level)).toEqual(levels));
 });

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { SAMPLE_RATE } from '@/core/audio/types';
 import { usePlayback } from '@/core/audio/usePlayback';
+import { useOpenProject } from '@/core/project/projectStore';
 import { Choice } from '@/design-system/components/Choice/Choice';
 import { useT } from '@/i18n/useT';
-import { useOpenProject } from '@/core/project/projectStore';
 import { AudioExports } from '../AudioExports/AudioExports';
 import { AudioPlayer } from '../AudioPlayer/AudioPlayer';
 import { OutputPanel } from '../OutputPanel/OutputPanel';
@@ -31,9 +31,16 @@ export function BackingPanel() {
         label={t('review.listen')}
         value={listening}
         onChange={setListening}
-        options={[{ value: 'original', label: t('track.original') }, { value: 'backing', label: t('track.backing') }]}
+        options={[
+          { value: 'original', label: t('track.original') },
+          { value: 'backing', label: t('track.backing') },
+        ]}
       />
-      <AudioPlayer title={t(isBacking ? 'player.stem' : 'track.original')} samples={isBacking ? backing.left : original.left} playback={playback} />
+      <AudioPlayer
+        title={t(isBacking ? 'player.stem' : 'track.original')}
+        samples={isBacking ? backing.left : original.left}
+        playback={playback}
+      />
       <SourceFile />
       <AudioExports />
       <SaveForLater />

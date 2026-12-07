@@ -13,7 +13,9 @@
   border-left: 2px solid transparent;
   border-radius: var(--radius-3);
   background: none;
-  font: 500 0.8125rem/1.4 'Inter Variable', sans-serif;
+  font:
+    500 0.8125rem / 1.4 'Inter Variable',
+    sans-serif;
   color: inherit;
   text-decoration: none;
 }
@@ -55,18 +57,18 @@
 }
 
 @media (max-width: 1000px) {
-  .workflow  {
+  .workflow {
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
   }
 }
 
 @media (max-width: 700px) {
-  .workflow__label  {
+  .workflow__label {
     display: none;
   }
 
-  .workflow__short  {
+  .workflow__short {
     display: inline;
   }
 }

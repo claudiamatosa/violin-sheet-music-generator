@@ -20,7 +20,9 @@ test('goes through every step and returns a song that can be written down', asyn
   await vi.runAllTimersAsync();
   const { melody, grid } = await result;
   expect([...new Set(updates.map((u) => u.step))]).toEqual([...STEPS]);
-  expect(makeScore(melody, grid, 'Expert').notes.length).toBeGreaterThan(makeScore(melody, grid, 'Beginner').notes.length);
+  expect(makeScore(melody, grid, 'Expert').notes.length).toBeGreaterThan(
+    makeScore(melody, grid, 'Beginner').notes.length,
+  );
 });
 
 test.each(['unsupported', 'download', 'failed', 'no-melody', 'no-beat'])('can fail with "%s"', async (reason) => {

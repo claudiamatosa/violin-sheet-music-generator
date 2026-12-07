@@ -4,7 +4,10 @@ import { searchSongs } from './openverse';
 import { SUGGESTED_SONGS } from './suggestions';
 import { useSongSearch } from './useSongSearch';
 
-vi.mock('./openverse', async (original) => ({ ...(await original<typeof import('./openverse')>()), searchSongs: vi.fn() }));
+vi.mock('./openverse', async (original) => ({
+  ...(await original<typeof import('./openverse')>()),
+  searchSongs: vi.fn(),
+}));
 const search = vi.mocked(searchSongs);
 const [first, second, third] = SUGGESTED_SONGS;
 /** Answers only when told to, and gives up when cancelled, as fetch does. */
@@ -17,7 +20,9 @@ test('searches, then shows what it found', async () => {
   search.mockResolvedValue({ songs: [first], hasMore: true });
   const { result } = renderHook(() => useSongSearch());
   let searching: Promise<void>;
-  act(() => { searching = result.current.find('winter'); });
+  act(() => {
+    searching = result.current.find('winter');
+  });
   expect(result.current.results).toMatchObject({ status: 'searching', songs: [] });
   await act(() => searching);
   expect(result.current.results).toEqual({ query: 'winter', page: 1, songs: [first], hasMore: true, status: 'ready' });

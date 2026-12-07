@@ -5,7 +5,11 @@ import { FileButton } from './FileButton';
 
 test('hands over the chosen file, and the same one again', async () => {
   const onFile = vi.fn();
-  render(<FileButton accept=".mp3" icon="upload" onFile={onFile}>Choose MP3</FileButton>);
+  render(
+    <FileButton accept=".mp3" icon="upload" onFile={onFile}>
+      Choose MP3
+    </FileButton>,
+  );
   const input = screen.getByLabelText<HTMLInputElement>('Choose MP3');
   expect(input).toHaveAttribute('accept', '.mp3');
   const file = new File(['x'], 'song.mp3');

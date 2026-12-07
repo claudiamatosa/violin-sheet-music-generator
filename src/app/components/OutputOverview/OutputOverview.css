@@ -33,6 +33,8 @@
 }
 
 .quality-note h3 {
-  font: 700 0.75rem/1.4 'Inter Variable', sans-serif;
+  font:
+    700 0.75rem / 1.4 'Inter Variable',
+    sans-serif;
   color: var(--text-practice-emphasis);
 }

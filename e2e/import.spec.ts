@@ -5,17 +5,25 @@ test('turns an MP3 into a score and backing track', async ({ page }) => {
   await openApp(page);
   await chooseMp3(page);
   await expect(page.getByText('Ready to export')).toBeVisible();
-  await expect(page.getByRole('img', { name: /Score preview/ }).locator('svg').first()).toBeVisible();
+  await expect(
+    page
+      .getByRole('img', { name: /Score preview/ })
+      .locator('svg')
+      .first(),
+  ).toBeVisible();
   await expect(page.getByText('northbound.mp3')).toBeVisible();
 });
 
 test('accepts an MP3 dropped onto the page', async ({ page }) => {
   await openApp(page);
-  const transfer = await page.evaluateHandle(async (bytes) => {
-    const data = new DataTransfer();
-    data.items.add(new File([new Uint8Array(bytes)], 'dropped.mp3', { type: 'audio/mpeg' }));
-    return data;
-  }, [...(await import('node:fs')).readFileSync(fixture('northbound.mp3'))]);
+  const transfer = await page.evaluateHandle(
+    async (bytes) => {
+      const data = new DataTransfer();
+      data.items.add(new File([new Uint8Array(bytes)], 'dropped.mp3', { type: 'audio/mpeg' }));
+      return data;
+    },
+    [...(await import('node:fs')).readFileSync(fixture('northbound.mp3'))],
+  );
   const zone = page.getByRole('group', { name: 'Add an MP3' });
   await zone.dispatchEvent('dragover', { dataTransfer: transfer });
   await expect(zone).toContainText('Drop to add your MP3');
@@ -49,7 +57,10 @@ test.describe('finding a song', () => {
     await openApp(page);
     const song = page.getByRole('listitem').filter({ hasText: 'I Have To Tell You' });
     await expect(song).toContainText('CC BY-SA');
-    await expect(song.getByRole('link', { name: /View source/ })).toHaveAttribute('href', 'https://www.jamendo.com/track/1169061');
+    await expect(song.getByRole('link', { name: /View source/ })).toHaveAttribute(
+      'href',
+      'https://www.jamendo.com/track/1169061',
+    );
     await song.getByRole('button', { name: /Import/ }).click();
     await expect(page.getByText('Ready to export')).toBeVisible();
     await expect(page.getByText(/Teresa/)).toBeVisible();

@@ -10,7 +10,12 @@ export interface Playback {
 }
 
 /** `tracks` must keep its identity between renders; a new object starts a new player. */
-export function usePlayback(tracks: Record<string, Track>, levels: Record<string, number>, duration: number, startAt = 0): Playback {
+export function usePlayback(
+  tracks: Record<string, Track>,
+  levels: Record<string, number>,
+  duration: number,
+  startAt = 0,
+): Playback {
   const player = useRef<Player>(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(startAt);

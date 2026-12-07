@@ -40,7 +40,7 @@
 }
 
 @media (max-width: 700px) {
-  .source  {
+  .source {
     padding: var(--space-16) var(--space-14);
   }
 }

@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { Choice } from './Choice';
 
-const options = [{ value: 'a', label: 'First' }, { value: 'b', label: 'Second' }];
+const options = [
+  { value: 'a', label: 'First' },
+  { value: 'b', label: 'Second' },
+];
 
 test('shows the current choice and reports a new one', async () => {
   const onChange = vi.fn();
@@ -15,6 +18,11 @@ test('shows the current choice and reports a new one', async () => {
 });
 
 test('keeps two choices on one page apart', () => {
-  render(<><Choice label="One" options={options} value="a" onChange={() => {}} /><Choice label="Two" options={options} value="b" onChange={() => {}} /></>);
+  render(
+    <>
+      <Choice label="One" options={options} value="a" onChange={() => {}} />
+      <Choice label="Two" options={options} value="b" onChange={() => {}} />
+    </>,
+  );
   expect(screen.getAllByRole('radio', { checked: true })).toHaveLength(2);
 });

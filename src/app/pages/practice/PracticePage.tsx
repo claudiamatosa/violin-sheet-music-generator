@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { AppShell } from '@/app/components/AppShell/AppShell';
 import { PATHS } from '@/app/paths';
+import { useOpenProject } from '@/core/project/projectStore';
 import { Badge } from '@/design-system/components/Badge/Badge';
 import { ButtonLink } from '@/design-system/components/ButtonLink/ButtonLink';
 import { useT } from '@/i18n/useT';
-import { useOpenProject } from '@/core/project/projectStore';
 import { formatTime } from '@/shared/format';
 import { AccompanimentPanel } from './components/AccompanimentPanel/AccompanimentPanel';
 import { FollowNotes } from './components/FollowNotes/FollowNotes';
@@ -25,7 +25,11 @@ export function PracticePage() {
       hasScore
       breadcrumb={project.title}
       songCrumb
-      headerAction={<ButtonLink to={PATHS.review}><span aria-hidden="true">←</span> {t('practice.back')}</ButtonLink>}
+      headerAction={
+        <ButtonLink to={PATHS.review}>
+          <span aria-hidden="true">←</span> {t('practice.back')}
+        </ButtonLink>
+      }
       eyebrow={t('practice.eyebrow')}
       title={t('practice.title', { title: project.title })}
       titleBadge={<Badge>{t('practice.length', { time: formatTime(project.duration) })}</Badge>}

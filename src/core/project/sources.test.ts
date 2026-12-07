@@ -17,7 +17,11 @@ test('names a song after its file', async () => {
 
 test('keeps the credit of a song from the finder', () => {
   const { artist, licence, licenceUrl, sourceUrl } = song;
-  expect(fromSong(song)).toMatchObject({ title: song.title, fileName: `${song.title}.mp3`, credit: { artist, licence, licenceUrl, sourceUrl } });
+  expect(fromSong(song)).toMatchObject({
+    title: song.title,
+    fileName: `${song.title}.mp3`,
+    credit: { artist, licence, licenceUrl, sourceUrl },
+  });
 });
 
 test('downloads a song from the finder', async () => {

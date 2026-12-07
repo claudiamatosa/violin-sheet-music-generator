@@ -7,7 +7,14 @@ export function CrashPage() {
   const t = useT();
   return (
     <main className="crash">
-      <Notice title={t('failure.failed.title')} actions={<a className="button button--primary button--default" href="./">{t('action.startAgain')}</a>}>
+      <Notice
+        title={t('failure.failed.title')}
+        actions={
+          <a className="button button--primary button--default" href="./">
+            {t('action.startAgain')}
+          </a>
+        }
+      >
         {t('crash.text')}
       </Notice>
     </main>

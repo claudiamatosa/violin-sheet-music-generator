@@ -7,7 +7,9 @@
 
 .reader > header > :last-child {
   margin-left: auto;
-  font: 600 0.6875rem/1.5 'Inter Variable', sans-serif;
+  font:
+    600 0.6875rem / 1.5 'Inter Variable',
+    sans-serif;
   color: var(--text-secondary);
 }
 
@@ -25,7 +27,7 @@
 }
 
 @media (max-width: 700px) {
-  .score-viewport  {
+  .score-viewport {
     height: 420px;
     padding: var(--space-10);
   }

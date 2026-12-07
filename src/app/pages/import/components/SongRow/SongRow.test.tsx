@@ -8,7 +8,9 @@ import { SongRow } from './SongRow';
 const song = { ...SUGGESTED_SONGS[0], title: 'hunter', artist: 'Ada', seconds: 189 };
 const button = (name: string) => screen.getByRole('button', { name });
 let media: ReturnType<typeof fakeMedia>;
-beforeEach(() => { media = fakeMedia(); });
+beforeEach(() => {
+  media = fakeMedia();
+});
 afterEach(() => vi.restoreAllMocks());
 
 test('credits the song and links to its source', () => {

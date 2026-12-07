@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react';
-import { useNavigate, type NavigateFunction } from 'react-router';
+import { type NavigateFunction, useNavigate } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';

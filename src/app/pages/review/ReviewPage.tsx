@@ -1,8 +1,8 @@
 import { AppShell } from '@/app/components/AppShell/AppShell';
+import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { Badge } from '@/design-system/components/Badge/Badge';
 import { Button } from '@/design-system/components/Button/Button';
 import { useT } from '@/i18n/useT';
-import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { BackingPanel } from './components/BackingPanel/BackingPanel';
 import { ScorePanel } from './components/ScorePanel/ScorePanel';
 
@@ -19,7 +19,11 @@ export function ReviewPage() {
       hasScore
       breadcrumb={project.title}
       songCrumb
-      headerAction={<Button onClick={startAgain}><span aria-hidden="true">+</span> {t('review.new')}</Button>}
+      headerAction={
+        <Button onClick={startAgain}>
+          <span aria-hidden="true">+</span> {t('review.new')}
+        </Button>
+      }
       eyebrow={t('review.eyebrow')}
       title={project.title}
       songTitle

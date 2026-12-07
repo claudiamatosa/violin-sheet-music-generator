@@ -6,10 +6,16 @@ import { fakeMedia } from '@/test/fakeMedia';
 import { renderInApp } from '@/test/renderInApp';
 import { SongFinder } from './SongFinder';
 
-vi.mock('@/core/songs/openverse', async (original) => ({ ...(await original<typeof import('@/core/songs/openverse')>()), searchSongs: vi.fn() }));
+vi.mock('@/core/songs/openverse', async (original) => ({
+  ...(await original<typeof import('@/core/songs/openverse')>()),
+  searchSongs: vi.fn(),
+}));
 const search = vi.mocked(searchSongs);
 const song = (title: string) => ({ ...SUGGESTED_SONGS[0], id: title, title });
-const titles = () => within(screen.getByRole('list')).getAllByRole('button', { name: /^Import/ }).map((b) => b.getAttribute('aria-label')!.slice(7));
+const titles = () =>
+  within(screen.getByRole('list'))
+    .getAllByRole('button', { name: /^Import/ })
+    .map((b) => b.getAttribute('aria-label')!.slice(7));
 const suggested = SUGGESTED_SONGS.map((s) => s.title);
 const setUp = () => {
   const onImport = vi.fn();
@@ -20,7 +26,10 @@ const setUp = () => {
   };
   return { ...view, onImport, find };
 };
-beforeEach(() => { fakeMedia(); search.mockReset(); });
+beforeEach(() => {
+  fakeMedia();
+  search.mockReset();
+});
 afterEach(() => vi.restoreAllMocks());
 
 test('suggests songs before any search', () => {
@@ -93,5 +102,7 @@ test('plays one song at a time', async () => {
   const { user } = setUp();
   await user.click(screen.getByRole('button', { name: `Play ${suggested[0]}` }));
   await user.click(screen.getByRole('button', { name: `Play ${suggested[1]}` }));
-  expect(screen.getAllByRole('button', { name: /^Pause/ }).map((b) => b.getAttribute('aria-label'))).toEqual([`Pause ${suggested[1]}`]);
+  expect(screen.getAllByRole('button', { name: /^Pause/ }).map((b) => b.getAttribute('aria-label'))).toEqual([
+    `Pause ${suggested[1]}`,
+  ]);
 });

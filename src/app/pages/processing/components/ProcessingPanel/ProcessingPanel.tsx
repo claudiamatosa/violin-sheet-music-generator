@@ -1,8 +1,8 @@
 import { FormattedNumber } from 'react-intl';
+import { overallProgress } from '@/app/pages/processing/overallProgress';
+import { type LogEntry, type Progress, STEPS } from '@/core/engine/types';
 import { Button } from '@/design-system/components/Button/Button';
 import { useT } from '@/i18n/useT';
-import { type LogEntry, type Progress, STEPS } from '@/core/engine/types';
-import { overallProgress } from '@/app/pages/processing/overallProgress';
 import { ActivityLog } from '../ActivityLog/ActivityLog';
 import { ProcessingStep } from '../ProcessingStep/ProcessingStep';
 import { ProgressBar } from '../ProgressBar/ProgressBar';
@@ -31,7 +31,9 @@ export function ProcessingPanel({ details, progress, seconds = 0, log, onCancel 
         <ProgressBar label={t('processing.overall')} percent={percent} />
         <p>
           <span>{t(current === 0 ? 'processing.firstVisit' : 'processing.wait')}</span>
-          <strong><FormattedNumber value={percent / 100} style="percent" /></strong>
+          <strong>
+            <FormattedNumber value={percent / 100} style="percent" />
+          </strong>
         </p>
       </div>
       <ol className="processing__steps">

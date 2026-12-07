@@ -38,9 +38,14 @@ export function ScoreView({ musicXml, label, firstBar, lastBar, position }: Scor
       sheet.style.width = `${width}px`;
       const ink = getComputedStyle(document.documentElement).getPropertyValue('--score-ink').trim();
       const osmd = new OpenSheetMusicDisplay(sheet, {
-        autoResize: false, backend: 'svg', drawTitle: false, drawPartNames: false, defaultColorMusic: ink || undefined,
+        autoResize: false,
+        backend: 'svg',
+        drawTitle: false,
+        drawPartNames: false,
+        defaultColorMusic: ink || undefined,
         autoBeam: true,
-        ...(firstBar && { drawFromMeasureNumber: firstBar }), ...(lastBar && { drawUpToMeasureNumber: lastBar }),
+        ...(firstBar && { drawFromMeasureNumber: firstBar }),
+        ...(lastBar && { drawUpToMeasureNumber: lastBar }),
       });
       await osmd.load(musicXml);
       if (stale) return;
@@ -50,7 +55,9 @@ export function ScoreView({ musicXml, label, firstBar, lastBar, position }: Scor
       osmd.render();
       setDrawn(drawnNotes(osmd));
     })();
-    return () => { stale = true; };
+    return () => {
+      stale = true;
+    };
   }, [musicXml, firstBar, lastBar, width]);
 
   const sounding = position === undefined ? undefined : drawn.find((n) => n.start <= position && position < n.end);
@@ -60,7 +67,14 @@ export function ScoreView({ musicXml, label, firstBar, lastBar, position }: Scor
     element.classList.add('current-note');
     const box = (element as SVGGElement).getBBox();
     const glow = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    const shape = { x: box.x - 5, y: box.y - 6, width: box.width + 10, height: box.height + 12, rx: 4, class: 'note-glow' };
+    const shape = {
+      x: box.x - 5,
+      y: box.y - 6,
+      width: box.width + 10,
+      height: box.height + 12,
+      rx: 4,
+      class: 'note-glow',
+    };
     for (const [name, value] of Object.entries(shape)) glow.setAttribute(name, String(value));
     element.before(glow);
     keepInView(element);

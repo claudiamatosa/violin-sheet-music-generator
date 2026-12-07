@@ -4,7 +4,14 @@ import { ProcessingPanel } from './ProcessingPanel';
 export default { title: 'Processing/ProcessingPanel' } satisfies Meta;
 
 export const FirstVisit: StoryObj = {
-  render: () => <ProcessingPanel details="northbound.mp3" progress={{ step: 'tools', fraction: 0.4 }} log={[]} onCancel={() => {}} />,
+  render: () => (
+    <ProcessingPanel
+      details="northbound.mp3"
+      progress={{ step: 'tools', fraction: 0.4 }}
+      log={[]}
+      onCancel={() => {}}
+    />
+  ),
 };
 export const FindingNotes: StoryObj = {
   render: () => (
@@ -12,7 +19,11 @@ export const FindingNotes: StoryObj = {
       details="northbound.mp3 · 3:18"
       seconds={198}
       progress={{ step: 'notes', fraction: 0.64 }}
-      log={[{ id: 'log.opened', values: { name: 'northbound.mp3', time: '3:18' } }, { id: 'log.tools' }, { id: 'log.separated' }]}
+      log={[
+        { id: 'log.opened', values: { name: 'northbound.mp3', time: '3:18' } },
+        { id: 'log.tools' },
+        { id: 'log.separated' },
+      ]}
       onCancel={() => {}}
     />
   ),

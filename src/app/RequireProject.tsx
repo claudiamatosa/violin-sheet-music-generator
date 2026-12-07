@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from 'react-router';
-import { PATHS } from './paths';
 import { useProjectStore } from '@/core/project/projectStore';
+import { PATHS } from './paths';
 
 /** Pages inside this need an open song. Without one, for example after a reload, start at import. */
 export function RequireProject() {

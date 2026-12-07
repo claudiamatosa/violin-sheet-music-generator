@@ -24,7 +24,7 @@
 }
 
 @media (max-width: 700px) {
-  .score-exports .button  {
+  .score-exports .button {
     flex: 1;
   }
 }

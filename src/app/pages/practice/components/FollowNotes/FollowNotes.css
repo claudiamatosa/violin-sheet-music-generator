@@ -14,7 +14,9 @@
 }
 
 .follow h2 {
-  font: 600 0.8125rem/1.5 'Inter Variable', sans-serif;
+  font:
+    600 0.8125rem / 1.5 'Inter Variable',
+    sans-serif;
   color: var(--text-practice-emphasis);
 }
 
@@ -25,7 +27,9 @@
   border: 0;
   border-radius: var(--radius-3);
   background: var(--surface-card);
-  font: 700 0.5625rem/1.5 'Inter Variable', sans-serif;
+  font:
+    700 0.5625rem / 1.5 'Inter Variable',
+    sans-serif;
   color: var(--action-secondary-text);
 }
 

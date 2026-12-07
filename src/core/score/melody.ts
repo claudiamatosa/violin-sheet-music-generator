@@ -35,10 +35,7 @@ export function singleLine(detected: DetectedNote[]): SungNote[] {
 }
 
 /** Removes leaks, slides and octave slips so that what remains can be written down. */
-export function cleanMelody(
-  line: SungNote[],
-  loudness?: (note: SungNote) => number,
-): SungNote[] {
+export function cleanMelody(line: SungNote[], loudness?: (note: SungNote) => number): SungNote[] {
   return fixOctaveJumps(joinRepeats(joinSlides(dropLeaks(line, loudness))));
 }
 
@@ -90,8 +87,7 @@ function fixOctaveJumps(line: SungNote[]) {
     if (!before || !after) return note;
     const jumpIn = note.midi - before.midi;
     const jumpOut = note.midi - after.midi;
-    const isLoneJump =
-      Math.sign(jumpIn) === Math.sign(jumpOut) && Math.min(Math.abs(jumpIn), Math.abs(jumpOut)) > 9;
+    const isLoneJump = Math.sign(jumpIn) === Math.sign(jumpOut) && Math.min(Math.abs(jumpIn), Math.abs(jumpOut)) > 9;
     return isLoneJump ? { ...note, midi: note.midi - 12 * Math.sign(jumpIn) } : note;
   });
 }

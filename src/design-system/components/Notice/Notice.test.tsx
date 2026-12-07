@@ -3,7 +3,11 @@ import { expect, test } from 'vitest';
 import { Notice } from './Notice';
 
 test('announces the problem and offers what to do next', () => {
-  render(<Notice title="Something went wrong" actions={<button type="button">Try again</button>}>Close other tabs.</Notice>);
+  render(
+    <Notice title="Something went wrong" actions={<button type="button">Try again</button>}>
+      Close other tabs.
+    </Notice>,
+  );
   const alert = screen.getByRole('alert');
   expect(alert).toHaveTextContent('Something went wrongClose other tabs.');
   expect(alert).toContainElement(screen.getByRole('button', { name: 'Try again' }));

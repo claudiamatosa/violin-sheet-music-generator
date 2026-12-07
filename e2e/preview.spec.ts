@@ -4,7 +4,8 @@ import { mockSongs, openApp, search } from './helpers';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const row = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
 const player = (page: Page, title: string) => row(page, title).locator('audio');
-const time = (page: Page, title: string) => player(page, title).evaluate((audio: HTMLAudioElement) => audio.currentTime);
+const time = (page: Page, title: string) =>
+  player(page, title).evaluate((audio: HTMLAudioElement) => audio.currentTime);
 
 test('plays a song, pauses it and carries on from the same place', async ({ page }) => {
   await mockSongs(page);
@@ -34,7 +35,9 @@ test('offers to play again when the song ends', async ({ page }) => {
   await openApp(page);
   await button(page, 'Play hunter').click();
   await expect.poll(() => time(page, 'hunter')).toBeGreaterThan(0);
-  await player(page, 'hunter').evaluate((audio: HTMLAudioElement) => { audio.playbackRate = 16; });
+  await player(page, 'hunter').evaluate((audio: HTMLAudioElement) => {
+    audio.playbackRate = 16;
+  });
   await expect(button(page, 'Play hunter')).toBeVisible();
 });
 
@@ -68,7 +71,9 @@ test('says when a song cannot be played, then plays it on a second try', async (
 
 test('does not download songs until they are played', async ({ page }) => {
   const requests: string[] = [];
-  page.on('request', (request) => { if (request.url().includes('storage.jamendo.com')) requests.push(request.url()); });
+  page.on('request', (request) => {
+    if (request.url().includes('storage.jamendo.com')) requests.push(request.url());
+  });
   await mockSongs(page);
   await openApp(page);
   await expect(button(page, 'Play hunter')).toBeVisible();

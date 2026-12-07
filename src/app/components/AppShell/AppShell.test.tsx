@@ -3,7 +3,13 @@ import { expect, test } from 'vitest';
 import { renderInApp } from '@/test/renderInApp';
 import { AppShell } from './AppShell';
 
-const props = { breadcrumb: 'Winter', headerAction: <button type="button">New</button>, eyebrow: 'Step', title: 'Winter Song', intro: 'Intro' };
+const props = {
+  breadcrumb: 'Winter',
+  headerAction: <button type="button">New</button>,
+  eyebrow: 'Step',
+  title: 'Winter Song',
+  intro: 'Intro',
+};
 
 test('frames a page with its title, action and workflow', () => {
   renderInApp(<AppShell {...props}>Content</AppShell>);
@@ -14,7 +20,11 @@ test('frames a page with its title, action and workflow', () => {
 });
 
 test('never translates the name of a song', () => {
-  renderInApp(<AppShell {...props} songTitle songCrumb>Content</AppShell>);
+  renderInApp(
+    <AppShell {...props} songTitle songCrumb>
+      Content
+    </AppShell>,
+  );
   expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('translate', 'no');
   expect(screen.getByText('Winter')).toHaveAttribute('translate', 'no');
 });

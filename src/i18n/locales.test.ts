@@ -4,7 +4,8 @@ import { chooseLocale, loadLocale } from './locales';
 
 const files = import.meta.glob<Record<string, string>>('./*.json', { eager: true, import: 'default' });
 const english = files['./en.json'];
-const argumentsOf = (message: string) => [...new Set(message.match(/\{\s*\w+/g) ?? [])].map((a) => a.slice(1).trim()).sort();
+const argumentsOf = (message: string) =>
+  [...new Set(message.match(/\{\s*\w+/g) ?? [])].map((a) => a.slice(1).trim()).sort();
 
 test('uses the closest language we have', () => {
   expect(chooseLocale(['pt-BR', 'en'], ['en', 'pt'])).toBe('pt');
@@ -22,7 +23,11 @@ test.each(Object.keys(files))('%s has every message, with the same placeholders'
 });
 
 test('every message is used', () => {
-  const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.*'], { eager: true, query: '?raw', import: 'default' });
+  const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.*'], {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+  });
   const code = Object.values(sources).join('\n');
   // Ids built from data, such as `failure.${reason}.title`.
   const dynamic = /^(failure|difficulty|note|mood|track|processing)\./;
