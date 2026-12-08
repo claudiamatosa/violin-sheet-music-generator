@@ -1,4 +1,4 @@
-import { download, openApp, reachPractice, reachReview, SAVE_FILE } from './helpers';
+import { chooseFile, download, openApp, reachPractice, reachReview, SAVE_FILE } from './helpers';
 import { expect, test } from './test';
 
 test('exports the score at the chosen difficulty', async ({ page }) => {
@@ -102,4 +102,44 @@ test('keeps the score preview centred on wide screens, and inside the panel when
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(layout, { message: `${width} pixels wide` }).toEqual({ isCentred: true, fits: true });
   }
+});
+
+test('keeps room for the score, so the export buttons stay still when it is drawn', async ({ page }) => {
+  // Slow enough to see the page before and after.
+  await page.route('**/opensheetmusicdisplay*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
+  await openApp(page);
+  await chooseFile(page);
+  const pdf = page.getByRole('button', { name: 'Download PDF' });
+  await pdf.waitFor();
+  const before = (await pdf.boundingBox())!.y;
+  await expect(page.locator('.vf-note')).toHaveCount(0);
+  await page.locator('.vf-note').first().waitFor();
+  expect(Math.abs((await pdf.boundingBox())!.y - before)).toBeLessThan(40);
+});
+
+test('puts buttons and badges in line with the letters of a title', async ({ page }) => {
+  /** Pixels between the middle of small letters in a title and the middle of what is beside it. */
+  const offset = (title: string, beside: string) =>
+    page.evaluate(
+      ([title, beside]) => {
+        const text = document.querySelector(title)!;
+        const pen = document.createElement('canvas').getContext('2d')!;
+        pen.font = getComputedStyle(text).font;
+        const mark = Object.assign(document.createElement('span'), { style: 'display: inline-block' });
+        text.append(mark);
+        const middle = mark.getBoundingClientRect().bottom - pen.measureText('x').actualBoundingBoxAscent / 2;
+        mark.remove();
+        const box = document.querySelector(beside)!.getBoundingClientRect();
+        return Math.abs(middle - (box.top + box.height / 2));
+      },
+      [title, beside],
+    );
+  await reachReview(page);
+  expect(await offset('h1', '.heading__row > .button')).toBeLessThan(2.5);
+  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  await page.getByTestId('difficulty').waitFor();
+  expect(await offset('.reader h2', '.reader header .badge')).toBeLessThan(1.5);
 });

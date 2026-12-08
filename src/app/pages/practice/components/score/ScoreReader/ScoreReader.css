@@ -13,6 +13,12 @@
   color: var(--text-secondary);
 }
 
+/* As with page titles, in line with the letters rather than the line. */
+.reader > header > .badge {
+  position: relative;
+  top: 2px;
+}
+
 .reader > .score-history {
   padding: 0 var(--space-16) var(--space-8);
 }

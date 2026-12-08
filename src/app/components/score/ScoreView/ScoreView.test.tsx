@@ -161,3 +161,11 @@ test('centres music that does not fill the width', async () => {
   const sheet = container.querySelector<HTMLElement>('.score-view > div')!;
   expect(sheet.style.transform).toBe('translateX(320px)');
 });
+
+test('keeps room for the score until it is drawn', async () => {
+  const { container } = render(<ScoreView musicXml="<xml/>" label="Full score" expectHeight={() => 304} />);
+  const view = container.querySelector<HTMLElement>('.score-view')!;
+  expect(view.style.minHeight).toBe('304px');
+  await resize(500);
+  expect(view.style.minHeight).toBe('');
+});

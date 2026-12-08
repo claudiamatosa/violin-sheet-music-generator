@@ -13,14 +13,25 @@ interface ScoreViewProps {
   lastBar?: number;
   /** Centre the music when one line does not fill the width. */
   centred?: boolean;
+  /** About how tall the score will be at a width, to keep room for it. */
+  expectHeight?: (width: number) => number;
   /** Written position in sixteenths; the note sounding there is highlighted and kept in view. */
   position?: number;
   /** Also mark the beat at that position. */
   showBeat?: boolean;
 }
 
-export function ScoreView({ musicXml, label, firstBar, lastBar, centred, position, showBeat }: ScoreViewProps) {
-  const { host, drawn } = useDrawnScore(musicXml, { firstBar, lastBar, centred });
+export function ScoreView({
+  musicXml,
+  label,
+  firstBar,
+  lastBar,
+  centred,
+  expectHeight,
+  position,
+  showBeat,
+}: ScoreViewProps) {
+  const { host, drawn } = useDrawnScore(musicXml, { firstBar, lastBar, centred, expectHeight });
   const canvas = useRef<HTMLDivElement>(null);
   const anchors = useAnchors(drawn, canvas);
   const sounding =

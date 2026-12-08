@@ -1,6 +1,7 @@
 import type { GraphicalNote, OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { drawable } from './drawable';
+import { sizeFor } from './expectedHeight';
 
 export interface DrawnItem {
   /** Written position in sixteenths. */
@@ -37,6 +38,8 @@ interface DrawOptions {
   everyBar?: boolean;
   /** Centre the music when one line does not fill the width. */
   centred?: boolean;
+  /** About how tall the score will be at a width, so that what is below does not move when it is drawn. */
+  expectHeight?: (width: number) => number;
 }
 
 /** The library's units, at full size. */
@@ -54,7 +57,7 @@ async function loadLibrary() {
 /** Draws the score inside `host`, and again when the notes or the space for them change. */
 export function useDrawnScore(
   musicXml: string,
-  { firstBar, lastBar, zoom = 1, everyBar = false, centred = false }: DrawOptions,
+  { firstBar, lastBar, zoom = 1, everyBar = false, centred = false, expectHeight }: DrawOptions,
 ) {
   const host = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState<DrawnScore>({ items: [], measures: [] });
@@ -62,6 +65,13 @@ export function useDrawnScore(
   const [failure, setFailure] = useState<{ error: unknown }>();
   // Shows the crash page, which starts the app again. A tab left open since an older version needs that.
   if (failure) throw failure.error;
+
+  // Before the first paint, so the empty space is never seen changing.
+  useLayoutEffect(() => {
+    const { current } = host;
+    if (current && expectHeight && !current.firstChild)
+      current.style.minHeight = `${expectHeight(current.clientWidth)}px`;
+  });
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
@@ -95,9 +105,10 @@ export function useDrawnScore(
       target.style.height = `${target.offsetHeight}px`;
       // The library measures text while drawing, so the sheet must be on the page.
       target.replaceChildren(sheet);
-      osmd.zoom = (width < 420 ? 0.7 : 0.9) * zoom;
+      osmd.zoom = sizeFor(width) * zoom;
       osmd.render();
       target.style.height = '';
+      target.style.minHeight = '';
       const score = readDrawing(osmd);
       setDrawn(centred ? centre(score, sheet, width) : score);
     })().catch((error) => {

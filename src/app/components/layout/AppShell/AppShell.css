@@ -145,6 +145,12 @@ main {
   gap: var(--space-8) var(--space-14);
 }
 
+/* Most letters in this font are in the lower part of the line, so the middle of the line looks too high. */
+.heading__row > .button {
+  position: relative;
+  top: 5px;
+}
+
 .heading .song-name {
   max-width: 560px;
   font: var(--type-body-compact);
@@ -196,6 +202,10 @@ main {
 
   .heading h1 {
     font-size: 2rem;
+  }
+
+  .heading__row > .button {
+    top: 3px;
   }
 }
 

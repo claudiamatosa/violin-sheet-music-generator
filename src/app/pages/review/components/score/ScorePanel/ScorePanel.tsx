@@ -1,6 +1,7 @@
 import { DifficultyChoice } from '@/app/components/score/DifficultyChoice/DifficultyChoice';
 import { ScoreHistory } from '@/app/components/score/ScoreHistory/ScoreHistory';
 import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
+import { expectedHeight } from '@/app/components/score/ScoreView/expectedHeight';
 import { ScoreView } from '@/app/components/score/ScoreView/ScoreView';
 import { OutputPanel } from '@/app/pages/review/components/layout/OutputPanel/OutputPanel';
 import { ScoreExports } from '@/app/pages/review/components/score/ScoreExports/ScoreExports';
@@ -57,6 +58,7 @@ export function ScorePanel() {
           firstBar={first}
           lastBar={last}
           centred
+          expectHeight={(width) => expectedHeight(score, first, last, width)}
           label={t('review.previewLabel', { first, last })}
         />
       </ScorePaper>
