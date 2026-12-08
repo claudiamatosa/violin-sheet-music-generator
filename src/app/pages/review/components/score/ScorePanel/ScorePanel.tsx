@@ -25,7 +25,7 @@ export function ScorePanel() {
       icon="note"
       eyebrow={t('review.output1')}
       title={t('overview.score')}
-      badge={<Badge>{t('review.parts')}</Badge>}
+      badge={<Badge tone="positive">{t('review.ready')}</Badge>}
     >
       <div className="difficulty">
         <p>

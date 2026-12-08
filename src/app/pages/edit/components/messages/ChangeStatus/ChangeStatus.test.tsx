@@ -6,13 +6,13 @@ import { ChangeStatus } from './ChangeStatus';
 
 test('has nothing to reset before the first change', () => {
   renderInApp(<ChangeStatus />, { open: sampleOpen() });
-  expect(screen.getByTestId('changes')).toHaveTextContent('NO CHANGES YET');
+  expect(screen.getByTestId('changes')).toHaveTextContent('No changes yet');
   expect(screen.getByRole('button', { name: 'Reset score' })).toBeDisabled();
 });
 
 test('counts changes, and resets them only after asking', async () => {
   const { user, store } = renderInApp(<ChangeStatus />, { open: { ...sampleOpen(), changes: 2 } });
-  expect(screen.getByTestId('changes')).toHaveTextContent('2 CHANGES');
+  expect(screen.getByTestId('changes')).toHaveTextContent('2 changes');
   await user.click(screen.getByRole('button', { name: 'Reset score' }));
   expect(store.resetScore).not.toHaveBeenCalled();
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset score' }));

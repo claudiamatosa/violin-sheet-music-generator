@@ -164,7 +164,7 @@ test('adds notes and rests of any length with the keyboard alone', async ({ page
   await score(page).focus();
   for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Enter', 'Space'])
     await page.keyboard.press(key);
-  await expect(changes(page)).toHaveText('2 CHANGES');
+  await expect(changes(page)).toHaveText('2 changes');
   await page.keyboard.press('Escape');
   await isOn(page, 'Select');
   // Drafts start on the middle line.
@@ -176,7 +176,7 @@ test('adds notes and rests of any length with the keyboard alone', async ({ page
     await expect(page.locator('.score-draft').first()).toBeVisible();
   }
   await score(page).press('Enter');
-  await expect(changes(page)).toHaveText('3 CHANGES');
+  await expect(changes(page)).toHaveText('3 changes');
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(panel(page)).toContainText('Selected rest');
 });
@@ -185,13 +185,13 @@ test('undoes and redoes with every usual shortcut', async ({ page }) => {
   await reachEditor(page);
   await choose(page);
   await score(page).press('Alt+ArrowRight');
-  await expect(changes(page)).toHaveText('1 CHANGE');
+  await expect(changes(page)).toHaveText('1 change');
   for (const redo of ['ControlOrMeta+Shift+z', 'ControlOrMeta+y']) {
     await page.keyboard.press('ControlOrMeta+z');
-    await expect(changes(page)).toHaveText('NO CHANGES YET');
+    await expect(changes(page)).toHaveText('No changes yet');
     await expect(button(page, 'Undo')).toBeDisabled();
     await page.keyboard.press(redo);
-    await expect(changes(page)).toHaveText('1 CHANGE');
+    await expect(changes(page)).toHaveText('1 change');
     await expect(button(page, 'Redo')).toBeDisabled();
   }
 });
@@ -256,10 +256,10 @@ test('resets from the editor, and only after asking', async ({ page }) => {
   await score(page).press('Delete');
   await button(page, 'Reset score').click();
   await page.getByRole('button', { name: 'Keep changes' }).click();
-  await expect(changes(page)).toHaveText('1 CHANGE');
+  await expect(changes(page)).toHaveText('1 change');
   await button(page, 'Reset score').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Reset score' }).click();
-  await expect(changes(page)).toHaveText('NO CHANGES YET');
+  await expect(changes(page)).toHaveText('No changes yet');
 });
 
 test('exports the notes as they were changed', async ({ page }) => {

@@ -18,8 +18,8 @@ const translate = (locale = 'en', messages: Messages = english) =>
 test('fills in values and plurals', () => {
   const t = translate();
   expect(t('practice.title', { title: 'hunter' })).toBe('Practice hunter');
-  expect(t('score.measures', { count: 1 })).toBe('1 measure');
-  expect(t('score.measures', { count: 79 })).toBe('79 measures');
+  expect(t('history.count', { count: 1 })).toBe('1 change');
+  expect(t('history.count', { count: 79 })).toBe('79 changes');
 });
 
 test('names keys', () => {
@@ -36,6 +36,6 @@ test('tells the browser which language the page is in', () => {
 test('the pretend language accents every form of a message but not its values', () => {
   const t = translate('en-XA', pseudoTranslate(english));
   expect(t('practice.title', { title: 'hunter' })).toMatch(/^⟦Práçtíçé hunter·+⟧$/);
-  expect(t('score.measures', { count: 1 })).toMatch(/^⟦1 méásúré·+⟧$/);
-  expect(t('score.measures', { count: 2 })).toMatch(/^⟦2 méásúrés·+⟧$/);
+  expect(t('history.count', { count: 1 })).toMatch(/^⟦1 çháñgé·+⟧$/);
+  expect(t('history.count', { count: 2 })).toMatch(/^⟦2 çháñgés·+⟧$/);
 });

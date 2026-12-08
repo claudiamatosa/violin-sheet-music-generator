@@ -24,7 +24,7 @@ interface AppShellProps {
   songTitle?: boolean;
   /** Shown in place of the title, such as a form to change it. */
   titleForm?: ReactNode;
-  titleBadge?: ReactNode;
+  titleActions?: ReactNode;
   intro: ReactNode;
   children: ReactNode;
 }
@@ -44,7 +44,7 @@ export function AppShell({
   title,
   songTitle,
   titleForm,
-  titleBadge,
+  titleActions,
   intro,
   children,
 }: AppShellProps) {
@@ -101,7 +101,7 @@ export function AppShell({
               >
                 {title}
               </h1>
-              {titleForm ?? titleBadge}
+              {titleForm ?? titleActions}
             </div>
             <p>{intro}</p>
             {actionsInHeading && <FileActions song narrow />}

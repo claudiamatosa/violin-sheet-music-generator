@@ -7,9 +7,7 @@ export default { title: 'Pages/Edit/Messages/ChangeStatus', parameters: { ...IN_
 export const Default: StoryObj = {
   render: () => (
     <InSong>
-      <div className="actions">
-        <ChangeStatus />
-      </div>
+      <ChangeStatus />
     </InSong>
   ),
 };

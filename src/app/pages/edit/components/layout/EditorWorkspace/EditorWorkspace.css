@@ -1,4 +1,5 @@
 .editor {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   height: max(520px, calc(100vh - 303px));
@@ -7,14 +8,28 @@
 .editor__options {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
+  gap: var(--space-8) var(--space-14);
   padding: var(--space-10) var(--space-16);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .editor__options .choice {
   flex: 0 1 318px;
+}
+
+.editor__options .zoom {
+  margin-left: auto;
+}
+
+/* Without room for one row, changes and zoom share a second one. */
+@container (max-width: 620px) {
+  .editor__options {
+    flex-wrap: wrap;
+  }
+
+  .editor__options .choice {
+    flex-basis: 100%;
+  }
 }
 
 .editor .score-viewport {

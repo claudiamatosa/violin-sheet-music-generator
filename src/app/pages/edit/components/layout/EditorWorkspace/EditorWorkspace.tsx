@@ -6,6 +6,7 @@ import { Transport } from '@/app/components/playback/Transport/Transport';
 import { DifficultyChoice } from '@/app/components/score/DifficultyChoice/DifficultyChoice';
 import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
+import { ChangeStatus } from '@/app/pages/edit/components/messages/ChangeStatus/ChangeStatus';
 import { EditorMessage } from '@/app/pages/edit/components/messages/EditorMessage/EditorMessage';
 import { NotePanel } from '@/app/pages/edit/components/panels/NotePanel/NotePanel';
 import { EditableScore } from '@/app/pages/edit/components/score/EditableScore/EditableScore';
@@ -46,6 +47,7 @@ export function EditorWorkspace() {
         <section className="panel editor" aria-label={t('workflow.edit')}>
           <div className="editor__options">
             <DifficultyChoice onChange={() => editor.select(undefined)} />
+            <ChangeStatus />
             <ZoomControl zoom={zoom} onChange={setZoom} />
           </div>
           <EditorToolbar editor={editor} />

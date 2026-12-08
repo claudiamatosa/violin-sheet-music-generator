@@ -6,7 +6,6 @@ import { useT } from '@/i18n/useT';
 import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
 import { BiggerScreenNotice } from './components/layout/BiggerScreenNotice/BiggerScreenNotice';
 import { EditorWorkspace } from './components/layout/EditorWorkspace/EditorWorkspace';
-import { ChangeStatus } from './components/messages/ChangeStatus/ChangeStatus';
 
 export function EditPage() {
   const t = useT();
@@ -22,14 +21,7 @@ export function EditPage() {
       eyebrow={t('edit.eyebrow')}
       title={t('edit.title', { title: project.title })}
       titleForm={isSmall ? undefined : renameForm}
-      titleBadge={
-        !isSmall && (
-          <>
-            {renameButton}
-            <ChangeStatus />
-          </>
-        )
-      }
+      titleActions={!isSmall && renameButton}
       intro={t(isSmall ? 'edit.introSmall' : 'edit.intro')}
     >
       {isSmall ? <BiggerScreenNotice /> : <EditorWorkspace />}

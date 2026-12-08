@@ -30,7 +30,7 @@ test('makes a score with the real audio models @real', async ({ page }) => {
   await score.press('ArrowUp');
   await expect(page.getByText('Saved in this browser')).toBeVisible();
   await page.reload();
-  await expect(page.getByTestId('changes')).toHaveText('1 CHANGE');
+  await expect(page.getByTestId('changes')).toHaveText('1 change');
   await page.locator('.vf-note').first().waitFor();
   await page.screenshot({ path: test.info().outputPath('edit.png') });
 });

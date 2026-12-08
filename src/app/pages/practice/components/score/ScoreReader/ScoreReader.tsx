@@ -4,19 +4,20 @@ import { ScoreView } from '@/app/components/score/ScoreView/ScoreView';
 import { useOpenProject } from '@/core/project/projectStore';
 import { Badge } from '@/design-system/components/feedback/Badge/Badge';
 import { keyName, useT } from '@/i18n/useT';
+import { formatTime } from '@/shared/format';
 import './ScoreReader.css';
 
 /** The whole score in its own scrolling area. `position` is the written place to highlight, in sixteenths. */
 export function ScoreReader({ position, playing }: { position?: number; playing?: boolean }) {
   const t = useT();
-  const { project, score, musicXml } = useOpenProject();
+  const { project, score, musicXml, performance } = useOpenProject();
   const { title, settings } = project;
   return (
     <section className="panel reader" aria-labelledby="reader-title">
       <header>
         <h2 id="reader-title">{t('score.full')}</h2>
         <Badge testId="difficulty">{t(`difficulty.${settings.difficulty}`)}</Badge>
-        <span>{t('score.measures', { count: score.measures })}</span>
+        <span>{t('score.length', { measures: score.measures, time: formatTime(performance.duration) })}</span>
       </header>
       <ScoreHistory />
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard needs to reach an area that scrolls. */}

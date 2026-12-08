@@ -4,7 +4,7 @@ import { expect, test } from './test';
 
 test('drags a note to a new pitch, then undoes and redoes it', async ({ page }) => {
   await reachEditor(page);
-  await expect(changes(page)).toHaveText('NO CHANGES YET');
+  await expect(changes(page)).toHaveText('No changes yet');
   const from = await note(page, 2);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -12,10 +12,10 @@ test('drags a note to a new pitch, then undoes and redoes it', async ({ page }) 
   await page.mouse.move(from.x, from.y - 9, { steps: 4 });
   await page.mouse.up();
   await expect(panel(page)).toContainText('D5');
-  await expect(changes(page)).toHaveText('1 CHANGE');
+  await expect(changes(page)).toHaveText('1 change');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(panel(page)).toContainText('B4');
-  await expect(changes(page)).toHaveText('NO CHANGES YET');
+  await expect(changes(page)).toHaveText('No changes yet');
   await button(page, 'Redo').click();
   await expect(panel(page)).toContainText('D5');
 });
@@ -41,7 +41,7 @@ test('edits with the keyboard alone', async ({ page }) => {
   await expect(panel(page)).toContainText('B4');
   await page.keyboard.press('Delete');
   await expect(panel(page)).toContainText('Selected rest');
-  await expect(changes(page)).toHaveText('2 CHANGES');
+  await expect(changes(page)).toHaveText('2 changes');
 });
 
 test('adds a note and a rest where they are placed', async ({ page }) => {
@@ -58,7 +58,7 @@ test('adds a note and a rest where they are placed', async ({ page }) => {
   await button(page, 'Select').click();
   await expect(panel(page)).toContainText('Selected noteMeasure 1 · Beat 3');
   await expect(panel(page)).toContainText('Eighth note');
-  await expect(changes(page)).toHaveText('2 CHANGES');
+  await expect(changes(page)).toHaveText('2 changes');
 });
 
 test('adds symbols, which reach the score and its exports', async ({ page }) => {
@@ -67,7 +67,7 @@ test('adds symbols, which reach the score and its exports', async ({ page }) => 
   await page.getByRole('tab', { name: 'Symbols' }).click();
   for (const name of ['Hold', 'Break', 'Up bow', 'Third finger', 'Loud', 'Slur', 'Getting softer'])
     await button(page, name).click();
-  await expect(changes(page)).toHaveText('7 CHANGES');
+  await expect(changes(page)).toHaveText('7 changes');
   // The library draws no breaks itself, so the app adds them.
   await expect(page.locator('.score-view').getByText('//')).toBeVisible();
   await button(page, 'End later').click();
@@ -87,9 +87,9 @@ test('keeps changes after a refresh, with their history', async ({ page }) => {
   await score(page).press('ArrowUp');
   await saved(page);
   await page.reload();
-  await expect(changes(page)).toHaveText('2 CHANGES');
+  await expect(changes(page)).toHaveText('2 changes');
   await button(page, 'Undo').click();
-  await expect(changes(page)).toHaveText('1 CHANGE');
+  await expect(changes(page)).toHaveText('1 change');
 });
 
 test('keeps separate changes for each difficulty', async ({ page }) => {
@@ -97,9 +97,9 @@ test('keeps separate changes for each difficulty', async ({ page }) => {
   await score(page).press('ArrowRight');
   await score(page).press('Delete');
   await page.getByRole('radio', { name: 'Expert' }).check({ force: true });
-  await expect(changes(page)).toHaveText('NO CHANGES YET');
+  await expect(changes(page)).toHaveText('No changes yet');
   await page.getByRole('radio', { name: 'Beginner' }).check({ force: true });
-  await expect(changes(page)).toHaveText('1 CHANGE');
+  await expect(changes(page)).toHaveText('1 change');
 });
 
 test('resets to the generated score from review, and can undo that', async ({ page }) => {
@@ -157,11 +157,11 @@ test('renames the song without losing the selection, changes or playback', async
   await expect(button(page, 'Rename Slow version')).toBeFocused();
   await expect(button(page, 'Pause')).toBeVisible();
   await expect(panel(page)).toContainText('A4');
-  await expect(changes(page)).toHaveText('1 CHANGE');
+  await expect(changes(page)).toHaveText('1 change');
   await saved(page);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit Slow version' })).toBeVisible();
-  await expect(changes(page)).toHaveText('1 CHANGE');
+  await expect(changes(page)).toHaveText('1 change');
 });
 
 test('works by touch', async ({ page, hasTouch }) => {
@@ -224,7 +224,7 @@ test('adds repeats, endings and jumps, which reach the exports', async ({ page }
     await expect(page.locator('.score-view').getByText(words, { exact: true })).toBeVisible();
   }
   await page.reload();
-  await expect(changes(page)).toHaveText('9 CHANGES');
+  await expect(changes(page)).toHaveText('9 changes');
   await page.locator('.vf-note').first().waitFor();
   await page.getByRole('link', { name: 'Back to review' }).click();
   const xml = (await download(page, 'MusicXML')).bytes.toString();
@@ -253,6 +253,25 @@ test('rearranges the backing track to follow a repeat', async ({ page }) => {
   await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
   await page.getByRole('switch', { name: 'Match backing to score' }).click();
   await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:12$/);
+});
+
+test('fits the difficulty, changes and zoom, on one row if the editor is wide enough', async ({ page }) => {
+  await reachEditor(page);
+  const middle = async (selector: string) => {
+    const box = (await page.locator(`.editor__options ${selector}`).boundingBox())!;
+    return Math.round(box.y + box.height / 2);
+  };
+  for (const [width, rows] of [
+    [1280, 1],
+    [1020, 2],
+    [834, 2],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    const tops = async () => [await middle('.choice'), await middle('.change-status'), await middle('.zoom')];
+    await expect.poll(async () => new Set(await tops()).size, { message: `${width} pixels wide` }).toBe(rows);
+    const [, changesAt, zoomAt] = await tops();
+    expect(changesAt).toBe(zoomAt);
+  }
 });
 
 test('keeps the selection when the window changes size', async ({ page }) => {

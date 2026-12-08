@@ -1,0 +1,8 @@
+.change-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}

@@ -2,7 +2,6 @@ import { AppShell } from '@/app/components/layout/AppShell/AppShell';
 import { NewSongLink } from '@/app/components/navigation/NewSongLink/NewSongLink';
 import { useSongRename } from '@/app/hooks/useSongRename';
 import { useOpenProject } from '@/core/project/projectStore';
-import { Badge } from '@/design-system/components/feedback/Badge/Badge';
 import { useT } from '@/i18n/useT';
 import { BackingPanel } from './components/backing/BackingPanel/BackingPanel';
 import { ScorePanel } from './components/score/ScorePanel/ScorePanel';
@@ -22,12 +21,7 @@ export function ReviewPage() {
       title={title}
       songTitle
       titleForm={renameForm}
-      titleBadge={
-        <>
-          <Badge tone="positive">{t('review.ready')}</Badge>
-          {renameButton}
-        </>
-      }
+      titleActions={renameButton}
       intro={t('review.intro')}
     >
       <div className="columns columns--review">

@@ -390,7 +390,7 @@ test('offers a rest only the symbols it can have', async () => {
 
 test('undoes and redoes from the toolbar and the keyboard', async () => {
   const { store, tool } = setUp(undefined, { changes: 1, canUndo: true, canRedo: true });
-  expect(screen.getByTestId('changes')).toHaveTextContent('1 CHANGE');
+  expect(screen.getByTestId('changes')).toHaveTextContent('1 change');
   await tool('Undo');
   await tool('Redo');
   fireEvent.keyDown(window, { key: 'z', metaKey: true });
