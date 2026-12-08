@@ -12,7 +12,8 @@ vi.mock('./pages/import/ImportPage', () => ({ ImportPage: vi.fn(() => 'Import pa
 const engine: Engine = { analyse: () => new Promise(() => {}) };
 const library = { list: async () => [], open: async () => undefined } as unknown as Library;
 const visit = (hash: string) => {
-  location.hash = hash;
+  // Setting location.hash would also announce the change later, and draw the page a second time.
+  history.replaceState(null, '', `#${hash}`);
   render(
     <I18nProvider locale="en" messages={english}>
       <App router={createRouter(engine, library)} />
