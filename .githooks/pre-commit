@@ -1,0 +1,3 @@
+#!/bin/sh
+# Checks only what is being committed. `npm run format` fixes most of what it finds.
+npx --no-install biome check --staged --no-errors-on-unmatched --error-on-warnings

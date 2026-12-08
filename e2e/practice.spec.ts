@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { reachPractice } from './helpers';
+import { reachPractice, recordText } from './helpers';
+import { expect, test } from './test';
 
 test('follows the written notes during playback', async ({ page }) => {
   await reachPractice(page);
@@ -47,7 +47,7 @@ test('keeps the difficulty when going back to review', async ({ page }) => {
   await reachPractice(page);
   await page.getByRole('link', { name: 'Back to review' }).click();
   await page.getByRole('radio', { name: 'Intermediate' }).check({ force: true });
-  await page.getByRole('link', { name: 'Open full score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
   await expect(page.getByTestId('difficulty')).toHaveText('Intermediate');
 });
 
@@ -55,8 +55,9 @@ test('marks the beat while playing', async ({ page }) => {
   await reachPractice(page);
   const marker = page.getByTestId('beat-marker');
   await expect(marker).toHaveCount(0);
+  const beats = await recordText(page, '.beat-marker', 'data-beat');
   await page.getByRole('button', { name: 'Play' }).click();
-  for (const beat of ['2', '3', '4', '1']) await expect(marker).toHaveAttribute('data-beat', beat);
+  await expect.poll(async () => (await beats()).join('')).toMatch(/^12341/);
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(marker).toHaveCount(0);
 });

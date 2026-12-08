@@ -35,7 +35,7 @@ test('explains when a song from a link is not here, and opens its file instead',
   const { user, store } = renderInApp(<SongsPage />, { songs, problem: { reason: 'song-not-found' } });
   const notice = screen.getByRole('alert');
   expect(notice).toHaveTextContent('That song isn’t in this browser');
-  const file = new File([], 'song.counterpart');
+  const file = new File([], 'song.counterpoint');
   await user.upload(within(notice).getByLabelText('Open saved project'), file);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
 });

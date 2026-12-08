@@ -1,5 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
-import { chooseFile, download, openApp, reachPractice, reachReview, SAVE_FILE, saved } from './helpers';
+import { MODELS } from '../src/core/engine/models';
+import { chooseFile, download, openApp, reachPractice, reachReview, SAVE_FILE, saved, toSongs } from './helpers';
+import { expect, type Page, test } from './test';
 
 const importTitle = 'From audio to violin score';
 
@@ -57,7 +58,7 @@ test('renames a song from its review page', async ({ page }) => {
   await page.getByRole('button', { name: 'Save name' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Slow version' })).toBeVisible();
   await saved(page);
-  expect((await download(page, SAVE_FILE)).name).toBe('slow-version.counterpart');
+  expect((await download(page, SAVE_FILE)).name).toBe('slow-version.counterpoint');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Slow version' })).toBeVisible();
 });
@@ -75,7 +76,7 @@ test('opens, renames and deletes earlier songs', async ({ page }) => {
   await page.getByRole('link', { name: 'New song' }).click();
   await chooseFile(page, 'tone.wav');
   await expect(page.getByText('Ready to export')).toBeVisible();
-  await page.getByRole('link', { name: 'Your songs' }).click();
+  await toSongs(page);
   const songs = page.getByRole('list', { name: 'Your songs' }).getByRole('listitem');
   await expect(songs).toHaveCount(2);
   await expect(songs.first()).toContainText('tone');
@@ -86,7 +87,7 @@ test('opens, renames and deletes earlier songs', async ({ page }) => {
   await page.getByRole('link', { name: 'Open Slow version' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Slow version' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Your songs' }).click();
+  await toSongs(page);
   await page.getByRole('button', { name: 'Delete Slow version' }).click();
   await page.getByRole('button', { name: 'Keep song' }).click();
   await expect(songs).toHaveCount(2);
@@ -114,36 +115,145 @@ test('explains when a linked song is not in this browser', async ({ page }) => {
   await expect(page).toHaveURL(/#\/songs$/);
 });
 
-test('says when there is no room, and saves once there is', async ({ page }) => {
-  await reachReview(page);
-  await saved(page);
-  await page.getByRole('link', { name: 'New song' }).click();
-  await page.evaluate(() => {
-    const { put } = IDBObjectStore.prototype;
-    Object.assign(window, { makeRoom: () => Object.assign(IDBObjectStore.prototype, { put }) });
-    IDBObjectStore.prototype.put = () => {
-      throw new DOMException('Full', 'QuotaExceededError');
-    };
+test.describe('with a full disk', { tag: '@chrome' }, () => {
+  test.use({ expectedErrors: /^QuotaExceededError: Full/ });
+
+  test('says when there is no room, and saves once there is', async ({ page }) => {
+    await reachReview(page);
+    await saved(page);
+    await page.getByRole('link', { name: 'New song' }).click();
+    await page.evaluate(() => {
+      const { put } = IDBObjectStore.prototype;
+      Object.assign(window, { makeRoom: () => Object.assign(IDBObjectStore.prototype, { put }) });
+      IDBObjectStore.prototype.put = () => {
+        throw new DOMException('Full', 'QuotaExceededError');
+      };
+    });
+    await chooseFile(page, 'tone.wav');
+    await expect(page.getByRole('alert')).toContainText('no space left');
+    await expect(page.getByText('Not saved')).toBeVisible();
+    await page.getByRole('link', { name: 'Choose songs to delete' }).click();
+    await page.evaluate(() => (window as unknown as { makeRoom: () => void }).makeRoom());
+    await page.getByRole('button', { name: 'Delete northbound' }).click();
+    await page.getByRole('button', { name: 'Delete song' }).click();
+    await expect(page.getByRole('heading', { name: 'tone' })).toBeVisible();
   });
-  await chooseFile(page, 'tone.wav');
-  await expect(page.getByRole('alert')).toContainText('no space left');
-  await expect(page.getByText('Not saved')).toBeVisible();
-  await page.getByRole('link', { name: 'Choose songs to delete' }).click();
-  await page.evaluate(() => (window as unknown as { makeRoom: () => void }).makeRoom());
-  await page.getByRole('button', { name: 'Delete northbound' }).click();
-  await page.getByRole('button', { name: 'Delete song' }).click();
-  await expect(page.getByRole('heading', { name: 'tone' })).toBeVisible();
 });
 
-test('still works when the browser keeps nothing', async ({ page }) => {
-  await page.addInitScript(() => {
-    IDBFactory.prototype.open = () => {
-      throw new DOMException('Blocked', 'SecurityError');
-    };
+test.describe('with storage turned off', { tag: '@chrome' }, () => {
+  test.use({ expectedErrors: /^SecurityError: Blocked/ });
+
+  test('still works when the browser keeps nothing', async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException('Blocked', 'SecurityError');
+      };
+    });
+    await openApp(page);
+    await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
+    await chooseFile(page);
+    await expect(page.getByText('Ready to export')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('Songs can’t be kept in this browser');
   });
+});
+
+test('keeps the name when renaming is cancelled or left empty', async ({ page }) => {
+  await reachReview(page);
+  const rename = page.getByRole('button', { name: 'Rename northbound' });
+  const name = page.getByLabel('Song name');
+  for (const cancel of [
+    () => page.keyboard.press('Escape'),
+    () => page.getByRole('button', { name: 'Cancel' }).click(),
+  ]) {
+    await rename.click();
+    await expect(name).toBeFocused();
+    await name.fill('Another');
+    await cancel();
+    await expect(rename).toBeFocused();
+  }
+  await rename.click();
+  await name.fill('   ');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
+
+  await toSongs(page);
+  await rename.click();
+  await page.keyboard.press('Escape');
+  await expect(rename).toBeFocused();
+});
+
+test('says when each song was last changed', async ({ page }) => {
+  await reachReview(page);
+  await saved(page);
+  const DAY = 86_400_000;
+  for (const [days, words] of [
+    [0, /Today, /],
+    [1, /Yesterday, /],
+    [40, /· \w+ \d+ ·/],
+  ] as const) {
+    await page.clock.setFixedTime(Date.now() + days * DAY);
+    await page.goto('/?engine=ok#/songs');
+    await page.reload();
+    await expect(page.getByRole('listitem').filter({ hasText: 'northbound' })).toContainText(words);
+  }
+});
+
+test('removes the downloaded audio tools', async ({ page }) => {
   await openApp(page);
-  await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
-  await chooseFile(page);
-  await expect(page.getByText('Ready to export')).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('isn’t letting Counterpart keep songs');
+  await page.evaluate(async (url) => {
+    const cache = await caches.open('counterpart-models-v1');
+    await cache.put(url, new Response('model'));
+  }, MODELS.beats.url);
+  await toSongs(page);
+  await expect(page.getByText('Audio tools use 83 MB')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove audio tools' }).click();
+  await expect(page.getByText(/Audio tools use/)).toBeHidden();
+  expect(await page.evaluate(() => caches.has('counterpart-models-v1'))).toBe(false);
+});
+
+test('shows two songs without mixing them up', async ({ page }) => {
+  await reachReview(page);
+  await page.getByRole('radio', { name: 'Expert' }).check({ force: true });
+  await saved(page);
+  const first = page.url();
+  await page.getByRole('link', { name: 'New song' }).click();
+  await chooseFile(page, 'tone.wav');
+  await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Beginner' })).toBeChecked();
+  await saved(page);
+  await page.goto(first);
+  await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Expert' })).toBeChecked();
+});
+
+test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
+  test.use({ expectedErrors: /^SecurityError: Blocked/ });
+
+  test('asks before replacing it, and can save it to the computer', async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException('Blocked', 'SecurityError');
+      };
+    });
+    await openApp(page);
+    await chooseFile(page);
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('Songs can’t be kept in this browser');
+    const started = page.waitForEvent('download');
+    await alert.getByRole('button', { name: 'Save to computer' }).click();
+    expect((await started).suggestedFilename()).toBe('northbound.counterpoint');
+
+    await page.getByRole('link', { name: 'New song' }).click();
+    const questions: string[] = [];
+    page.once('dialog', (dialog) => {
+      questions.push(dialog.message());
+      void dialog.dismiss();
+    });
+    await chooseFile(page, 'tone.wav');
+    await expect.poll(() => questions).toHaveLength(1);
+    await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
+    page.once('dialog', (dialog) => void dialog.accept());
+    await chooseFile(page, 'tone.wav');
+    await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
+  });
 });

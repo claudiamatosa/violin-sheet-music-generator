@@ -16,7 +16,7 @@ test('leads to a new song, to editing and to practice', async () => {
   const score = screen.getByRole('region', { name: 'Violin sheet music' });
   await user.click(within(score).getByRole('link', { name: 'Edit score' }));
   expect(path()).toBe('/songs/winter/edit');
-  await user.click(screen.getByRole('link', { name: /Open full score/ }));
+  await user.click(within(screen.getByRole('main')).getByRole('link', { name: /Practice score/ }));
   expect(path()).toBe('/songs/winter/practice');
   await user.click(screen.getByRole('link', { name: /New song/ }));
   expect(path()).toBe('/');

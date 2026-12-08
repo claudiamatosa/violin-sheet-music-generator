@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { MODELS, prepareModel, removeModels, removeOldModels, storedModelBytes } from './models';
 
-const model = { url: 'https://models.test/a.onnx', bytes: 4 };
+/** SHA-256 of the bytes 1, 2, 3, 4. */
+const sha256 = '9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a';
+const model = { url: 'https://models.test/a.onnx', bytes: 4, sha256 };
+const right = () => new Uint8Array([1, 2, 3, 4]);
 const answer = (body: BodyInit | null, status = 200) => {
   const fetch = vi.fn(async () => new Response(body, { status }));
   vi.stubGlobal('fetch', fetch);
@@ -32,7 +35,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 test('downloads a model once and keeps it', async () => {
-  const fetch = answer(new Uint8Array([1, 2, 3, 4]));
+  const fetch = answer(right());
   const progress = vi.fn();
   expect(await load(progress)).toEqual([1, 2, 3, 4]);
   expect(progress).toHaveBeenLastCalledWith(4);
@@ -44,6 +47,7 @@ test.each([
   ['the server refuses', () => answer(null, 404)],
   ['the file is cut short', () => answer(new Uint8Array(3))],
   ['the file is larger than expected', () => answer(new Uint8Array(5))],
+  ['the file has been swapped for another of the same size', () => answer(new Uint8Array(4))],
   ['there is no connection', () => vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))],
 ])('reports a failed download, and keeps nothing, when %s', async (_, setUp) => {
   setUp();
@@ -59,12 +63,12 @@ test.each([
   ],
 ])('still works when %s', async (_, caches) => {
   vi.stubGlobal('caches', caches);
-  answer(new Uint8Array(4));
+  answer(right());
   expect(await load()).toHaveLength(4);
 });
 
 test('says so when a model is removed before it is read', async () => {
-  answer(new Uint8Array(4));
+  answer(right());
   const read = await prepareModel(model, () => {});
   stored.get('counterpart-models-v1')!.clear();
   await expect(read()).rejects.toMatchObject({ reason: 'download' });
@@ -88,4 +92,8 @@ test('clears out models from earlier versions, and nothing else', async () => {
   await removeOldModels();
   expect([...stored.keys()]).toEqual(['another-app', 'counterpart-models-v1']);
   expect([...stored.get('counterpart-models-v1')!.keys()]).toEqual([MODELS.beats.url]);
+});
+
+test('asks for one exact version of every model', () => {
+  for (const { url } of Object.values(MODELS)) expect(url).toMatch(/\/resolve\/[0-9a-f]{40}\//);
 });

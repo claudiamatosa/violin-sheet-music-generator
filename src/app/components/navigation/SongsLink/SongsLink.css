@@ -1,0 +1,12 @@
+.songs-link {
+  margin-top: var(--space-28);
+}
+
+/* Beside the app's name, above the workflow. */
+@media (max-width: 1000px) {
+  .songs-link {
+    width: auto;
+    margin-top: 0;
+    padding-block: var(--space-4);
+  }
+}

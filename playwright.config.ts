@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4179;
+const chrome = {
+  ...devices['Desktop Chrome'],
+  launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
+};
 
 export default defineConfig({
   testDir: './e2e',
@@ -11,21 +15,30 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
-    launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
   },
   projects: [
     {
       name: 'desktop',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 960 } },
+      use: { ...chrome, viewport: { width: 1280, height: 960 } },
       grepInvert: /@real/,
     },
-    { name: 'phone', use: { ...devices['Pixel 7'] }, grepInvert: /@real/, testIgnore: /edit\.spec/ },
+    { name: 'phone', use: { ...chrome, ...devices['Pixel 7'] }, grepInvert: /@real/, testIgnore: /edit\w*\.spec/ },
     // Only where a tablet differs: touch in the editor, and whether pages fit.
     {
       name: 'tablet',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 834, height: 1112 }, hasTouch: true },
-      testMatch: /(edit|quality)\.spec/,
+      use: { ...chrome, viewport: { width: 834, height: 1112 }, hasTouch: true },
+      testMatch: /(edit\w*|quality)\.spec/,
     },
+    // Scores are made in Chrome or Edge, but saved songs open, play and can be edited anywhere. Tests that cause errors
+    // on purpose (@chrome) stay there, because other browsers describe them differently.
+    ...[
+      { name: 'firefox', use: devices['Desktop Firefox'] },
+      { name: 'safari', use: devices['Desktop Safari'] },
+    ].map((browser) => ({
+      ...browser,
+      testMatch: /(edit\w*|import|navigation|practice|review|songs)\.spec/,
+      grepInvert: /@real|@chrome/,
+    })),
     // Downloads about 260 MB and needs a graphics chip: npm run e2e:real
     ...(process.env.REAL_MODELS
       ? [{ name: 'real', use: { ...devices['Desktop Chrome'], channel: 'chrome', headless: false }, grep: /@real/ }]

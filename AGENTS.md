@@ -1,10 +1,10 @@
-# Working on Counterpart
+# Working on Counterpoint
 
 `README.md` explains how to run, test and organise the code.
 
 ## Figma is required
 
-The design lives in the [Counterpart Figma file](https://www.figma.com/design/mEZY3Lw81M4LoEaHYtHRYm): components and tokens on the "Concert Hall · Design Kit" page, screens on "Final Design".
+The design lives in the [Counterpoint Figma file](https://www.figma.com/design/mEZY3Lw81M4LoEaHYtHRYm): its "Start here" page says what is where. Screens are on "User Flows", tokens on "Foundations", and components on three pages with the same categories as the code.
 
 You need the Figma MCP server, with edit access to that file. Before any visual change, check that its tools are available. If they aren't, stop and ask the user to install or reconnect it. In Claude Code:
 
@@ -26,15 +26,18 @@ When you do this:
 
 - Look for an existing component in both places before making a new one. Extend it if it's close.
 - Use the same names for components, variants and states, such as `Play button` with `Surface=Backing` and `<PlayButton surface="backing">`.
-- Edit the main component in the design kit, not copies on the screens. Keep colours, spacing and radii linked to variables.
+- Edit the main component on its "Components" page, not copies on the screens. Keep colours, spacing and radii linked to variables.
 - Change tokens in Figma, export them to `src/design-system/tokens/figma-tokens.json`, then run `npm run tokens`. Never edit `tokens.css`.
-- Screens on "Final Design" are grouped by device and flow, with codes such as C3 and labelled arrows. Put a new screen in its group, with an arrow to it, and keep the overview map right.
+- A new component gets a card on the Figma page and section of its category, saying what it is for and its name in code.
+- Screens on "User Flows" are grouped by device and flow, with codes such as C3 and labelled arrows. Put a new screen in its group, with an arrow and a prototype link to it, and keep the overview map right.
 - Say in your summary what you changed in Figma and what still differs.
 
 ## Code
 
 - Pages go in `src/app/pages`, logic in `src/core`, and reusable interface parts in `src/design-system`. `src/core` never imports from `src/app`.
-- A part used by one page sits in that page's folder. `src/app/components` and `src/app/hooks` are only for what several pages share.
+- A component used by one page goes in `pages/<page>/components`. `src/app/components` and `src/app/hooks` are only for what several pages share.
+- Every `components` folder is divided by purpose, such as `actions`, `playback` or `score`. Use an existing category if one fits. Story titles follow the same path, as in `App/Playback/Transport`.
+- Every component has a story, and `src/stories/stories.test.tsx` renders them all. Use `InSong` and `WithEditor` for components that need an open song or the editor.
 - A component that knows nothing about songs or scores belongs in `src/design-system`, with a story and a matching Figma component. It takes its text as props.
 - Fix what Biome reports. If a rule is wrong for one line, use `biome-ignore` with the reason.
 - One component per file, in its own folder with its CSS and, where useful, a story.
@@ -44,7 +47,13 @@ When you do this:
 
 - Every change to a score goes through `src/core/score/edit.ts`, which keeps measures full. Nothing else edits notes.
 - `performance.ts` decides what is heard and when. Playback, clicks and audio exports all follow it.
-- Songs are saved in people's browsers and in `.counterpart` files, so old ones must keep opening. New fields are optional. If an older app couldn't read a file, raise `VERSION` in `practiceFile.ts`, and test that earlier versions still open.
+- Songs are saved in people's browsers and in `.counterpoint` files (`.counterpart` before the app was renamed), so old ones must keep opening. New fields are optional. If an older app couldn't read a file, raise `VERSION` in `practiceFile.ts`, and test that earlier versions still open.
+
+## Security
+
+- Never trust what comes from a file. When songs get a new field, `readDetails.ts` must check and copy it, or it is lost.
+- The page may only contact itself. If something new is blocked, change how it works before loosening the policy in `vite.config.ts`.
+- Pin models by commit and fingerprint, GitHub actions by commit, and packages by exact version.
 
 ## Accessibility
 
@@ -65,4 +74,4 @@ A recording takes about 20 MB a minute in memory for each copy, and the audio mo
 
 ## Before finishing
 
-Put unit tests beside the file they cover, using the helpers in `src/test`. Cover new flows and their error states in `e2e`. Then run `npm run format`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run e2e`. Commit only if every one of them succeeds: check their exit codes, not just their output. Pushing to `main` deploys the app.
+Always write unit tests and end to end tests for all logic and components. Put unit tests beside the file they cover, using the helpers in `src/test`. Cover new flows and their error states in `e2e`, importing `test` from `e2e/test.ts`, which fails on unexpected page errors. Then run `npm run format`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run e2e`. Put temporary files in `.tmp`, which git ignores. Commit only if every one of them succeeds: check their exit codes, not just their output. Pushing to `main` deploys the app.

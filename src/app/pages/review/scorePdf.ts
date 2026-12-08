@@ -1,4 +1,4 @@
-import { drawable } from '@/app/components/ScoreView/drawable';
+import { drawable } from '@/app/components/score/ScoreView/drawable';
 
 const A4 = { width: 210, height: 297 };
 

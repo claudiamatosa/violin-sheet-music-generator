@@ -38,6 +38,8 @@ export type FailureReason =
   | 'failed';
 
 export class EngineError extends Error {
+  override name = 'EngineError';
+
   constructor(
     readonly reason: FailureReason,
     detail?: string,

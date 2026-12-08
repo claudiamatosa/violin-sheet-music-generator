@@ -42,6 +42,7 @@ export function browserLibrary(): Library {
   let database: Promise<IDBDatabase> | undefined;
   const connect = () => {
     database ??= new Promise<IDBDatabase>((resolve, reject) => {
+      // The app's first name. Another one here would lose everyone's songs.
       const request = indexedDB.open('counterpart', 1);
       request.onupgradeneeded = () => {
         request.result.createObjectStore(DETAILS, { keyPath: 'id' });

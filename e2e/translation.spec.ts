@@ -1,5 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
 import { chooseFile, fixture, type Scenario } from './helpers';
+import { expect, type Page, test } from './test';
 
 // The pseudo language wraps every translated message in ⟦ ⟧, so anything without it was hard-coded.
 const openPseudo = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}&lang=en-XA`);
@@ -45,7 +45,7 @@ test('translates file errors', async ({ page }) => {
   await page.locator('input[type=file][accept*=mp3]').setInputFiles(fixture('notes.txt'));
   await page.getByRole('alert').waitFor();
   expect(await untranslated(page)).toEqual([]);
-  await page.locator('input[type=file][accept*=counterpart]').setInputFiles(fixture('broken.counterpart'));
+  await page.locator('input[type=file][accept*=counterpoint]').setInputFiles(fixture('broken.counterpoint'));
   await expect(page.getByRole('alert')).toHaveCount(1);
   expect(await untranslated(page)).toEqual([]);
 });
@@ -69,7 +69,7 @@ test('translates every page of a song', async ({ page, isMobile }) => {
     await page.getByRole('tab').last().click();
   }
   expect(await untranslated(page)).toEqual([]);
-  await page.locator('a[href$="/songs"]').click();
+  await page.locator('.songs-link').click();
   await page.locator('.song-row').waitFor();
   expect(await untranslated(page)).toEqual([]);
 });

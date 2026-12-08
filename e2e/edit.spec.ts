@@ -1,16 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
+import { button, changes, note, panel, score } from './editor';
 import { download, openApp, reachEditor, reachReview, SAVE_FILE, saved } from './helpers';
-
-const panel = (page: Page) => page.getByRole('region', { name: /Selected|No note/ });
-const changes = (page: Page) => page.getByTestId('changes');
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first();
-const score = (page: Page) => page.getByRole('application');
-
-/** The middle of a notehead, which hangs at the top of notes with their stems down. */
-async function note(page: Page, index: number) {
-  const box = (await page.locator('.vf-note').nth(index).boundingBox())!;
-  return { x: box.x + box.width / 2, y: box.y + 5 };
-}
+import { expect, test } from './test';
 
 test('drags a note to a new pitch, then undoes and redoes it', async ({ page }) => {
   await reachEditor(page);
@@ -173,12 +163,12 @@ test('shows every empty measure, so notes can be added there', async ({ page }) 
     await button(page, 'Whole note').click();
     await score(page).press('Delete');
     await expect(panel(page)).toContainText(`Selected restMeasure ${measure} · Beat 1`);
-    await expect(page.locator('.selected-note')).toBeVisible();
+    await expect(page.locator('.selected-note')).toHaveCount(1);
     await score(page).press('ArrowRight');
   }
   await score(page).press('ArrowLeft');
   await expect(panel(page)).toContainText('Measure 5');
-  await expect(page.locator('.selected-note')).toBeVisible();
+  await expect(page.locator('.selected-note')).toHaveCount(1);
   const place = await page.locator('.selected-note .vf-note').boundingBox();
   await button(page, 'Add note').click();
   await page.mouse.click(place!.x + place!.width / 2, place!.y);
@@ -213,7 +203,6 @@ test('adds repeats, endings and jumps, which reach the exports', async ({ page }
   await page.reload();
   await expect(changes(page)).toHaveText('9 CHANGES');
   await page.locator('.vf-note').first().waitFor();
-  await page.locator('.editor').screenshot({ path: test.info().outputPath('repeats.png') });
   await page.getByRole('link', { name: 'Back to review' }).click();
   const xml = (await download(page, 'MusicXML')).bytes.toString();
   for (const part of ['direction="forward"', 'direction="backward"', '<ending number="2"', '<segno/>', '<coda/>'])
@@ -238,8 +227,8 @@ test('rearranges the backing track to follow a repeat', async ({ page }) => {
   const seconds = async () => ((await download(page, 'Cleaned backing WAV')).bytes.length - 44) / 4 / 44100;
   expect(await seconds()).toBeCloseTo(14, 0);
   await page.reload();
-  await page.getByRole('link', { name: 'Practice score' }).click();
-  await page.getByRole('switch', { name: 'Backing follows the score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  await page.getByRole('switch', { name: 'Match backing to score' }).click();
   await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:12$/);
 });
 
@@ -255,5 +244,5 @@ test('keeps the selection when the window changes size', async ({ page }) => {
   await page.setViewportSize({ width: width - 60, height });
   await page.waitForTimeout(300);
   await expect(panel(page)).toContainText('Selected note');
-  await expect(page.locator('.selected-note')).toBeVisible();
+  await expect(page.locator('.selected-note')).toHaveCount(1);
 });

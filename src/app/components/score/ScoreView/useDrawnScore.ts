@@ -1,0 +1,141 @@
+import type { GraphicalNote, OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
+import { useEffect, useRef, useState } from 'react';
+import { drawable } from './drawable';
+
+export interface DrawnItem {
+  /** Written position in sixteenths. */
+  start: number;
+  end: number;
+  isRest: boolean;
+  element: SVGGElement;
+}
+
+/** Where a bar was drawn, in pixels from the top left of the score. */
+export interface DrawnMeasure {
+  start: number;
+  end: number;
+  left: number;
+  right: number;
+  /** Where music can start, after any clef, key and time signature. */
+  inner: number;
+  /** The top line of the staff, and the distance between lines. */
+  top: number;
+  gap: number;
+}
+
+export interface DrawnScore {
+  items: DrawnItem[];
+  measures: DrawnMeasure[];
+}
+
+interface DrawOptions {
+  /** Show only these bars, counted from 1. */
+  firstBar?: number;
+  lastBar?: number;
+  zoom?: number;
+  /** Draw empty bars one by one, instead of joining them into one long rest. */
+  everyBar?: boolean;
+}
+
+/** The library's units, at full size. */
+const PIXELS = 10;
+
+/** Tries twice, because a connection can drop for a moment, and leaving the page stops what is loading. */
+async function loadLibrary() {
+  const load = () => import('opensheetmusicdisplay');
+  return load().catch(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return load();
+  });
+}
+
+/** Draws the score inside `host`, and again when the notes or the space for them change. */
+export function useDrawnScore(musicXml: string, { firstBar, lastBar, zoom = 1, everyBar = false }: DrawOptions) {
+  const host = useRef<HTMLDivElement>(null);
+  const [drawn, setDrawn] = useState<DrawnScore>({ items: [], measures: [] });
+  const [width, setWidth] = useState(0);
+  const [failure, setFailure] = useState<{ error: unknown }>();
+  // Shows the crash page, which starts the app again. A tab left open since an older version needs that.
+  if (failure) throw failure.error;
+
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    observer.observe(host.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!width) return;
+    let stale = false;
+    void (async () => {
+      const { OpenSheetMusicDisplay } = await loadLibrary();
+      const sheet = document.createElement('div');
+      sheet.style.width = `${width}px`;
+      const ink = getComputedStyle(document.documentElement).getPropertyValue('--score-ink').trim();
+      const osmd = new OpenSheetMusicDisplay(sheet, {
+        autoResize: false,
+        backend: 'svg',
+        drawTitle: false,
+        drawPartNames: false,
+        defaultColorMusic: ink || undefined,
+        autoBeam: true,
+        autoGenerateMultipleRestMeasuresFromRestMeasures: !everyBar,
+        ...(firstBar && { drawFromMeasureNumber: firstBar }),
+        ...(lastBar && { drawUpToMeasureNumber: lastBar }),
+      });
+      await osmd.load(drawable(musicXml));
+      const target = host.current;
+      if (stale || !target) return;
+      // Holding the height stops the page from scrolling away while the score is empty.
+      target.style.height = `${target.offsetHeight}px`;
+      // The library measures text while drawing, so the sheet must be on the page.
+      target.replaceChildren(sheet);
+      osmd.zoom = (width < 420 ? 0.7 : 0.9) * zoom;
+      osmd.render();
+      target.style.height = '';
+      setDrawn(readDrawing(osmd));
+    })().catch((error) => {
+      if (!stale) setFailure({ error });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [musicXml, firstBar, lastBar, width, zoom, everyBar]);
+
+  return { host, drawn };
+}
+
+function readDrawing(osmd: OpenSheetMusicDisplay): DrawnScore {
+  const score: DrawnScore = { items: [], measures: [] };
+  const gap = PIXELS * osmd.zoom;
+  for (const [measure] of osmd.GraphicSheet.MeasureList) {
+    if (!measure) continue;
+    const { parentSourceMeasure: source, PositionAndShape: shape } = measure;
+    const joined = source.multipleRestMeasures || 1;
+    // The first of several joined bars stands for all of them.
+    if (source.isReducedToMultiRest && !source.multipleRestMeasures) continue;
+    const start = Math.round(source.AbsoluteTimestamp.RealValue * 16);
+    const left = shape.AbsolutePosition.x * gap;
+    score.measures.push({
+      start,
+      end: start + joined * Math.round(source.Duration.RealValue * 16),
+      left,
+      right: left + shape.Size.width * gap,
+      inner: left + measure.beginInstructionsWidth * gap,
+      top: shape.AbsolutePosition.y * gap,
+      gap,
+    });
+    for (const entry of measure.staffEntries) {
+      for (const voice of entry.graphicalVoiceEntries) {
+        for (const note of voice.notes as (GraphicalNote & { getSVGGElement?(): SVGGElement | null })[]) {
+          const element = note.getSVGGElement?.();
+          if (!element) continue;
+          const at = Math.round(note.sourceNote.getAbsoluteTimestamp().RealValue * 16);
+          const end = at + Math.round(note.sourceNote.Length.RealValue * 16);
+          score.items.push({ start: at, end, isRest: note.sourceNote.isRest(), element });
+        }
+      }
+    }
+  }
+  return score;
+}

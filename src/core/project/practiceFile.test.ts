@@ -33,13 +33,13 @@ test('reopens a saved song with its music, audio, changes and place', async () =
 });
 
 test('rejects a file that is not a practice file', async () => {
-  await expect(openPracticeFile(new Blob(['hello']))).rejects.toThrow('not-practice');
+  await expect(openPracticeFile(new Blob(['hello']))).rejects.toMatchObject({ reason: 'not-practice' });
 });
 
 test('rejects a practice file from a newer version', async () => {
   const { zipSync, strToU8 } = await import('fflate');
   const blob = new Blob([zipSync({ 'project.json': strToU8('{"version":99}') })]);
-  await expect(openPracticeFile(blob)).rejects.toThrow('newer-practice');
+  await expect(openPracticeFile(blob)).rejects.toMatchObject({ reason: 'newer-practice' });
 });
 
 test('opens files from before scores could be changed', async () => {
@@ -53,5 +53,52 @@ test('opens files from before scores could be changed', async () => {
 test('rejects a practice file without its audio', async () => {
   const { zipSync, strToU8 } = await import('fflate');
   const blob = new Blob([zipSync({ 'project.json': strToU8('{"version":1}') })]);
-  await expect(openPracticeFile(blob)).rejects.toThrow('not-practice');
+  await expect(openPracticeFile(blob)).rejects.toMatchObject({ reason: 'not-practice' });
+});
+
+/** A saved song with some of its parts replaced. */
+async function tampered(parts: Record<string, Uint8Array>) {
+  const { unzipSync, zipSync } = await import('fflate');
+  const files = unzipSync(new Uint8Array(await savePracticeFile(project).arrayBuffer()));
+  return new Blob([zipSync({ ...files, ...parts }) as Uint8Array<ArrayBuffer>]);
+}
+
+test('refuses details that the app could not have written', async () => {
+  const { strToU8 } = await import('fflate');
+  const { id: _, original: _o, backing: _b, ...details } = project;
+  const grid = { ...project.grid, beats: [0, 1e-9] };
+  const file = await tampered({ 'project.json': strToU8(JSON.stringify({ version: 2, ...details, grid })) });
+  await expect(openPracticeFile(file)).rejects.toMatchObject({ reason: 'not-practice' });
+});
+
+test('refuses a recording that is cut short in the middle of a sample', async () => {
+  const file = await tampered({ 'original.wav': new Uint8Array(47) });
+  await expect(openPracticeFile(file)).rejects.toMatchObject({ reason: 'not-practice' });
+});
+
+test('never unpacks a part that is far larger than a song', async () => {
+  // Zeros shrink to almost nothing, so this file is small until it is unpacked.
+  const file = await tampered({ 'backing.wav': new Uint8Array(110_000_000) });
+  await expect(openPracticeFile(file)).rejects.toMatchObject({ reason: 'not-practice' });
+});
+
+test('ignores anything else in the file', async () => {
+  const file = await tampered({ '../../other.txt': new Uint8Array(4) });
+  expect((await openPracticeFile(file)).title).toBe('Northbound');
+});
+
+test('does not read a file that is too big to be a song', async () => {
+  const file = { size: 1e9, arrayBuffer: () => Promise.reject(new Error('was read')) } as unknown as Blob;
+  await expect(openPracticeFile(file)).rejects.toMatchObject({ message: 'not-practice' });
+});
+
+test('refuses a file that has the same part twice', async () => {
+  const { strFromU8, strToU8, zipSync } = await import('fflate');
+  // Two names of the same length, so one can be changed into the other inside the finished file.
+  const zip = zipSync({ 'original.wav': new Uint8Array(48), 'originaX.wav': new Uint8Array(48) }, { level: 0 });
+  const doubled = strToU8(strFromU8(zip, true).replaceAll('originaX.wav', 'original.wav'), true);
+  await expect(openPracticeFile(new Blob([doubled]))).rejects.toMatchObject({
+    reason: 'not-practice',
+    message: 'Error: original.wav is there twice',
+  });
 });

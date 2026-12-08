@@ -17,7 +17,7 @@ import {
   undo,
 } from '@/core/project/history';
 import type { Library, SavedSong } from '@/core/project/library';
-import { openPracticeFile, savePracticeFile } from '@/core/project/practiceFile';
+import { FILE_ENDING, openPracticeFile, savePracticeFile } from '@/core/project/practiceFile';
 import {
   type Job,
   type OpenProject,
@@ -192,7 +192,7 @@ export function ProjectProvider({
     redo: () => changeHistory(redo),
     resetScore: () => changeHistory(reset),
     saveFile: () => {
-      if (project) download(`${fileSlug(project.title)}.counterpart`, savePracticeFile(project));
+      if (project) download(`${fileSlug(project.title)}${FILE_ENDING}`, savePracticeFile(project));
     },
   };
   return <ProjectContext value={store}>{children}</ProjectContext>;

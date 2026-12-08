@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 // Uses the real models on a real song. Set SONG to the path of an audio file with clear singing.
 test('makes a score with the real audio models @real', async ({ page }) => {
@@ -18,7 +18,7 @@ test('makes a score with the real audio models @real', async ({ page }) => {
       .first(),
   ).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('review.png'), fullPage: true });
-  await page.getByRole('link', { name: 'Open full score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
   await page.getByRole('slider', { name: 'Position' }).fill('60');
   await page.getByRole('button', { name: 'Play' }).click();
   await expect(page.locator('.current-note').first()).toBeVisible({ timeout: 15_000 });

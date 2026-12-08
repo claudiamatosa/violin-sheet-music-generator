@@ -1,0 +1,43 @@
+import { useEffect, useRef } from 'react';
+import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
+import { highlight, keepInView } from './highlight';
+import { useAnchors } from './useAnchors';
+import { useDrawnScore } from './useDrawnScore';
+import './ScoreView.css';
+
+interface ScoreViewProps {
+  musicXml: string;
+  label: string;
+  /** Show only these bars, counted from 1. */
+  firstBar?: number;
+  lastBar?: number;
+  /** Written position in sixteenths; the note sounding there is highlighted and kept in view. */
+  position?: number;
+  /** Also mark the beat at that position. */
+  showBeat?: boolean;
+}
+
+export function ScoreView({ musicXml, label, firstBar, lastBar, position, showBeat }: ScoreViewProps) {
+  const { host, drawn } = useDrawnScore(musicXml, { firstBar, lastBar });
+  const canvas = useRef<HTMLDivElement>(null);
+  const anchors = useAnchors(drawn, canvas);
+  const sounding =
+    position === undefined
+      ? undefined
+      : drawn.items.find((n) => !n.isRest && n.start <= position && position < n.end)?.element;
+  useEffect(() => {
+    if (!sounding) return;
+    const clear = highlight(sounding, 'current');
+    keepInView(sounding);
+    return clear;
+  }, [sounding]);
+
+  return (
+    <div ref={canvas} className="score-canvas" role="img" aria-label={label}>
+      <div ref={host} className="score-view" />
+      {showBeat && position !== undefined && (
+        <BeatMarker position={position} measures={drawn.measures} anchors={anchors} />
+      )}
+    </div>
+  );
+}

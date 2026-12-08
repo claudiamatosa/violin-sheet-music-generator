@@ -20,7 +20,7 @@ export async function reachReview(page: Page) {
 
 export async function reachPractice(page: Page) {
   await reachReview(page);
-  await page.getByRole('link', { name: 'Open full score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
 }
 
@@ -31,6 +31,10 @@ export async function reachEditor(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Edit northbound' })).toBeVisible();
   await page.locator('.vf-note').first().waitFor();
 }
+
+/** From the menu, which is on every page. */
+export const toSongs = (page: Page) =>
+  page.getByRole('complementary').getByRole('link', { name: 'Your songs' }).click();
 
 export const saved = (page: Page) => expect(page.getByText('Saved in this browser').first()).toBeVisible();
 
@@ -43,3 +47,24 @@ export async function download(page: Page, button: string | RegExp) {
 
 /** The same button has a shorter name on phones. */
 export const SAVE_FILE = /^Save (to computer|file)$/;
+
+/**
+ * Records the text of matching elements, or the value of one attribute, whenever the page changes. For things that are
+ * on screen for a moment only, which a test on a busy computer can miss. Returns how to read the list, in order.
+ */
+export async function recordText(page: Page, selector: string, attribute?: string) {
+  await page.evaluate(
+    ([selector, attribute]) => {
+      const seen: string[] = [];
+      Object.assign(window, { seen });
+      new MutationObserver(() => {
+        for (const element of document.querySelectorAll(selector!)) {
+          const text = (attribute ? element.getAttribute(attribute) : element.textContent) ?? '';
+          if (seen.at(-1) !== text) seen.push(text);
+        }
+      }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    },
+    [selector, attribute],
+  );
+  return () => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+}

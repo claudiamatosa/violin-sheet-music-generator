@@ -1,0 +1,39 @@
+import { ScoreHistory } from '@/app/components/score/ScoreHistory/ScoreHistory';
+import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
+import { ScoreView } from '@/app/components/score/ScoreView/ScoreView';
+import { useOpenProject } from '@/core/project/projectStore';
+import { Badge } from '@/design-system/components/feedback/Badge/Badge';
+import { keyName, useT } from '@/i18n/useT';
+import './ScoreReader.css';
+
+/** The whole score in its own scrolling area. `position` is the written place to highlight, in sixteenths. */
+export function ScoreReader({ position, playing }: { position?: number; playing?: boolean }) {
+  const t = useT();
+  const { project, score, musicXml } = useOpenProject();
+  const { title, settings } = project;
+  return (
+    <section className="panel reader" aria-labelledby="reader-title">
+      <header>
+        <h2 id="reader-title">{t('score.full')}</h2>
+        <Badge testId="difficulty">{t(`difficulty.${settings.difficulty}`)}</Badge>
+        <span>{t('score.measures', { count: score.measures })}</span>
+      </header>
+      <ScoreHistory />
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard needs to reach an area that scrolls. */}
+      <section className="score-viewport" tabIndex={0} aria-label={t('practice.scroll')}>
+        <ScorePaper
+          title={title}
+          part={t('score.soloInKey', { key: keyName(t, score.key) })}
+          details={[t('score.titleAndPart', { title }), t('score.allMeasures', { last: score.measures })]}
+        >
+          <ScoreView
+            musicXml={musicXml}
+            label={t('practice.scoreLabel', { title })}
+            position={position}
+            showBeat={playing}
+          />
+        </ScorePaper>
+      </section>
+    </section>
+  );
+}

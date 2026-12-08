@@ -8,3 +8,8 @@ test('names a song after its file', async () => {
   expect(source).toMatchObject({ title: 'My Song', fileName: 'My Song.M4A' });
   expect(await source.load(new AbortController().signal)).toBe(bytes);
 });
+
+test('does not read a file that is far too big', async () => {
+  const file = Object.defineProperty(new File([], 'film.wav'), 'size', { value: 2e9 });
+  await expect(fromFile(file).load(new AbortController().signal)).rejects.toMatchObject({ reason: 'too-long' });
+});

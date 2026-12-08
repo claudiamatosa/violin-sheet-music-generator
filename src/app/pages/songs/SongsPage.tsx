@@ -1,16 +1,17 @@
-import { AppShell } from '@/app/components/AppShell/AppShell';
-import { NewSongLink } from '@/app/components/NewSongLink/NewSongLink';
-import { SongList } from '@/app/components/SongList/SongList';
+import { AppShell } from '@/app/components/layout/AppShell/AppShell';
+import { NewSongLink } from '@/app/components/navigation/NewSongLink/NewSongLink';
+import { SongList } from '@/app/components/songs/SongList/SongList';
 import { useSongs } from '@/app/hooks/useSongs';
 import { PATHS } from '@/app/paths';
+import { ACCEPTED_FILES } from '@/core/project/practiceFile';
 import { useProjectStore } from '@/core/project/projectStore';
-import { ButtonLink } from '@/design-system/components/ButtonLink/ButtonLink';
-import { FileButton } from '@/design-system/components/FileButton/FileButton';
-import { InfoNote } from '@/design-system/components/InfoNote/InfoNote';
-import { Notice } from '@/design-system/components/Notice/Notice';
+import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
+import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
+import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
+import { Notice } from '@/design-system/components/feedback/Notice/Notice';
 import { useT } from '@/i18n/useT';
 import { megabytes } from '@/shared/format';
-import { AudioTools } from './AudioTools/AudioTools';
+import { AudioTools } from './components/storage/AudioTools/AudioTools';
 import './SongsPage.css';
 
 export function SongsPage() {
@@ -32,7 +33,7 @@ export function SongsPage() {
             <Notice
               title={t('failure.song-not-found.title')}
               actions={
-                <FileButton appearance="primary" accept=".counterpart" onFile={(file) => void openFile(file)}>
+                <FileButton appearance="primary" accept={ACCEPTED_FILES} onFile={(file) => void openFile(file)}>
                   {t('file.open')}
                 </FileButton>
               }

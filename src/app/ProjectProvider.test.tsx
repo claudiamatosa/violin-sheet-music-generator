@@ -18,6 +18,7 @@ import { ProjectProvider } from './ProjectProvider';
 
 vi.mock('@/core/audio/decode', () => ({ decodeSong: vi.fn() }));
 vi.mock('@/core/project/practiceFile', () => ({
+  FILE_ENDING: '.counterpoint',
   openPracticeFile: vi.fn(),
   savePracticeFile: vi.fn(() => new Blob()),
 }));
@@ -170,7 +171,7 @@ test('warns before closing the window only when there is something to lose', asy
 test('opens a file straight into practice, and keeps it', async () => {
   vi.mocked(openPracticeFile).mockResolvedValue(sampleProject());
   const { library, store, path } = setUp();
-  await act(() => store().openFile(new File([], 'a.counterpart')));
+  await act(() => store().openFile(new File([], 'a.counterpoint')));
   expect(path()).toBe('/songs/winter/practice');
   expect(store().open).toMatchObject({ project: { title: 'Winter Song' } });
   expect(library.kept.has('winter')).toBe(true);
@@ -179,7 +180,7 @@ test('opens a file straight into practice, and keeps it', async () => {
 test('stays on import when a practice file cannot be opened', async () => {
   vi.mocked(openPracticeFile).mockRejectedValue(new EngineError('not-practice'));
   const { store, path } = setUp();
-  await act(() => store().openFile(new File([], 'a.counterpart')));
+  await act(() => store().openFile(new File([], 'a.counterpoint')));
   expect(path()).toBe('/');
   expect(store().problem).toEqual({ reason: 'not-practice' });
 });
@@ -187,7 +188,7 @@ test('stays on import when a practice file cannot be opened', async () => {
 test('rewrites the score for a new difficulty, but not for other settings', async () => {
   vi.mocked(openPracticeFile).mockResolvedValue(sampleProject());
   const { store } = setUp();
-  await act(() => store().openFile(new File([], 'a.counterpart')));
+  await act(() => store().openFile(new File([], 'a.counterpoint')));
   const { score } = store().open!;
   act(() => store().changeSettings({ accompaniment: 'none' }));
   expect(store().open!.project.settings).toEqual({ difficulty: 'Beginner', accompaniment: 'none', position: 0 });
@@ -202,7 +203,7 @@ test('saves the open song to the computer', async () => {
   expect(download).not.toHaveBeenCalled();
   await act(() => store().openSong('winter'));
   store().saveFile();
-  expect(download).toHaveBeenCalledWith('winter-song.counterpart', expect.any(Blob));
+  expect(download).toHaveBeenCalledWith('winter-song.counterpoint', expect.any(Blob));
   expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project);
 });
 
@@ -288,14 +289,14 @@ test('warns while a song is not saved, and tries again after another is deleted'
   library.save.mockRejectedValueOnce(new DOMException('', 'QuotaExceededError'));
   vi.mocked(openPracticeFile).mockResolvedValue(sampleProject());
   const { store, begin, path } = setUp(library);
-  await act(() => store().openFile(new File([], 'a.counterpart')));
+  await act(() => store().openFile(new File([], 'a.counterpoint')));
   expect(store().saving).toBe('no-space');
   expect(closingWarns()).toBe(true);
 
   // Starting another song would lose this one.
   vi.stubGlobal('confirm', () => false);
   await begin();
-  await act(() => store().openFile(new File([], 'b.counterpart')));
+  await act(() => store().openFile(new File([], 'b.counterpoint')));
   expect(path()).toBe('/songs/winter/practice');
   vi.unstubAllGlobals();
 

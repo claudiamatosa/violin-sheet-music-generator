@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { AccompanimentPanel } from '@/app/components/AccompanimentPanel/AccompanimentPanel';
-import { AppShell } from '@/app/components/AppShell/AppShell';
-import { BackToReview } from '@/app/components/BackToReview/BackToReview';
-import { FollowScore } from '@/app/components/FollowScore/FollowScore';
-import { SidePanels } from '@/app/components/SidePanels/SidePanels';
-import { Transport } from '@/app/components/Transport/Transport';
+import { AppShell } from '@/app/components/layout/AppShell/AppShell';
+import { SidePanels } from '@/app/components/layout/SidePanels/SidePanels';
+import { BackToReview } from '@/app/components/navigation/BackToReview/BackToReview';
+import { AccompanimentPanel } from '@/app/components/playback/AccompanimentPanel/AccompanimentPanel';
+import { FollowScore } from '@/app/components/playback/FollowScore/FollowScore';
+import { Transport } from '@/app/components/playback/Transport/Transport';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
 import { useOpenProject } from '@/core/project/projectStore';
-import { Badge } from '@/design-system/components/Badge/Badge';
+import { Badge } from '@/design-system/components/feedback/Badge/Badge';
 import { useT } from '@/i18n/useT';
 import { formatTime } from '@/shared/format';
-import { FollowNotes } from './FollowNotes/FollowNotes';
-import { ScoreReader } from './ScoreReader/ScoreReader';
+import { FollowNotes } from './components/playback/FollowNotes/FollowNotes';
+import { ScoreReader } from './components/score/ScoreReader/ScoreReader';
 
 export function PracticePage() {
   const t = useT();

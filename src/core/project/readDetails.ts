@@ -1,0 +1,211 @@
+import { MAX_SECONDS } from '@/core/audio/decode';
+import { barLengthOf, endOf } from '@/core/score/items';
+import { DIFFICULTIES, makeScore } from '@/core/score/score';
+import type {
+  Alter,
+  Finger,
+  Loudness,
+  Mark,
+  MeasureSign,
+  Span,
+  SungNote,
+  WrittenNote,
+  WrittenRest,
+} from '@/core/score/types';
+import type { ScoreHistory } from './history';
+import type { Accompaniment, Project } from './types';
+
+export type Details = Omit<Project, 'id' | 'original' | 'backing'>;
+
+const MOST_NOTES = 20_000;
+const MOST_MEASURES = 3000;
+const MOST_STEPS = 1000;
+const LONGEST_NAME = 500;
+/** The shortest time between beats, in seconds. The work a score takes depends on how many fit in the song. */
+const SHORTEST_BEAT = 0.01;
+
+const MARKS: Mark[] = [
+  'hold',
+  'breath',
+  'break',
+  'staccato',
+  'tenuto',
+  'accent',
+  'down-bow',
+  'up-bow',
+  'trill',
+  'pizz',
+  'arco',
+];
+const LOUDNESSES: Loudness[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
+const SPANS: Span[] = ['slur', 'crescendo', 'diminuendo'];
+const FINGERS: Finger[] = [0, 1, 2, 3, 4];
+const ALTERS: Alter[] = [-1, 0, 1];
+const ACCOMPANIMENTS: Accompaniment[] = ['none', 'original', 'backing', 'backing-metronome', 'metronome'];
+const SIGNS: MeasureSign[] = [
+  'repeat-start',
+  'repeat-end',
+  'ending-1',
+  'ending-2',
+  'double-bar',
+  'final-bar',
+  'segno',
+  'coda',
+  'to-coda',
+  'fine',
+  'dc',
+  'ds',
+  'dc-al-fine',
+  'dc-al-coda',
+  'ds-al-fine',
+  'ds-al-coda',
+];
+
+/**
+ * Copies a song out of a file that anyone could have made. Throws unless every part is something the app could have
+ * written, because a bad value would be saved with the song and break it on every visit.
+ */
+export function readDetails(value: unknown): Details {
+  const song = record(value);
+  const settings = record(song.settings);
+  const beats = list(song.grid && record(song.grid).beats, MOST_NOTES, (beat) => number(beat, -60, 2 * MAX_SECONDS));
+  check(beats.length > 1 && beats.every((beat, i) => i === 0 || beat - beats[i - 1] >= SHORTEST_BEAT), 'beats');
+  const grid = {
+    beats,
+    beatsPerBar: whole(record(song.grid).beatsPerBar, 1, 16),
+    bpm: number(record(song.grid).bpm, 1, 6000),
+  };
+  const melody = list(song.melody, MOST_NOTES, readSungNote);
+  check(melody.length > 0, 'melody');
+
+  return {
+    title: text(song.title),
+    fileName: text(song.fileName),
+    duration: number(song.duration, 0, MAX_SECONDS + 1),
+    melody,
+    grid,
+    settings: {
+      difficulty: oneOf(DIFFICULTIES, settings.difficulty),
+      accompaniment: oneOf(ACCOMPANIMENTS, settings.accompaniment),
+      position: number(settings.position, 0, 10 * MAX_SECONDS),
+      ...(settings.followScore !== undefined && { followScore: settings.followScore === true }),
+    },
+    ...readEdits(song.edits, (difficulty) => {
+      const score = makeScore(melody, grid, difficulty);
+      check(score.measures <= MOST_MEASURES, 'measures');
+      return score.measures * barLengthOf(score);
+    }),
+  };
+}
+
+function readSungNote(value: unknown): SungNote {
+  const note = record(value);
+  const start = number(note.start, -1, MAX_SECONDS + 1);
+  return { start, end: number(note.end, start, MAX_SECONDS + 60), midi: whole(note.midi, 0, 127) };
+}
+
+function readEdits(value: unknown, lengthAt: (difficulty: (typeof DIFFICULTIES)[number]) => number) {
+  // Every difficulty can be chosen later, so each must give a score of a reasonable size.
+  const lengths = new Map(DIFFICULTIES.map((difficulty) => [difficulty, lengthAt(difficulty)]));
+  if (value === undefined) return {};
+  const edits: Details['edits'] = {};
+  for (const [key, history] of Object.entries(record(value))) {
+    const difficulty = oneOf(DIFFICULTIES, key);
+    edits[difficulty] = readHistory(history, lengths.get(difficulty)!);
+  }
+  return { edits };
+}
+
+function readHistory(value: unknown, length: number): ScoreHistory {
+  const history = record(value);
+  const readVersion = (version: unknown) => {
+    if (version === null) return null;
+    const { notes, rests, signs, changes } = record(version);
+    const written = {
+      notes: list(notes, MOST_NOTES, (note) => readNote(note, length)),
+      ...(rests !== undefined && { rests: list(rests, MOST_NOTES, (rest) => readPlace(rest, length)) }),
+      ...(signs !== undefined && { signs: readSigns(signs) }),
+      changes: whole(changes, 0, 1e9),
+    };
+    const items = [...written.notes, ...(written.rests ?? [])].sort((a, b) => a.start - b.start);
+    check(
+      items.every((item, i) => i === 0 || item.start >= endOf(items[i - 1])),
+      'overlap',
+    );
+    return written;
+  };
+  return {
+    past: list(history.past, MOST_STEPS, readVersion),
+    present: readVersion(history.present),
+    future: list(history.future, MOST_STEPS, readVersion),
+  };
+}
+
+function readPlace(value: unknown, length: number): WrittenRest {
+  const item = record(value);
+  const place = { start: whole(item.start, 0, length), length: whole(item.length, 1, length) };
+  check(endOf(place) <= length, 'place');
+  return {
+    ...place,
+    ...(item.marks !== undefined && { marks: list(item.marks, MARKS.length, (mark) => oneOf(MARKS, mark)) }),
+  };
+}
+
+function readNote(value: unknown, length: number): WrittenNote {
+  const { midi, alter, tied, finger, loudness, spans } = record(value);
+  return {
+    ...readPlace(value, length),
+    midi: whole(midi, 0, 127),
+    ...(alter !== undefined && { alter: oneOf(ALTERS, alter) }),
+    ...(tied !== undefined && { tied: tied === true }),
+    ...(finger !== undefined && { finger: oneOf(FINGERS, finger) }),
+    ...(loudness !== undefined && { loudness: oneOf(LOUDNESSES, loudness) }),
+    ...(spans !== undefined && {
+      spans: Object.fromEntries(
+        Object.entries(record(spans)).map(([span, end]) => [oneOf(SPANS, span), whole(end, 0, length)]),
+      ),
+    }),
+  };
+}
+
+const readSigns = (value: unknown) =>
+  Object.fromEntries(
+    Object.entries(record(value)).map(([measure, signs]) => [
+      whole(Number(measure), 0, MOST_MEASURES),
+      list(signs, SIGNS.length, (sign) => oneOf(SIGNS, sign)),
+    ]),
+  );
+
+function check(isRight: boolean, what: string): asserts isRight {
+  if (!isRight) throw new Error(`Unexpected ${what}`);
+}
+
+function record(value: unknown) {
+  check(typeof value === 'object' && value !== null && !Array.isArray(value), 'value in place of an object');
+  return value as Record<string, unknown>;
+}
+
+function list<T>(value: unknown, most: number, read: (item: unknown) => T): T[] {
+  check(Array.isArray(value) && value.length <= most, 'list');
+  return value.map(read);
+}
+
+function number(value: unknown, least: number, most: number) {
+  check(typeof value === 'number' && value >= least && value <= most, 'number');
+  return value;
+}
+
+function whole(value: unknown, least: number, most: number) {
+  check(Number.isInteger(value), 'number');
+  return number(value, least, most);
+}
+
+function text(value: unknown) {
+  check(typeof value === 'string', 'text');
+  return value.slice(0, LONGEST_NAME);
+}
+
+function oneOf<T>(choices: readonly T[], value: unknown) {
+  check(choices.includes(value as T), 'choice');
+  return value as T;
+}

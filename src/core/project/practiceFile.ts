@@ -1,11 +1,26 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { MAX_SECONDS } from '@/core/audio/decode';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { decodeOwnWav, encodeWav } from '@/core/audio/wav';
 import { EngineError } from '@/core/engine/types';
+import { type Details, readDetails } from './readDetails';
 import type { Project } from './types';
+
+/** What saved songs are called. The app had another name at first, and its files still open. */
+export const FILE_ENDING = '.counterpoint';
+export const ACCEPTED_FILES = `${FILE_ENDING},.counterpart`;
 
 /** Version 2 added changes to the score. */
 const VERSION = 2;
+
+/** The most each part can take when unpacked. A small file can unpack to more than a computer's memory. */
+const WAV_BYTES = 44 + (MAX_SECONDS + 1) * SAMPLE_RATE * 4;
+const LARGEST: Record<string, number> = {
+  'project.json': 64_000_000,
+  'original.wav': WAV_BYTES,
+  'backing.wav': WAV_BYTES,
+};
+const LARGEST_FILE = Object.values(LARGEST).reduce((sum, bytes) => sum + bytes);
 
 export function savePracticeFile(project: Project): Blob {
   const { id: _, original, backing, ...details } = project;
@@ -22,23 +37,33 @@ export function savePracticeFile(project: Project): Blob {
   return new Blob([zip as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' });
 }
 
-/** The song joins this browser's library as a new one, even if it was saved from here. */
+/**
+ * The song joins this browser's library as a new one, even if it was saved from here.
+ * The file may come from anyone, so nothing in it is used before it is checked.
+ */
 export async function openPracticeFile(file: Blob): Promise<Project> {
-  let files: Record<string, Uint8Array>;
-  let details: Omit<Project, 'id' | 'original' | 'backing'> & { version: number };
+  if (file.size > LARGEST_FILE) throw new EngineError('not-practice');
+  let details: Details;
+  let original: Stereo;
+  let backing: Stereo;
   try {
-    files = unzipSync(new Uint8Array(await file.arrayBuffer()));
-    details = JSON.parse(strFromU8(files['project.json']));
-  } catch {
-    throw new EngineError('not-practice');
+    const seen = new Set<string>();
+    const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+      filter: ({ name, originalSize }) => {
+        if (!Object.hasOwn(LARGEST, name) || originalSize > LARGEST[name]) return false;
+        // Each repeat would take as much memory again.
+        if (seen.has(name)) throw new Error(`${name} is there twice`);
+        seen.add(name);
+        return true;
+      },
+    });
+    const saved = JSON.parse(strFromU8(files['project.json']));
+    if (saved.version > VERSION) throw new EngineError('newer-practice');
+    details = readDetails(saved);
+    original = decodeOwnWav(files['original.wav']);
+    backing = decodeOwnWav(files['backing.wav']);
+  } catch (error) {
+    throw error instanceof EngineError ? error : new EngineError('not-practice', String(error));
   }
-  const { version, ...rest } = details;
-  if (version > VERSION) throw new EngineError('newer-practice');
-  if (!files['original.wav'] || !files['backing.wav']) throw new EngineError('not-practice');
-  return {
-    ...rest,
-    id: crypto.randomUUID(),
-    original: decodeOwnWav(files['original.wav']),
-    backing: decodeOwnWav(files['backing.wav']),
-  };
+  return { ...details, id: crypto.randomUUID(), original, backing };
 }

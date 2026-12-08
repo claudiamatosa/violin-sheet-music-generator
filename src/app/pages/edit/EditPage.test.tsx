@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { DrawnScore } from '@/app/components/ScoreView/useDrawnScore';
+import type { DrawnScore } from '@/app/components/score/ScoreView/useDrawnScore';
 import type { OpenProject, ProjectStore } from '@/core/project/projectStore';
 import { itemAt, itemsOf } from '@/core/score/items';
 import type { Score, WrittenNote } from '@/core/score/types';
@@ -11,7 +11,7 @@ import { EditPage } from './EditPage';
 
 // Drawing needs a real browser. Here every sixteenth is 10 pixels wide, all on one staff.
 const drawn = vi.hoisted(() => ({ current: { items: [], measures: [] } as DrawnScore }));
-vi.mock('@/app/components/ScoreView/useDrawnScore', () => ({
+vi.mock('@/app/components/score/ScoreView/useDrawnScore', () => ({
   useDrawnScore: () => ({ host: { current: null }, drawn: drawn.current }),
 }));
 const TOP = 100;
@@ -285,7 +285,7 @@ test('offers to adjust the backing track once the score leaves it', async () => 
   await press('Hold');
   await press('Adjust backing track');
   expect(store.changeSettings).toHaveBeenLastCalledWith({ followScore: true });
-  expect(screen.getByText('The backing track now follows your score.')).toBeInTheDocument();
+  expect(screen.getByText('The backing track now matches your score.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Adjust backing track' })).not.toBeInTheDocument();
 });
 
@@ -297,7 +297,7 @@ test('does not ask again once the backing follows the score', async () => {
   key('ArrowRight');
   await user.click(screen.getByRole('tab', { name: 'Repeats' }));
   await press('End repeat');
-  expect(screen.getByText('Added. The backing track follows it.')).toBeInTheDocument();
+  expect(screen.getByText('Added. The backing track is rearranged to match.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Adjust backing track' })).not.toBeInTheDocument();
 });
 
@@ -353,7 +353,7 @@ test('adds symbols to a note', async () => {
   await user.click(screen.getByRole('tab', { name: 'Symbols' }));
   await press('Hold');
   expect(noteAt(0).marks).toEqual(['hold']);
-  expect(screen.getByText(/playback won’t either/)).toBeInTheDocument();
+  expect(screen.getByText(/there’s none in playback/)).toBeInTheDocument();
   await press('Second finger');
   expect(noteAt(0).finger).toBe(2);
   await press('Loud');

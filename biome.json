@@ -19,7 +19,10 @@
     }
   },
   "overrides": [
-    { "includes": ["**/*.test.tsx"], "linter": { "rules": { "correctness": { "noComponentHookFactories": "off" } } } },
+    {
+      "includes": ["**/*.test.tsx", "src/test/**"],
+      "linter": { "rules": { "correctness": { "noComponentHookFactories": "off" } } }
+    },
     {
       "includes": ["src/core/**", "src/design-system/**", "src/i18n/**", "src/shared/**", "!**/*.test.*"],
       "linter": {

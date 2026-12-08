@@ -1,11 +1,11 @@
-import { AppShell } from '@/app/components/AppShell/AppShell';
-import { BackToReview } from '@/app/components/BackToReview/BackToReview';
+import { AppShell } from '@/app/components/layout/AppShell/AppShell';
+import { BackToReview } from '@/app/components/navigation/BackToReview/BackToReview';
 import { useOpenProject } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
 import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
-import { BiggerScreenNotice } from './BiggerScreenNotice/BiggerScreenNotice';
-import { ChangeStatus } from './ChangeStatus/ChangeStatus';
-import { EditorWorkspace } from './EditorWorkspace/EditorWorkspace';
+import { BiggerScreenNotice } from './components/layout/BiggerScreenNotice/BiggerScreenNotice';
+import { EditorWorkspace } from './components/layout/EditorWorkspace/EditorWorkspace';
+import { ChangeStatus } from './components/messages/ChangeStatus/ChangeStatus';
 
 export function EditPage() {
   const t = useT();

@@ -1,6 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
 import { strToU8, zipSync } from 'fflate';
-import { openApp } from './helpers';
+import { openApp, toSongs } from './helpers';
+import { expect, type Page, test } from './test';
 
 const SECONDS = 120;
 
@@ -38,7 +38,7 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   await openApp(page);
   await page
     .getByLabel('Open saved project')
-    .setInputFiles({ name: 'long.counterpart', mimeType: 'application/octet-stream', buffer: longSong() });
+    .setInputFiles({ name: 'long.counterpoint', mimeType: 'application/octet-stream', buffer: longSong() });
   const drawn = page.locator('.vf-note').nth(50);
   const workflow = page.getByRole('navigation', { name: 'Workflow' });
   await drawn.waitFor();
@@ -64,7 +64,7 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   expect(after.megabytes).toBeLessThan(before.megabytes + 10);
   expect(after.nodes).toBeLessThan(before.nodes * 1.5);
 
-  await page.getByRole('link', { name: 'Your songs' }).click();
+  await toSongs(page);
   await page.getByRole('button', { name: 'Delete Long song' }).click();
   await page.getByRole('button', { name: 'Delete song' }).click();
   await expect(page.getByText('No songs yet')).toBeVisible();

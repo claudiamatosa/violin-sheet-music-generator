@@ -1,10 +1,11 @@
 {
-  "name": "counterpart",
+  "name": "counterpoint",
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "license": "GPL-3.0-only",
+  "license": "MIT",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || exit 0",
     "tokens": "node scripts/build-tokens.mjs",
     "assets": "node scripts/copy-runtime.mjs",
     "dev": "npm run tokens && npm run assets && vite",

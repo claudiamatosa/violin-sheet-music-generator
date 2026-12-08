@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
-import { chooseFile, openApp, reachEditor, reachPractice, reachReview } from './helpers';
+import { chooseFile, openApp, reachEditor, reachPractice, reachReview, toSongs } from './helpers';
+import { expect, type Page, test } from './test';
 
 /** Off by default in axe, even when asked for WCAG's highest level. */
 const STRICTEST = { 'color-contrast-enhanced': { enabled: true }, 'identical-links-same-purpose': { enabled: true } };
@@ -30,12 +30,44 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   practice: reachPractice,
   songs: async (page) => {
     await reachReview(page);
-    await page.getByRole('link', { name: 'Your songs' }).click();
+    await toSongs(page);
     await page.getByRole('button', { name: 'Rename northbound' }).first().waitFor();
   },
   'deleting a song': async (page) => {
     await screens.songs(page);
     await page.getByRole('button', { name: 'Delete northbound' }).first().click();
+  },
+  'renaming a song': async (page) => {
+    await screens.songs(page);
+    await page.getByRole('button', { name: 'Rename northbound' }).first().click();
+  },
+  'no songs': async (page) => {
+    await page.goto('/?engine=ok#/songs');
+    await page.getByText('No songs yet').waitFor();
+  },
+  'missing song': async (page) => {
+    await page.goto('/?engine=ok#/songs/missing/review');
+    await page.getByRole('alert').waitFor();
+  },
+  repeats: async (page) => {
+    await screens.editor(page);
+    if (test.info().project.name === 'phone') return;
+    await page.getByRole('tab', { name: 'Repeats' }).click();
+    await page.getByRole('button', { name: 'End repeat' }).click();
+    await page.getByRole('button', { name: 'Adjust backing track' }).waitFor();
+  },
+  'adding a note': async (page) => {
+    await screens.editor(page);
+    if (test.info().project.name === 'phone') return;
+    await page.getByRole('button', { name: 'Add note' }).first().click();
+    await page.getByRole('button', { name: 'Done' }).waitFor();
+  },
+  'resetting the score': async (page) => {
+    await screens.editor(page);
+    if (test.info().project.name === 'phone') return;
+    await page.getByRole('application').press('Delete');
+    await page.getByRole('button', { name: 'Reset score' }).click();
+    await page.getByRole('dialog').waitFor();
   },
   editor: async (page) => {
     if (test.info().project.name !== 'phone') return chooseFirstNote(page);
@@ -103,7 +135,7 @@ test('moves focus to each new page, and never behind the playback bar', async ({
   test.skip(isMobile, 'Phones have no keyboard');
   await reachEditor(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  await expect(page).toHaveTitle('Edit northbound · Counterpart');
+  await expect(page).toHaveTitle('Edit northbound · Counterpoint');
   await page.setViewportSize({ width: 1280, height: 600 });
   for (let i = 0; i < 45; i++) {
     await page.keyboard.press('Tab');

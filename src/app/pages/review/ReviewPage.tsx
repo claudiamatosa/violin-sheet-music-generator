@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { AppShell } from '@/app/components/AppShell/AppShell';
-import { NewSongLink } from '@/app/components/NewSongLink/NewSongLink';
-import { SongNameForm } from '@/app/components/SongNameForm/SongNameForm';
+import { AppShell } from '@/app/components/layout/AppShell/AppShell';
+import { NewSongLink } from '@/app/components/navigation/NewSongLink/NewSongLink';
+import { SongNameForm } from '@/app/components/songs/SongNameForm/SongNameForm';
 import { useReturnFocus } from '@/app/hooks/useReturnFocus';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
-import { Badge } from '@/design-system/components/Badge/Badge';
-import { Button } from '@/design-system/components/Button/Button';
+import { Button } from '@/design-system/components/actions/Button/Button';
+import { Badge } from '@/design-system/components/feedback/Badge/Badge';
 import { useT } from '@/i18n/useT';
-import { BackingPanel } from './BackingPanel/BackingPanel';
-import { ScorePanel } from './ScorePanel/ScorePanel';
+import { BackingPanel } from './components/backing/BackingPanel/BackingPanel';
+import { ScorePanel } from './components/score/ScorePanel/ScorePanel';
 
 export function ReviewPage() {
   const t = useT();

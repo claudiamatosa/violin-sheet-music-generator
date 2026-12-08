@@ -7,7 +7,7 @@ import { ReviewPage } from '@/app/pages/review/ReviewPage';
 import { SongsPage } from '@/app/pages/songs/SongsPage';
 import type { Engine } from '@/core/engine/types';
 import type { Library } from '@/core/project/library';
-import { CrashPage } from './components/CrashPage/CrashPage';
+import { CrashPage } from './components/layout/CrashPage/CrashPage';
 import { PATHS } from './paths';
 import { RequireProject } from './RequireProject';
 import { Root } from './Root';

@@ -1,18 +1,18 @@
-import { AppShell } from '@/app/components/AppShell/AppShell';
-import { OutputOverview } from '@/app/components/OutputOverview/OutputOverview';
-import { SongList } from '@/app/components/SongList/SongList';
+import { AppShell } from '@/app/components/layout/AppShell/AppShell';
+import { OutputOverview } from '@/app/components/layout/OutputOverview/OutputOverview';
+import { SongList } from '@/app/components/songs/SongList/SongList';
 import { useSongs } from '@/app/hooks/useSongs';
-import { DropZone } from '@/app/pages/import/DropZone/DropZone';
+import { DropZone } from '@/app/pages/import/components/upload/DropZone/DropZone';
 import { PATHS } from '@/app/paths';
 import { ACCEPTED_AUDIO } from '@/core/audio/formats';
 import { useProjectStore } from '@/core/project/projectStore';
 import { fromFile } from '@/core/project/sources';
-import { Badge } from '@/design-system/components/Badge/Badge';
-import { Button } from '@/design-system/components/Button/Button';
-import { ButtonLink } from '@/design-system/components/ButtonLink/ButtonLink';
-import { FileButton } from '@/design-system/components/FileButton/FileButton';
-import { Icon } from '@/design-system/components/Icon/Icon';
-import { Notice } from '@/design-system/components/Notice/Notice';
+import { Button } from '@/design-system/components/actions/Button/Button';
+import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
+import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
+import { Badge } from '@/design-system/components/feedback/Badge/Badge';
+import { Notice } from '@/design-system/components/feedback/Notice/Notice';
+import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { useT } from '@/i18n/useT';
 import './ImportPage.css';
 

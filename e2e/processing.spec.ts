@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { chooseFile, openApp, type Scenario } from './helpers';
+import { chooseFile, openApp, recordText, type Scenario } from './helpers';
+import { expect, test } from './test';
 
 test('shows progress and can be cancelled', async ({ page }) => {
   await openApp(page, 'slow');
@@ -17,7 +17,7 @@ test('shows progress and can be cancelled', async ({ page }) => {
 });
 
 const failures: [Scenario, string][] = [
-  ['unsupported', 'This browser can’t make scores'],
+  ['unsupported', 'Scores can’t be made in this browser'],
   ['download', 'The audio tools didn’t download'],
   ['no-melody', 'We couldn’t find a clear melody'],
   ['no-beat', 'We couldn’t find a steady beat'],
@@ -45,13 +45,18 @@ test('tries the same song again after a failed download', async ({ page }) => {
 
 test('keeps a readable log of what has happened', async ({ page }) => {
   await openApp(page, 'slow');
+  const seen = await recordText(page, '.step');
   await chooseFile(page);
   const log = page.getByRole('log', { name: 'What’s happening' });
-  await expect(log).toContainText('Opened northbound.mp3, 0:12 long');
-  await expect(log).toContainText('The audio tools are ready');
-  // The current step says how far through the song it is.
-  await expect(page.getByRole('listitem').filter({ hasText: 'Separate the voice' })).toContainText('0:06 of 0:12');
-  await expect(log).toContainText('Separated the voice from the backing');
-  await expect(page.getByRole('listitem').filter({ hasText: 'Find the notes' })).toContainText('0:06 of 0:12');
-  await expect(log).toContainText('Found 22 notes, and tidied away 3 slides and stray sounds');
+  for (const entry of [
+    'Opened northbound.mp3, 0:12 long',
+    'The audio tools are ready',
+    'Separated the voice from the backing',
+    'Found 22 notes, and tidied away 3 slides and stray sounds',
+  ])
+    await expect(log).toContainText(entry);
+  // The current step also shows how much of the song is finished.
+  const steps = await seen();
+  for (const step of ['Separate the voice', 'Find the notes'])
+    expect(steps.filter((text) => text.includes(step)).join()).toContain('Finished 0:06 of 0:12');
 });
