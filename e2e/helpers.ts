@@ -16,6 +16,8 @@ export async function reachReview(page: Page) {
   await chooseFile(page);
   await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
   await expect(page.getByText('Ready to export')).toBeVisible();
+  // The buttons below the score move when it is drawn, and a click at that moment can miss.
+  await page.locator('.vf-note').first().waitFor();
 }
 
 export async function reachPractice(page: Page) {
