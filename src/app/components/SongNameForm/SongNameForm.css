@@ -1,0 +1,17 @@
+.song-name {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  align-items: end;
+  gap: var(--space-8);
+}
+
+.song-name .text-field {
+  flex: 1 1 200px;
+}
+
+@media (max-width: 700px) {
+  .song-name .text-field {
+    flex-basis: 100%;
+  }
+}

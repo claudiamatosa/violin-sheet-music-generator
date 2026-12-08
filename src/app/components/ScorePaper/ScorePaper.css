@@ -33,3 +33,23 @@
     padding-inline: var(--space-10);
   }
 }
+
+.score-viewport {
+  position: relative;
+  height: max(420px, calc(100vh - 404px));
+  overflow: auto;
+  padding: var(--space-16);
+  background: var(--surface-segmented-control);
+}
+
+.score-viewport .paper {
+  max-width: 760px;
+  margin: auto;
+}
+
+@media (max-width: 700px) {
+  .score-viewport {
+    height: 420px;
+    padding: var(--space-10);
+  }
+}

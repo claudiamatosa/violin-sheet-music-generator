@@ -30,7 +30,8 @@ test('every message is used', () => {
   });
   const code = Object.values(sources).join('\n');
   // Ids built from data, such as `failure.${reason}.title`.
-  const dynamic = /^(failure|difficulty|note|mood|track|processing)\./;
+  const dynamic =
+    /^(failure|difficulty|note|track|processing|accidental|length|restLength|sign|symbols?|panel\.ends|save|message\.(hold|break))\.?/;
   expect(Object.keys(english).filter((id) => !dynamic.test(id) && !code.includes(`'${id}'`))).toEqual([]);
 });
 

@@ -21,4 +21,14 @@ test('makes a score with the real audio models @real', async ({ page }) => {
   await page.getByRole('button', { name: 'Play' }).click();
   await expect(page.locator('.current-note').first()).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: test.info().outputPath('practice.png') });
+  await page.getByRole('link', { name: 'Edit score' }).click();
+  await page.locator('.vf-note').first().waitFor();
+  const score = page.getByRole('application');
+  while (!(await page.getByText('Selected note').isVisible())) await score.press('ArrowRight');
+  await score.press('ArrowUp');
+  await expect(page.getByText('Saved in this browser')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('changes')).toHaveText('1 CHANGE');
+  await page.locator('.vf-note').first().waitFor();
+  await page.screenshot({ path: test.info().outputPath('edit.png') });
 });

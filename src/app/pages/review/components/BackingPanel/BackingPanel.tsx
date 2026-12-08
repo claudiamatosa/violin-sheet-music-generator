@@ -7,7 +7,6 @@ import { useT } from '@/i18n/useT';
 import { AudioExports } from '../AudioExports/AudioExports';
 import { AudioPlayer } from '../AudioPlayer/AudioPlayer';
 import { OutputPanel } from '../OutputPanel/OutputPanel';
-import { SaveForLater } from '../SaveForLater/SaveForLater';
 import { SourceFile } from '../SourceFile/SourceFile';
 
 export function BackingPanel() {
@@ -43,7 +42,6 @@ export function BackingPanel() {
       />
       <SourceFile />
       <AudioExports />
-      <SaveForLater />
     </OutputPanel>
   );
 }

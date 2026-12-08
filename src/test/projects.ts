@@ -5,6 +5,7 @@ import { makeScore } from '@/core/score/score';
 
 /** Eight bars of quarter notes at 120 beats a minute. */
 export const sampleProject = (over: Partial<Project> = {}): Project => ({
+  id: 'winter',
   title: 'Winter Song',
   fileName: 'Winter Song.mp3',
   duration: 16,
@@ -16,8 +17,9 @@ export const sampleProject = (over: Partial<Project> = {}): Project => ({
   ...over,
 });
 
-export function sampleOpen(over: Partial<Project> = {}, openedFromFile = false): OpenProject {
+export function sampleOpen(over: Partial<Project> = {}): OpenProject {
   const project = sampleProject(over);
   const score = makeScore(project.melody, project.grid, project.settings.difficulty);
-  return { project, score, musicXml: toMusicXml(score, project.title, 'Violin'), openedFromFile };
+  const musicXml = toMusicXml(score, project.title, 'Violin');
+  return { project, score, musicXml, changes: 0, canUndo: false, canRedo: false };
 }

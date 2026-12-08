@@ -4,7 +4,6 @@ import { OutputOverview } from '@/app/components/OutputOverview/OutputOverview';
 import { ProcessingPanel } from '@/app/pages/processing/components/ProcessingPanel/ProcessingPanel';
 import { PATHS } from '@/app/paths';
 import { useProjectStore } from '@/core/project/projectStore';
-import { Badge } from '@/design-system/components/Badge/Badge';
 import { useT } from '@/i18n/useT';
 import { formatTime } from '@/shared/format';
 
@@ -19,7 +18,6 @@ export function ProcessingPage() {
     <AppShell
       breadcrumb={source.title}
       songCrumb
-      headerAction={<Badge>{t('app.summary')}</Badge>}
       eyebrow={t('import.eyebrow')}
       title={source.title}
       songTitle

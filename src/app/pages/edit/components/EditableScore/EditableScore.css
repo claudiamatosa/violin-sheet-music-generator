@@ -1,0 +1,29 @@
+.editable-score__canvas {
+  position: relative;
+  cursor: default;
+  user-select: none;
+}
+
+.editable-score__canvas--adding {
+  cursor: crosshair;
+}
+
+/* Where the selected note can be dragged from. Elsewhere, a finger scrolls the score. */
+.editable-score__grip {
+  position: absolute;
+  width: 28px;
+  translate: -50%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.editable-score__label {
+  position: absolute;
+  translate: -50% calc(-100% - 12px);
+  padding: 2px 6px;
+  border-radius: var(--radius-3);
+  background: var(--surface-sidebar);
+  font: var(--type-label-action);
+  color: var(--text-on-action);
+  pointer-events: none;
+}

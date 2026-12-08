@@ -3,11 +3,18 @@
 }
 
 .current-note path,
-.current-note rect {
+.current-note rect,
+.selected-note path,
+.selected-note rect {
   fill: var(--score-current-note);
   stroke: var(--score-current-note);
 }
 
 .note-glow {
   fill: var(--score-current-note-background);
+}
+
+.note-glow--selected {
+  stroke: var(--action-primary);
+  stroke-width: 1.5;
 }

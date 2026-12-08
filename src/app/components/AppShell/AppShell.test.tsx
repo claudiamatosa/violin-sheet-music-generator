@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { renderInApp } from '@/test/renderInApp';
 import { AppShell } from './AppShell';
 
@@ -17,6 +17,32 @@ test('frames a page with its title, action and workflow', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Winter Song' })).not.toHaveAttribute('translate');
   expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument();
   expect(screen.getByRole('navigation', { name: 'Workflow' })).toBeInTheDocument();
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+test('leads back to the songs, and says whether the open one is saved', async () => {
+  const { user, path } = renderInApp(
+    <AppShell {...props} withSong>
+      Content
+    </AppShell>,
+    { saving: 'blocked' },
+  );
+  expect(screen.getByRole('banner')).toContainElement(screen.getByText('Not saved'));
+  expect(screen.getByRole('alert')).toBeInTheDocument();
+  await user.click(screen.getByRole('link', { name: 'Your songs' }));
+  expect(path()).toBe('/songs');
+});
+
+test('moves saving below the title on phones', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  renderInApp(
+    <AppShell {...props} withSong>
+      Content
+    </AppShell>,
+  );
+  expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Save file' }));
+  expect(screen.getAllByLabelText('Open saved project')).toHaveLength(1);
 });
 
 test('never translates the name of a song', () => {

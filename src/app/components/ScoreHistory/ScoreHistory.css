@@ -1,0 +1,16 @@
+.score-history {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.score-history p {
+  flex: 1;
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}
+
+.score-history strong {
+  display: block;
+  color: var(--text-primary);
+}

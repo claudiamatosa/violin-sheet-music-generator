@@ -1,0 +1,72 @@
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { remove } from '@/core/score/edit';
+import { sampleOpen, sampleProject } from '@/test/projects';
+import { record } from './history';
+import { browserLibrary } from './library';
+
+beforeEach(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+});
+
+const { score } = sampleOpen();
+const edits = { Beginner: record(undefined, remove(score, score.notes[0]).score) };
+
+test('keeps a song with its audio, settings and changes', async () => {
+  const library = browserLibrary();
+  const project = sampleProject({ id: 'a', edits });
+  await library.save(project);
+  // A new visit to the page.
+  const opened = (await browserLibrary().open('a'))!;
+  expect({ ...opened, original: 0, backing: 0 }).toEqual({ ...project, original: 0, backing: 0 });
+  expect(opened.original.left[0]).toBeCloseTo(0.5, 3);
+  expect(opened.backing.right[7]).toBeCloseTo(0.25, 3);
+});
+
+test('lists songs with the latest first', async () => {
+  const library = browserLibrary();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  await library.save(sampleProject({ id: 'a', title: 'First' }));
+  clock.mockReturnValue(2000);
+  await library.save(sampleProject({ id: 'b', title: 'Second' }));
+  clock.mockReturnValue(3000);
+  await library.save(sampleProject({ id: 'a', title: 'First', edits }));
+  clock.mockRestore();
+  expect(await library.list()).toEqual([
+    { id: 'a', title: 'First', duration: 16, changes: 1, changedAt: 3000, bytes: 152 },
+    { id: 'b', title: 'Second', duration: 16, changes: 0, changedAt: 2000, bytes: 152 },
+  ]);
+});
+
+test('renames and deletes songs', async () => {
+  const library = browserLibrary();
+  await library.save(sampleProject({ id: 'a' }));
+  await library.save(sampleProject({ id: 'b' }));
+  await library.rename('a', 'Slow version');
+  expect((await library.open('a'))!.title).toBe('Slow version');
+  await library.remove('b');
+  expect(await library.open('b')).toBeUndefined();
+  expect((await library.list()).map((s) => s.id)).toEqual(['a']);
+  await library.rename('gone', 'Nothing');
+  expect(await library.list()).toHaveLength(1);
+});
+
+test('reports when the browser has no room', async () => {
+  const library = browserLibrary();
+  const full = new DOMException('Full', 'QuotaExceededError');
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
+    throw full;
+  });
+  await expect(library.save(sampleProject({ id: 'a' }))).rejects.toBe(full);
+  expect(await library.list()).toEqual([]);
+});
+
+test('works again after a browser refuses to open its storage', async () => {
+  const library = browserLibrary();
+  vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
+    throw new DOMException('Blocked', 'SecurityError');
+  });
+  await expect(library.list()).rejects.toThrow('Blocked');
+  expect(await library.list()).toEqual([]);
+});

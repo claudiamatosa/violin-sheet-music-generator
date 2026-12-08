@@ -121,6 +121,14 @@ h3 {
   padding: 0 var(--space-36);
 }
 
+/* While a song is read from the library. */
+.opening {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  color: var(--text-secondary);
+}
+
 .panel {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-3);

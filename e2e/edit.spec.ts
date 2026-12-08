@@ -1,0 +1,222 @@
+import { expect, type Page, test } from '@playwright/test';
+import { download, openApp, reachEditor, reachReview, SAVE_FILE, saved } from './helpers';
+
+const panel = (page: Page) => page.getByRole('region', { name: /Selected|No note/ });
+const changes = (page: Page) => page.getByTestId('changes');
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first();
+const score = (page: Page) => page.getByRole('application');
+
+/** The middle of a notehead, which hangs at the top of notes with their stems down. */
+async function note(page: Page, index: number) {
+  const box = (await page.locator('.vf-note').nth(index).boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + 5 };
+}
+
+test('drags a note to a new pitch, then undoes and redoes it', async ({ page }) => {
+  await reachEditor(page);
+  await expect(changes(page)).toHaveText('NO CHANGES YET');
+  const from = await note(page, 2);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await expect(panel(page)).toContainText('B4');
+  await page.mouse.move(from.x, from.y - 9, { steps: 4 });
+  await page.mouse.up();
+  await expect(panel(page)).toContainText('D5');
+  await expect(changes(page)).toHaveText('1 CHANGE');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(panel(page)).toContainText('B4');
+  await expect(changes(page)).toHaveText('NO CHANGES YET');
+  await button(page, 'Redo').click();
+  await expect(panel(page)).toContainText('D5');
+});
+
+test('moves a note in time by dragging it sideways', async ({ page }) => {
+  await reachEditor(page);
+  const from = await note(page, 1);
+  const to = await note(page, 2);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, from.y, { steps: 5 });
+  await page.mouse.up();
+  await expect(panel(page)).toContainText('Measure 1 · Beat 3');
+  await expect(page.getByText('1 note was removed to keep the music in time.')).toBeVisible();
+});
+
+test('edits with the keyboard alone', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowUp');
+  await expect(panel(page)).toContainText('B4');
+  await page.keyboard.press('Delete');
+  await expect(panel(page)).toContainText('Selected rest');
+  await expect(changes(page)).toHaveText('2 CHANGES');
+});
+
+test('adds a note and a rest where they are placed', async ({ page }) => {
+  await reachEditor(page);
+  const place = await note(page, 2);
+  await button(page, 'Add rest').click();
+  await page.mouse.click(place.x, place.y);
+  await button(page, 'Select').click();
+  await expect(panel(page)).toContainText('Selected restMeasure 1 · Beat 3');
+  await button(page, 'Add note').click();
+  await button(page, 'Eighth note').click();
+  await page.mouse.click(place.x, place.y);
+  await page.keyboard.press('Escape');
+  await button(page, 'Select').click();
+  await expect(panel(page)).toContainText('Selected noteMeasure 1 · Beat 3');
+  await expect(panel(page)).toContainText('Eighth note');
+  await expect(changes(page)).toHaveText('2 CHANGES');
+});
+
+test('adds symbols, which reach the score and its exports', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).press('ArrowRight');
+  await page.getByRole('tab', { name: 'Symbols' }).click();
+  for (const name of ['Hold', 'Break', 'Up bow', 'Third finger', 'Loud', 'Slur', 'Getting softer'])
+    await button(page, name).click();
+  await expect(changes(page)).toHaveText('7 CHANGES');
+  // The library draws no breaks itself, so the app adds them.
+  await expect(page.locator('.score-view').getByText('//')).toBeVisible();
+  await button(page, 'End later').click();
+  await expect(panel(page)).toContainText('Slur ends onMeasure 1 · Beat 3');
+  await page.getByRole('link', { name: 'Back to review' }).click();
+  await expect(page.getByText('8 changes')).toBeVisible();
+  const xml = (await download(page, 'MusicXML')).bytes.toString();
+  for (const tag of ['fermata', 'caesura', 'up-bow', 'fingering', 'dynamics', 'slur', 'wedge'])
+    expect(xml).toContain(`<${tag}`);
+  expect((await download(page, 'Download PDF')).bytes.length).toBeGreaterThan(5000);
+});
+
+test('keeps changes after a refresh, with their history', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).press('ArrowRight');
+  await score(page).press('ArrowUp');
+  await score(page).press('ArrowUp');
+  await saved(page);
+  await page.reload();
+  await expect(changes(page)).toHaveText('2 CHANGES');
+  await button(page, 'Undo').click();
+  await expect(changes(page)).toHaveText('1 CHANGE');
+});
+
+test('keeps separate changes for each difficulty', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).press('ArrowRight');
+  await score(page).press('Delete');
+  await page.getByRole('radio', { name: 'Expert' }).check({ force: true });
+  await expect(changes(page)).toHaveText('NO CHANGES YET');
+  await page.getByRole('radio', { name: 'Beginner' }).check({ force: true });
+  await expect(changes(page)).toHaveText('1 CHANGE');
+});
+
+test('resets to the generated score from review, and can undo that', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).press('ArrowRight');
+  await score(page).press('Delete');
+  await page.getByRole('link', { name: 'Back to review' }).click();
+  await button(page, 'Reset score').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('1 change', { exact: true })).toBeVisible();
+  await button(page, 'Reset score').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Reset score' }).click();
+  await expect(page.getByText('As generated')).toBeVisible();
+  await button(page, 'Undo').click();
+  await expect(page.getByText('1 change', { exact: true })).toBeVisible();
+});
+
+test('saves changes in the file', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).press('ArrowRight');
+  await score(page).press('Delete');
+  const file = await download(page, SAVE_FILE);
+  await openApp(page);
+  await page
+    .getByLabel('Open saved project')
+    .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+  await expect(page.getByText('1 change', { exact: true })).toBeVisible();
+});
+
+test('plays from the selected note with the original recording', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+  await page.getByRole('switch', { name: 'Hear the original' }).click();
+  await button(page, 'Play from here').click();
+  await expect(button(page, 'Pause')).toBeVisible();
+  await expect(page.getByTestId('measure')).toContainText('Measure 2');
+  await expect(page.locator('.current-note').first()).toBeVisible();
+});
+
+test('works by touch', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'Needs a touch screen');
+  await reachReview(page);
+  await page.getByRole('link', { name: 'Edit score' }).first().tap();
+  await page.locator('.vf-note').first().waitFor();
+  const { x, y } = await note(page, 2);
+  await page.touchscreen.tap(x, y);
+  await expect(panel(page)).toContainText('B4');
+  await button(page, 'Higher').tap();
+  await expect(panel(page)).toContainText('C5');
+});
+
+test('shows every empty measure, so notes can be added there', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).focus();
+  // Empties measures 5 and 6, which a printed score would join into one long rest.
+  for (let i = 0; i < 17; i++) await page.keyboard.press('ArrowRight');
+  await expect(panel(page)).toContainText('Measure 5 · Beat 1');
+  for (const measure of [5, 6]) {
+    await button(page, 'Whole note').click();
+    await score(page).press('Delete');
+    await expect(panel(page)).toContainText(`Selected restMeasure ${measure} · Beat 1`);
+    await expect(page.locator('.selected-note')).toBeVisible();
+    await score(page).press('ArrowRight');
+  }
+  await score(page).press('ArrowLeft');
+  await expect(panel(page)).toContainText('Measure 5');
+  await expect(page.locator('.selected-note')).toBeVisible();
+  const place = await page.locator('.selected-note .vf-note').boundingBox();
+  await button(page, 'Add note').click();
+  await page.mouse.click(place!.x + place!.width / 2, place!.y);
+  await button(page, 'Select').click();
+  await expect(panel(page)).toContainText('Selected noteMeasure 5');
+});
+
+test('adds repeats, endings and jumps, which reach the exports', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).press('ArrowRight');
+  await page.getByRole('tab', { name: 'Repeats' }).click();
+  await button(page, 'Start repeat').click();
+  await button(page, 'Sign (segno)').click();
+  await expect(page.getByText(/it plays straight through/)).toBeVisible();
+  const toNextMeasure = async (notes: number) => {
+    await score(page).focus();
+    for (let i = 0; i < notes; i++) await page.keyboard.press('ArrowRight');
+  };
+  await toNextMeasure(4);
+  await button(page, 'First ending').click();
+  await button(page, 'End repeat').click();
+  await toNextMeasure(4);
+  await button(page, 'Second ending').click();
+  await button(page, 'Double bar').click();
+  await button(page, 'Back to the sign, then play to Fine').click();
+  await toNextMeasure(5);
+  await button(page, 'The end, after going back').click();
+  await button(page, 'Coda').click();
+  for (const words of ['D.S. al Fine', 'Fine']) {
+    await expect(page.locator('.score-view').getByText(words, { exact: true })).toBeVisible();
+  }
+  await page.reload();
+  await expect(changes(page)).toHaveText('9 CHANGES');
+  await page.locator('.vf-note').first().waitFor();
+  await page.locator('.editor').screenshot({ path: test.info().outputPath('repeats.png') });
+  await page.getByRole('link', { name: 'Back to review' }).click();
+  const xml = (await download(page, 'MusicXML')).bytes.toString();
+  for (const part of ['direction="forward"', 'direction="backward"', '<ending number="2"', '<segno/>', '<coda/>'])
+    expect(xml).toContain(part);
+  expect((await download(page, 'Download PDF')).bytes.length).toBeGreaterThan(5000);
+});

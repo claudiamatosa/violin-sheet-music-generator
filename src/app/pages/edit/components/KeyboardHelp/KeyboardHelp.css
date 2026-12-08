@@ -1,0 +1,26 @@
+.keyboard-help {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.keyboard-help div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.keyboard-help dt {
+  flex: none;
+  width: 62px;
+  padding: 3px 0;
+  border-radius: var(--radius-3);
+  background: var(--surface-option-selected);
+  font-size: 0.6875rem;
+  text-align: center;
+  color: var(--action-secondary-text);
+}
+
+.keyboard-help dd {
+  margin: 0;
+}

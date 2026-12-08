@@ -1,3 +1,4 @@
+import { ScoreHistory } from '@/app/components/ScoreHistory/ScoreHistory';
 import { ScorePaper } from '@/app/components/ScorePaper/ScorePaper';
 import { ScoreView } from '@/app/components/ScoreView/ScoreView';
 import { useOpenProject } from '@/core/project/projectStore';
@@ -17,6 +18,7 @@ export function ScoreReader({ position }: { position?: number }) {
         <Badge testId="difficulty">{t(`difficulty.${settings.difficulty}`)}</Badge>
         <span>{t('score.measures', { count: score.measures })}</span>
       </header>
+      <ScoreHistory />
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard needs to reach an area that scrolls. */}
       <section className="score-viewport" tabIndex={0} aria-label={t('practice.scroll')}>
         <ScorePaper

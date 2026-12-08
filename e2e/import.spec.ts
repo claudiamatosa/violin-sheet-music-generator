@@ -24,6 +24,14 @@ for (const format of ['wav', 'm4a', 'aac', 'flac', 'ogg', 'opus']) {
   });
 }
 
+test('opens the file window from the upload icon', async ({ page }) => {
+  await openApp(page);
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('group', { name: 'Add an audio file' }).locator('img').click();
+  await (await chooser).setFiles(fixture('northbound.mp3'));
+  await expect(page.getByText('Ready to export')).toBeVisible();
+});
+
 test('accepts a song dropped onto the page', async ({ page }) => {
   await openApp(page);
   const transfer = await page.evaluateHandle(
@@ -55,10 +63,10 @@ test('explains when a song cannot be read', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('We couldn’t read that file');
 });
 
-test('explains when a practice file cannot be opened', async ({ page }) => {
+test('explains when a saved file cannot be opened', async ({ page }) => {
   await openApp(page);
-  await page.getByLabel('Open practice file').setInputFiles(fixture('broken.counterpart'));
-  await expect(page.getByRole('alert')).toContainText('not a practice file');
+  await page.getByLabel('Open saved project').setInputFiles(fixture('broken.counterpart'));
+  await expect(page.getByRole('alert')).toContainText('isn’t a Counterpart file');
 });
 
 test('makes a score without contacting any other site', async ({ page, baseURL }) => {

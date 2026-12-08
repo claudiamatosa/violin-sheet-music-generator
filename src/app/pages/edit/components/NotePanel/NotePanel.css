@@ -1,0 +1,9 @@
+.side-panels > .note-panel {
+  gap: var(--space-12);
+  justify-items: stretch;
+}
+
+.note-panel header {
+  display: grid;
+  gap: var(--space-4);
+}

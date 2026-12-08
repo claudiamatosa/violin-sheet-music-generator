@@ -1,13 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
-import { openApp, reachPractice, reachReview } from './helpers';
-
-async function download(page: Page, button: string) {
-  const started = page.waitForEvent('download');
-  await page.getByRole('button', { name: button }).click();
-  const file = await started;
-  return { name: file.suggestedFilename(), path: await file.path(), bytes: readFileSync(await file.path()) };
-}
+import { expect, test } from '@playwright/test';
+import { download, openApp, reachPractice, reachReview, SAVE_FILE } from './helpers';
 
 test('exports the score at the chosen difficulty', async ({ page }) => {
   await reachReview(page);
@@ -58,31 +50,20 @@ test('plays and compares the original with the backing', async ({ page }) => {
   await expect(time).toHaveText(stopped!);
 });
 
-test('saves a practice file and reopens it with the same settings', async ({ page }) => {
+test('saves a song to the computer and reopens it with the same settings', async ({ page }) => {
   await reachPractice(page);
   await page.getByRole('radio', { name: 'Metronome only' }).check({ force: true });
   await page.getByRole('slider', { name: 'Position' }).fill('6');
-  const saved = await download(page, 'Save practice file');
+  const saved = await download(page, SAVE_FILE);
   expect(saved.name).toBe('northbound.counterpart');
 
   await openApp(page, 'unsupported');
-  await page.getByLabel('Open practice file').setInputFiles({
+  await page.getByLabel('Open saved project').setInputFiles({
     name: saved.name,
     mimeType: 'application/octet-stream',
     buffer: saved.bytes,
   });
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
-  await expect(page.getByText('Opened from file')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Metronome only' })).toBeChecked();
   await expect(page.getByTestId('playback-time')).toHaveText(/^0:06/);
-});
-
-test('asks before throwing away a score', async ({ page }) => {
-  await reachReview(page);
-  page.once('dialog', (dialog) => dialog.dismiss());
-  await page.getByRole('button', { name: 'New project' }).click();
-  await expect(page.getByText('Ready to export')).toBeVisible();
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'New project' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'From audio to violin score' })).toBeVisible();
 });

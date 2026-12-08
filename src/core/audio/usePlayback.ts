@@ -6,6 +6,7 @@ export interface Playback {
   position: number;
   duration: number;
   toggle: () => void;
+  playFrom: (seconds: number) => void;
   seek: (seconds: number) => void;
 }
 
@@ -60,6 +61,12 @@ export function usePlayback(
       if (playing) current.pause();
       else void current.play();
       setPlaying(!playing);
+    },
+    playFrom: (seconds) => {
+      player.current!.seek(seconds);
+      setPosition(seconds);
+      if (!playing) void player.current!.play();
+      setPlaying(true);
     },
     seek: (seconds) => {
       player.current!.seek(seconds);

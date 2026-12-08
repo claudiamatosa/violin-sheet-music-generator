@@ -1,3 +1,5 @@
+import { drawable } from '@/app/components/ScoreView/drawable';
+
 const A4 = { width: 210, height: 297 };
 
 export async function scorePdf(musicXml: string): Promise<Blob> {
@@ -18,7 +20,7 @@ export async function scorePdf(musicXml: string): Promise<Blob> {
       pageFormat: 'A4_P',
       pageBackgroundColor: '#FFFFFF',
     });
-    await osmd.load(musicXml);
+    await osmd.load(drawable(musicXml));
     osmd.zoom = 0.8;
     osmd.render();
     const pdf = new jsPDF({ format: 'a4', unit: 'mm' });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ACCEPTED_AUDIO, isAudioFile } from '@/core/audio/formats';
 import { FileButton } from '@/design-system/components/FileButton/FileButton';
 import { useT } from '@/i18n/useT';
@@ -21,6 +21,7 @@ export function DropZone({
   initialState?: DropZoneState;
 }) {
   const t = useT();
+  const id = useId();
   const [state, setState] = useState(initialState);
   const choose = (file?: File) => {
     if (!file) return setState('default');
@@ -45,12 +46,14 @@ export function DropZone({
         choose(event.dataTransfer.files[0]);
       }}
     >
-      <img src={wave} width={331} height={107} alt="" />
+      <label htmlFor={id}>
+        <img src={wave} width={331} height={107} alt="" />
+      </label>
       <div role={state === 'wrong-file' ? 'alert' : undefined}>
         <h3>{t(title)}</h3>
         <p>{t(text)}</p>
       </div>
-      <FileButton appearance="primary" size="large" icon="upload" accept={ACCEPTED_AUDIO} onFile={choose}>
+      <FileButton id={id} appearance="primary" size="large" icon="upload" accept={ACCEPTED_AUDIO} onFile={choose}>
         {t('drop.choose')}
       </FileButton>
     </fieldset>

@@ -4,11 +4,18 @@ import { Icon } from '../Icon/Icon';
 import '../Button/Button.css';
 import './FileButton.css';
 
-type FileButtonProps = ButtonLook & { accept: string; onFile: (file: File) => void; children: ReactNode };
+type FileButtonProps = ButtonLook & {
+  /** Lets another label open the same file window. */
+  id?: string;
+  accept: string;
+  onFile: (file: File) => void;
+  children: ReactNode;
+};
 
 /** A file input that looks like a button. */
-export function FileButton({ appearance, size, icon, accept, onFile, children }: FileButtonProps) {
-  const id = useId();
+export function FileButton({ id: givenId, appearance, size, icon, accept, onFile, children }: FileButtonProps) {
+  const ownId = useId();
+  const id = givenId ?? ownId;
   return (
     <span className="file-button">
       <input

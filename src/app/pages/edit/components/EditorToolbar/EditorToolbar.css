@@ -1,0 +1,25 @@
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) 13px;
+  overflow: hidden;
+  padding: var(--space-8) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.editor-toolbar > * {
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+
+/* A line between groups. At the start of a row it falls outside the toolbar, which hides it. */
+.editor-toolbar > *::before {
+  content: '';
+  position: absolute;
+  top: var(--space-8);
+  left: -7px;
+  width: 1px;
+  height: 20px;
+  background: var(--border-subtle);
+}

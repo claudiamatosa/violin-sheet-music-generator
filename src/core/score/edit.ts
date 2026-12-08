@@ -1,0 +1,184 @@
+import { barLengthOf, endOf, isNote, VALUES } from './items';
+import type {
+  Alter,
+  Finger,
+  Loudness,
+  Mark,
+  MeasureSign,
+  Score,
+  ScoreItem,
+  Span,
+  WrittenNote,
+  WrittenRest,
+} from './types';
+
+/** A changed score. Bars always stay full, so one change can cost other notes some of their time. */
+export interface Edit {
+  score: Score;
+  /** Where the changed note or rest starts now. */
+  at: number;
+  removed: number;
+  shortened: number;
+}
+
+/** Choosing one of these replaces the others in its group. */
+const OPPOSITES: Mark[][] = [
+  ['down-bow', 'up-bow'],
+  ['pizz', 'arco'],
+  ['breath', 'break'],
+];
+
+/** A measure has one closing bar line, one ending and one instruction to jump. */
+const ONE_PER_MEASURE: MeasureSign[][] = [
+  ['repeat-end', 'double-bar', 'final-bar'],
+  ['ending-1', 'ending-2'],
+  ['to-coda', 'fine', 'dc', 'ds', 'dc-al-fine', 'dc-al-coda', 'ds-al-fine', 'ds-al-coda'],
+];
+
+export const REST_MARKS: ReadonlySet<Mark> = new Set<Mark>(['hold', 'break']);
+
+/** Writes an item into the score, taking its time from whatever was there. `old` is what it replaces. */
+export function place(score: Score, item: ScoreItem, old?: ScoreItem): Edit {
+  const total = score.measures * barLengthOf(score);
+  const start = Math.max(0, Math.min(total - 1, item.start));
+  const placed = { ...item, start, length: Math.min(item.length, total - start) };
+  const end = endOf(placed);
+  /** Where notes that slurs may point to have gone. */
+  const moved = new Map<number, number>(old && isNote(old) && isNote(placed) ? [[old.start, start]] : []);
+  let removed = 0;
+  let shortened = 0;
+
+  const makeRoom = <T extends ScoreItem>(other: T): T[] => {
+    if (other.start === old?.start) return [];
+    if (endOf(other) <= start || other.start >= end) return [other];
+    const note = Number(isNote(other));
+    if (other.start >= start && endOf(other) <= end) {
+      removed += note;
+      return [];
+    }
+    shortened += note;
+    if (other.start < start) return [{ ...other, length: start - other.start }];
+    moved.set(other.start, end);
+    return [{ ...other, start: end, length: endOf(other) - end }];
+  };
+  const notes = score.notes.flatMap(makeRoom);
+  const rests = (score.rests ?? []).flatMap(makeRoom);
+  if (isNote(placed)) notes.push(placed);
+  else rests.push(placed);
+  return { score: { ...score, notes: tidy(notes, moved), rests: sorted(rests) }, at: start, removed, shortened };
+}
+
+export const setLength = (score: Score, item: ScoreItem, length: number) => place(score, { ...item, length }, item);
+
+export function moveTo(score: Score, item: ScoreItem, start: number) {
+  const latest = score.measures * barLengthOf(score) - item.length;
+  return place(score, { ...item, start: Math.max(0, Math.min(latest, start)) }, item);
+}
+
+export const remove = (score: Score, item: ScoreItem) => place(score, { start: item.start, length: item.length }, item);
+
+export const setPitch = (score: Score, note: WrittenNote, pitch: { midi: number; alter: Alter }) =>
+  change(score, note, pitch);
+
+export function toggleMark(score: Score, item: ScoreItem, mark: Mark): Edit {
+  const { marks = [] } = item;
+  const opposites = OPPOSITES.find((group) => group.includes(mark)) ?? [mark];
+  const others = marks.filter((m) => !opposites.includes(m));
+  const next = marks.includes(mark) ? others : [...others, mark];
+  return change(score, item, { marks: next.length ? next : undefined });
+}
+
+export const setFinger = (score: Score, note: WrittenNote, finger: Finger) =>
+  change(score, note, { finger: note.finger === finger ? undefined : finger });
+
+export const setLoudness = (score: Score, note: WrittenNote, loudness: Loudness) =>
+  change(score, note, { loudness: note.loudness === loudness ? undefined : loudness });
+
+export function canTie({ notes }: Score, note: WrittenNote) {
+  const next = notes.find((n) => n.start === endOf(note));
+  return next?.midi === note.midi;
+}
+
+export const toggleTie = (score: Score, note: WrittenNote) =>
+  change(score, note, { tied: note.tied ? undefined : true });
+
+export function toggleSpan(score: Score, note: WrittenNote, span: Span): Edit {
+  const others = { ...note.spans };
+  delete others[span];
+  if (note.spans?.[span] !== undefined) return change(score, note, { spans: others });
+  const next = score.notes.find((n) => n.start > note.start);
+  if (!next) return unchanged(score, note);
+  if (span === 'crescendo') delete others.diminuendo;
+  if (span === 'diminuendo') delete others.crescendo;
+  return change(score, note, { spans: { ...others, [span]: next.start } });
+}
+
+/** Ends a symbol on the note nearest to `start`, at least one note after the symbol begins. */
+export function endSpanAt(score: Score, note: WrittenNote, span: Span, start: number): Edit {
+  const after = score.notes.filter((n) => n.start > note.start);
+  if (!after.length) return unchanged(score, note);
+  const end = after.reduce((a, b) => (Math.abs(b.start - start) < Math.abs(a.start - start) ? b : a)).start;
+  return end === note.spans?.[span]
+    ? unchanged(score, note)
+    : change(score, note, { spans: { ...note.spans, [span]: end } });
+}
+
+export function moveSpanEnd(score: Score, note: WrittenNote, span: Span, by: 1 | -1): Edit {
+  const now = score.notes.findIndex((n) => n.start === note.spans?.[span]);
+  const next = score.notes[now + by];
+  return next && next.start > note.start ? endSpanAt(score, note, span, next.start) : unchanged(score, note);
+}
+
+export const measureOf = (score: Score, { start }: ScoreItem) => Math.floor(start / barLengthOf(score));
+
+/** Adds or removes a symbol on the measure an item is in. */
+export function toggleSign(score: Score, item: ScoreItem, sign: MeasureSign): Edit {
+  const measure = measureOf(score, item);
+  const { [measure]: now = [], ...signs } = score.signs ?? {};
+  const rivals = ONE_PER_MEASURE.find((group) => group.includes(sign)) ?? [sign];
+  const others = now.filter((s) => !rivals.includes(s));
+  const next = now.includes(sign) ? others : [...others, sign];
+  return { ...unchanged(score, item), score: { ...score, signs: next.length ? { ...signs, [measure]: next } : signs } };
+}
+
+/** The next longer or shorter length that can be written as one note. */
+export function nextLength(length: number, by: 1 | -1) {
+  const lengths = VALUES.map(([value]) => value);
+  return by > 0 ? lengths.findLast((l) => l > length) : lengths.find((l) => l < length);
+}
+
+/** The same note with its dot added or taken away, if it can have one. */
+export function dotted(length: number) {
+  if (!VALUES.some(([value]) => value === length)) return undefined;
+  const other = length % 3 === 0 ? (length * 2) / 3 : length * 1.5;
+  return VALUES.some(([value]) => value === other) ? other : undefined;
+}
+
+const unchanged = (score: Score, { start }: ScoreItem): Edit => ({ score, at: start, removed: 0, shortened: 0 });
+
+function change(score: Score, item: ScoreItem, changes: Partial<WrittenNote>): Edit {
+  const next = { ...item, ...changes };
+  for (const key of Object.keys(changes) as (keyof typeof next)[]) if (next[key] === undefined) delete next[key];
+  return place(score, next, item);
+}
+
+const sorted = <T extends WrittenRest>(items: T[]) => items.sort((a, b) => a.start - b.start);
+
+/** Puts notes in order, and drops ties and slurs that no longer lead anywhere. */
+function tidy(notes: WrittenNote[], moved: Map<number, number>) {
+  const ordered = sorted(notes);
+  return ordered.map((note, i) => {
+    const { tied, spans, ...rest } = note;
+    if (!tied && !spans) return note;
+    const next = ordered[i + 1];
+    const kept = Object.entries(spans ?? {}).flatMap(([span, end]) => {
+      const last = ordered.findLast((n) => n.start <= (moved.get(end) ?? end));
+      return last && last.start > note.start ? [[span, last.start]] : [];
+    });
+    return {
+      ...rest,
+      ...(tied && next?.start === endOf(note) && next.midi === note.midi && { tied }),
+      ...(kept.length > 0 && { spans: Object.fromEntries(kept) }),
+    };
+  });
+}

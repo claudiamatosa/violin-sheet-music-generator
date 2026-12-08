@@ -15,5 +15,5 @@ test('previews the score and changes its difficulty', async () => {
 test('opens the full score', async () => {
   const { user, path } = renderInApp(<ScorePanel />, { open: sampleOpen(), path: '/review' });
   await user.click(screen.getByRole('link', { name: /Open full score/ }));
-  expect(path()).toBe('/practice');
+  expect(path()).toBe('/songs/winter/practice');
 });

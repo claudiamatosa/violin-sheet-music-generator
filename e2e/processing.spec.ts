@@ -29,7 +29,7 @@ for (const [scenario, message] of failures) {
     await openApp(page, scenario);
     await chooseFile(page);
     await expect(page.getByRole('alert')).toContainText(message);
-    await expect(page.getByLabel('Open practice file')).toBeAttached();
+    await expect(page.getByLabel('Open saved project')).toBeAttached();
     await expect(page.getByLabel(/Choose (another|audio) file/)).toBeAttached();
   });
 }

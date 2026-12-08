@@ -1,0 +1,11 @@
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.zoom output {
+  min-width: 36px;
+  text-align: center;
+  font: var(--type-label-action);
+}

@@ -50,7 +50,7 @@ test('translates file errors', async ({ page }) => {
   expect(await untranslated(page)).toEqual([]);
 });
 
-test('translates review and practice', async ({ page }) => {
+test('translates every page of a song', async ({ page, isMobile }) => {
   await openPseudo(page);
   await page.locator('input[type=file][accept*=mp3]').setInputFiles(fixture('northbound.mp3'));
   await page.waitForURL(/review/);
@@ -58,6 +58,19 @@ test('translates review and practice', async ({ page }) => {
   expect(await untranslated(page)).toEqual([]);
   await page.locator('a[href$="/practice"]').first().click();
   await page.waitForURL(/practice/);
+  expect(await untranslated(page)).toEqual([]);
+  await page.locator('.workflow a[href$="/edit"]').click();
+  await page.waitForURL(/edit/);
+  if (!isMobile) {
+    await page.locator('.vf-note').first().waitFor();
+    expect(await untranslated(page)).toEqual([]);
+    await page.getByRole('application').press('ArrowRight');
+    expect(await untranslated(page)).toEqual([]);
+    await page.getByRole('tab').last().click();
+  }
+  expect(await untranslated(page)).toEqual([]);
+  await page.locator('a[href$="/songs"]').click();
+  await page.locator('.song-row').waitFor();
   expect(await untranslated(page)).toEqual([]);
 });
 

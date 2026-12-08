@@ -3,6 +3,18 @@ export interface Track {
   sampleRate: number;
 }
 
+/** A track that is only worked out when it is first played. */
+export function lazyTrack(sampleRate: number, make: () => Float32Array[]): Track {
+  let channels: Float32Array[] | undefined;
+  return {
+    sampleRate,
+    get channels() {
+      channels ??= make();
+      return channels;
+    },
+  };
+}
+
 /** Plays several tracks in step, so each can be faded in or out without stopping. */
 export class Player {
   private context?: AudioContext;

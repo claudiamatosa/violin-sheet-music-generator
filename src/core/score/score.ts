@@ -1,12 +1,13 @@
 import { writeRhythm } from './rhythm';
+import { LOWEST } from './spelling';
 import type { BeatGrid, Difficulty, Key, Score, SungNote } from './types';
 
 const MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
 const MINOR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 const FIFTHS = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
 
-const LOWEST = 55; // the open G string
 const HIGHEST: Record<Difficulty, number> = { Beginner: 83, Intermediate: 88, Expert: 96 };
+export const DIFFICULTIES: Difficulty[] = ['Beginner', 'Intermediate', 'Expert'];
 const COMFORTABLE_MIDDLE = 71;
 
 /** Compares how long each pitch is held with the typical profile of every key. */
@@ -57,7 +58,7 @@ export function makeScore(melody: SungNote[], grid: BeatGrid, level: Difficulty)
 export function previewBars({ notes, beatsPerBar, measures }: Score, count: number) {
   const played = [...new Set(notes.map((n) => Math.floor(n.start / (beatsPerBar * 4)) + 1))];
   const isBusy = (first: number) => played.filter((bar) => bar >= first && bar < first + count).length > count / 2;
-  const first = played.find(isBusy) ?? played[0];
+  const first = played.find(isBusy) ?? played[0] ?? 1;
   return { first, last: Math.min(measures, first + count - 1) };
 }
 

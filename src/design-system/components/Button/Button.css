@@ -35,6 +35,10 @@
   color: var(--text-disabled);
 }
 
+.button--secondary:disabled {
+  background: var(--surface-card);
+}
+
 .button--large {
   gap: 9px;
   padding: 11px 18px;

@@ -2,6 +2,8 @@
 
 Turns a sung song into a violin part and a backing track. Add your own MP3, WAV, M4A, AAC, FLAC or OGG file. Everything runs in the browser; songs are never uploaded.
 
+Songs, changes and practice settings save by themselves in the browser, under Your songs. To keep a copy or move to another device, save a song to your computer as a `.counterpart` file.
+
 This is an experiment. Scores are drafts: pitch is usually good, rhythm is simplified and can be wrong.
 
 ## Technical purpose
@@ -36,25 +38,27 @@ The first end-to-end run needs `npx playwright install chromium-headless-shell`.
 
 ## How the code is organised
 
-`src/app` holds the routes, the page frame (`components`) and one folder per page, in the order people use them:
+`src/app` holds the routes, what pages share (`components` and `hooks`) and one folder per page, in the order people use them:
 
-- `pages/import` opens an audio file or a saved practice.
+- `pages/songs` lists saved songs, to open, rename or delete.
+- `pages/import` opens an audio file.
 - `pages/processing` shows progress while the score is made.
 - `pages/review` previews, compares and exports.
+- `pages/edit` changes the notes and adds rests and symbols, on tablets and computers.
 - `pages/practice` plays the written part and follows it.
 
 `src/core` holds the logic, and never imports from `app`:
 
 - `engine` separates the voice (HTDemucs), finds its notes (Basic Pitch) and the beats (Beat This!), in a worker.
-- `score` turns notes into melody, rhythm and notation.
+- `score` turns notes into melody, rhythm and notation. `edit.ts` has every change the editor can make, and keeps measures full.
 - `audio` decodes, plays and renders sound.
-- `project` describes the open song, and reads and writes `.counterpart` files.
+- `project` describes the open song and its undo history, saves songs in IndexedDB (`library.ts`), and reads and writes `.counterpart` files.
 
 `src/design-system`, `src/i18n` and `src/shared` hold the design kit, text and small helpers.
 
 Each component has its own folder with its styles and, where useful, a story. `npm run lint` enforces one component per file. Imports from other folders start with `@/`.
 
-Addresses use `#` because GitHub Pages cannot redirect paths.
+Addresses use `#` because GitHub Pages cannot redirect paths. Each song's pages include its ID, so refreshing opens the same song.
 
 ## Languages
 

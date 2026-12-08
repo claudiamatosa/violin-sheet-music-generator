@@ -19,7 +19,13 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 960 } },
       grepInvert: /@real/,
     },
-    { name: 'phone', use: { ...devices['Pixel 7'] }, grepInvert: /@real/ },
+    { name: 'phone', use: { ...devices['Pixel 7'] }, grepInvert: /@real/, testIgnore: /edit\.spec/ },
+    // Only where a tablet differs: touch in the editor, and whether pages fit.
+    {
+      name: 'tablet',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 834, height: 1112 }, hasTouch: true },
+      testMatch: /(edit|quality)\.spec/,
+    },
     // Downloads about 260 MB and needs a graphics chip: npm run e2e:real
     ...(process.env.REAL_MODELS
       ? [{ name: 'real', use: { ...devices['Desktop Chrome'], channel: 'chrome', headless: false }, grep: /@real/ }]

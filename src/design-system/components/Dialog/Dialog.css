@@ -1,0 +1,23 @@
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-3);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+}
+
+.dialog::backdrop {
+  background: var(--surface-sidebar);
+  opacity: 0.55;
+}
+
+.dialog__content {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-24);
+}
+
+.dialog .actions {
+  margin-top: var(--space-8);
+}

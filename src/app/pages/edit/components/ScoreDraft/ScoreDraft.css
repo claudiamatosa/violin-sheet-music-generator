@@ -1,0 +1,12 @@
+.score-draft {
+  position: absolute;
+  translate: -50% -50%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--score-current-note);
+  opacity: 0.7;
+  pointer-events: none;
+}

@@ -1,0 +1,16 @@
+.editor-stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.editor-stepper p {
+  flex: 1;
+  font: var(--type-caption-small);
+}
+
+.editor-stepper strong {
+  display: block;
+  font: var(--type-label-action);
+}

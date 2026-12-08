@@ -1,0 +1,38 @@
+.switch-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.switch-panel {
+  display: grid;
+  gap: 7px;
+  padding: var(--space-14) 15px;
+  border: 1px solid var(--border-follow-notes);
+  border-radius: var(--radius-3);
+  background: var(--surface-follow-notes);
+}
+
+.switch-panel h2 {
+  font:
+    600 0.8125rem / 1.5 'Inter Variable',
+    sans-serif;
+  color: var(--text-practice-emphasis);
+}
+
+.switch-panel button {
+  min-width: 36px;
+  min-height: 24px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: var(--surface-card);
+  font:
+    700 0.5625rem / 1.5 'Inter Variable',
+    sans-serif;
+  color: var(--action-secondary-text);
+}
+
+.switch-panel button[aria-checked='true'] {
+  background: var(--status-follow-active);
+}

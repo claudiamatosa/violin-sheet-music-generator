@@ -34,7 +34,16 @@ vi.mock('opensheetmusicdisplay', () => ({
         return { sourceNote, getSVGGElement: () => element };
       };
       const notes = [note(0, 1 / 4), note(1 / 4, 1 / 4, true), note(1 / 2, 1 / 2)];
-      this.GraphicSheet.MeasureList = [[{ staffEntries: [{ graphicalVoiceEntries: [{ notes }] }] }], [undefined]];
+      this.GraphicSheet.MeasureList = [
+        [
+          {
+            parentSourceMeasure: { AbsoluteTimestamp: { RealValue: 0 }, Duration: { RealValue: 1 } },
+            PositionAndShape: { AbsolutePosition: { x: 0, y: 10 }, Size: { width: 40 } },
+            staffEntries: [{ graphicalVoiceEntries: [{ notes }] }],
+          },
+        ],
+        [undefined],
+      ];
     }
   },
 }));

@@ -1,0 +1,36 @@
+.editor-tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-3);
+  background: none;
+  color: var(--action-secondary-text);
+}
+
+.editor-tool--outlined {
+  border-color: var(--border-control);
+  background: var(--surface-card);
+}
+
+.editor-tool:hover {
+  background: var(--action-secondary-hover);
+}
+
+.editor-tool[aria-pressed='true'] {
+  border-color: var(--action-primary);
+  background: var(--surface-option-selected);
+}
+
+.editor-tool:disabled {
+  background: none;
+  opacity: 0.35;
+}
+
+.editor-tool > span:not(.icon) {
+  font: var(--type-label-action);
+  font-style: italic;
+}

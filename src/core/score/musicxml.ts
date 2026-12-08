@@ -1,43 +1,67 @@
-import type { Score } from './types';
+import { barLengthOf, endOf, isNote, itemsOf, split, VALUES } from './items';
+import { spell } from './spelling';
+import type { Jump, Mark, MeasureSign, Score, ScoreItem, WrittenNote } from './types';
 
-const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const VALUES: [length: number, type: string, dotted: boolean][] = [
-  [16, 'whole', false],
-  [12, 'half', true],
-  [8, 'half', false],
-  [6, 'quarter', true],
-  [4, 'quarter', false],
-  [3, 'eighth', true],
-  [2, 'eighth', false],
-  [1, '16th', false],
-];
+/** Where each mark goes in MusicXML. Those that end a note go on its last piece. */
+const MARKS: Partial<Record<Mark, { group?: string; tag: string; atEnd?: boolean }>> = {
+  staccato: { group: 'articulations', tag: 'staccato' },
+  tenuto: { group: 'articulations', tag: 'tenuto' },
+  accent: { group: 'articulations', tag: 'accent' },
+  breath: { group: 'articulations', tag: 'breath-mark', atEnd: true },
+  break: { group: 'articulations', tag: 'caesura', atEnd: true },
+  'down-bow': { group: 'technical', tag: 'down-bow' },
+  'up-bow': { group: 'technical', tag: 'up-bow' },
+  trill: { group: 'ornaments', tag: 'trill-mark' },
+  hold: { tag: 'fermata', atEnd: true },
+};
+const WORDS: Partial<Record<Mark, string>> = { pizz: 'pizz.', arco: 'arco' };
 
-interface Piece {
-  start: number;
-  length: number;
-  midi?: number;
-  tiedFrom: boolean;
-  tiedTo: boolean;
+/** The usual words, and what they mean to programs that play the file. */
+const JUMPS: Record<Jump, [words: string, sound: string]> = {
+  'to-coda': ['To Coda', 'tocoda="coda"'],
+  fine: ['Fine', 'fine="yes"'],
+  dc: ['D.C.', 'dacapo="yes"'],
+  ds: ['D.S.', 'dalsegno="segno"'],
+  'dc-al-fine': ['D.C. al Fine', 'dacapo="yes"'],
+  'dc-al-coda': ['D.C. al Coda', 'dacapo="yes"'],
+  'ds-al-fine': ['D.S. al Fine', 'dalsegno="segno"'],
+  'ds-al-coda': ['D.S. al Coda', 'dalsegno="segno"'],
+};
+
+interface Line {
+  /** Directions around the note, and notations on its first and last pieces. */
+  before: string;
+  after: string;
+  onFirst: string;
+  onLast: string;
 }
 
 export function toMusicXml(score: Score, title: string, part: string) {
-  const barLength = score.beatsPerBar * 4;
+  const barLength = barLengthOf(score);
   const bars: string[][] = Array.from({ length: Math.max(1, score.measures) }, () => []);
+  const lines = linesOf(score.notes);
 
-  let position = 0;
-  const write = (start: number, end: number, midi?: number) => {
-    for (const piece of split(start, end, barLength, midi)) {
-      bars[Math.floor(piece.start / barLength)].push(noteXml(piece, score.key.fifths));
-    }
-  };
-  for (const note of score.notes) {
-    if (note.start > position) write(position, note.start);
-    write(note.start, note.start + note.length, note.midi);
-    position = note.start + note.length;
+  let tiedFrom = false;
+  for (const item of itemsOf(score)) {
+    const note = isNote(item) ? item : undefined;
+    const line = lines.get(item.start);
+    const pieces = split(item.start, endOf(item), barLength);
+    pieces.forEach((piece, i) => {
+      const isFirst = i === 0;
+      const isLast = i === pieces.length - 1;
+      const bar = bars[Math.floor(piece.start / barLength)];
+      if (isFirst && note) bar.push(directionsBefore(note), line?.before ?? '');
+      const ties = [(!isFirst || tiedFrom) && 'stop', (!isLast || note?.tied) && 'start'].filter(Boolean) as string[];
+      const notations =
+        (note ? ties.map((type) => `<tied type="${type}"/>`).join('') : '') +
+        (isFirst ? (line?.onFirst ?? '') : '') +
+        (isLast ? (line?.onLast ?? '') : '') +
+        marksXml(item, isFirst, isLast);
+      bar.push(noteXml(piece.length, note, note ? ties : [], notations, score.key.fifths));
+      if (isLast && line) bar.push(line.after);
+    });
+    tiedFrom = Boolean(note?.tied);
   }
-  const end = bars.length * barLength;
-  if (position < end) write(position, end);
 
   const attributes =
     `<attributes><divisions>4</divisions><key><fifths>${score.key.fifths}</fifths></key>` +
@@ -52,43 +76,125 @@ export function toMusicXml(score: Score, title: string, part: string) {
     `<part-list><score-part id="P1"><part-name>${escapeXml(part)}</part-name></score-part></part-list><part id="P1">` +
     bars
       .map((notes, i) => {
-        const last = i === bars.length - 1;
-        const barline = last ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : '';
-        return `<measure number="${i + 1}">${i === 0 ? attributes : ''}${notes.join('')}${barline}</measure>`;
+        const { before, after } = signsXml(score, i, i === bars.length - 1);
+        return `<measure number="${i + 1}">${before.barline}${i === 0 ? attributes : ''}${before.signs}${notes.join('')}${after}</measure>`;
       })
       .join('') +
     '</part></score-partwise>'
   );
 }
 
-/** Breaks a note at bar lines, and wherever needed to keep the beats easy to see. */
-function split(start: number, end: number, barLength: number, midi?: number): Piece[] {
-  const pieces: Piece[] = [];
-  for (let at = start; at < end; ) {
-    const left = Math.min(end - at, barLength - (at % barLength));
-    const toBeat = (4 - (at % 4)) % 4;
-    const [length] = VALUES.find(
-      ([value]) => value <= left && (toBeat === 0 || value <= toBeat || (at % 2 === 0 && value === 4)),
-    )!;
-    pieces.push({ start: at, length, midi, tiedFrom: at > start, tiedTo: at + length < end });
-    at += length;
+/** Slurs and hairpins, by the start of the note each end belongs to. Overlapping ones need different numbers. */
+function linesOf(notes: WrittenNote[]) {
+  const lines = new Map<number, Line>();
+  const at = (start: number) => {
+    const line = lines.get(start) ?? { before: '', after: '', onFirst: '', onLast: '' };
+    lines.set(start, line);
+    return line;
+  };
+  const numbering = () => {
+    const busyUntil: number[] = [];
+    return (start: number, end: number) => {
+      const free = busyUntil.findIndex((until) => until < start);
+      const index = free < 0 ? busyUntil.length : free;
+      busyUntil[index] = end;
+      return index + 1;
+    };
+  };
+  const slurNumber = numbering();
+  const wedgeNumber = numbering();
+  for (const { start, spans } of notes) {
+    for (const [span, end] of Object.entries(spans ?? {})) {
+      if (span === 'slur') {
+        const number = slurNumber(start, end);
+        at(start).onFirst += `<slur type="start" number="${number}"/>`;
+        at(end).onLast += `<slur type="stop" number="${number}"/>`;
+      } else {
+        const number = wedgeNumber(start, end);
+        at(start).before += direction('below', `<wedge type="${span}" number="${number}"/>`);
+        at(end).after += direction('below', `<wedge type="stop" number="${number}"/>`);
+      }
+    }
   }
-  return pieces;
+  return lines;
 }
 
-function noteXml({ length, midi, tiedFrom, tiedTo }: Piece, fifths: number) {
-  const [, type, dotted] = VALUES.find(([value]) => value === length)!;
-  const value = `<type>${type}</type>${dotted ? '<dot/>' : ''}`;
-  if (midi === undefined) return `<note><rest/><duration>${length}</duration>${value}</note>`;
+/** Bar lines, endings, signs and jumps around one measure. */
+function signsXml({ signs = {} }: Score, measure: number, isLast: boolean) {
+  const has = (sign: MeasureSign, at = measure) => Boolean(signs[at]?.includes(sign));
+  // Neighbouring measures with the same ending share one bracket.
+  const endings = (['ending-1', 'ending-2'] as const).filter((e) => has(e));
+  const ending = (type: 'start' | 'stop', neighbour: number) =>
+    endings
+      .filter((e) => !has(e, neighbour))
+      .map((e) => `<ending number="${e.at(-1)}" type="${type}"/>`)
+      .join('');
+  const barline = (location: 'left' | 'right', content: string) =>
+    content && `<barline location="${location}">${content}</barline>`;
 
-  const [step, accidental] = (fifths < 0 ? FLATS : SHARPS)[midi % 12];
-  const alter = accidental ? `<alter>${accidental === '#' ? 1 : -1}</alter>` : '';
-  const ties = [tiedFrom && 'stop', tiedTo && 'start'].filter(Boolean);
+  const opening = ending('start', measure - 1);
+  const left = has('repeat-start')
+    ? `<bar-style>heavy-light</bar-style>${opening}<repeat direction="forward"/>`
+    : opening;
+  const closing = ending('stop', measure + 1);
+  const style = has('double-bar')
+    ? 'light-light'
+    : has('repeat-end') || has('final-bar') || isLast
+      ? 'light-heavy'
+      : undefined;
+  const right =
+    (style ? `<bar-style>${style}</bar-style>` : '') +
+    closing +
+    (has('repeat-end') ? '<repeat direction="backward"/>' : '');
+
+  const marks = (['segno', 'coda'] as const)
+    .filter((s) => has(s))
+    .map((s) => direction('above', `<${s}/>`, `${s}="${s}"`))
+    .join('');
+  const jumps = Object.entries(JUMPS)
+    .filter(([jump]) => has(jump as Jump))
+    .map(([, [words, sound]]) => direction('above', `<words font-style="italic">${words}</words>`, sound))
+    .join('');
+  return { before: { barline: barline('left', left), signs: marks }, after: jumps + barline('right', right) };
+}
+
+const direction = (placement: 'above' | 'below', content: string, sound?: string) =>
+  `<direction placement="${placement}"><direction-type>${content}</direction-type>${sound ? `<sound ${sound}/>` : ''}</direction>`;
+
+function directionsBefore({ marks = [], loudness }: WrittenNote) {
+  const words = marks.flatMap((mark) => WORDS[mark] ?? []);
   return (
-    `<note><pitch><step>${step}</step>${alter}<octave>${Math.floor(midi / 12) - 1}</octave></pitch>` +
-    `<duration>${length}</duration>${ties.map((t) => `<tie type="${t}"/>`).join('')}${value}` +
-    (ties.length ? `<notations>${ties.map((t) => `<tied type="${t}"/>`).join('')}</notations>` : '') +
-    '</note>'
+    words.map((text) => direction('above', `<words font-style="italic">${text}</words>`)).join('') +
+    (loudness ? direction('below', `<dynamics><${loudness}/></dynamics>`) : '')
+  );
+}
+
+function marksXml(item: ScoreItem, isFirst: boolean, isLast: boolean) {
+  const groups = new Map<string, string>();
+  const add = (group: string, xml: string) => groups.set(group, (groups.get(group) ?? '') + xml);
+  for (const mark of item.marks ?? []) {
+    const place = MARKS[mark];
+    if (place && (place.atEnd ? isLast : isFirst)) add(place.group ?? '', `<${place.tag}/>`);
+  }
+  if (isNote(item) && isFirst && item.finger !== undefined)
+    add('technical', item.finger === 0 ? '<open-string/>' : `<fingering>${item.finger}</fingering>`);
+  return [...groups].map(([group, xml]) => (group ? `<${group}>${xml}</${group}>` : xml)).join('');
+}
+
+function noteXml(length: number, note: WrittenNote | undefined, ties: string[], notations: string, fifths: number) {
+  const [, type, dotted] = VALUES.find(([value]) => value === length)!;
+  return (
+    `<note>${note ? pitchXml(note, fifths) : '<rest/>'}<duration>${length}</duration>` +
+    `${ties.map((t) => `<tie type="${t}"/>`).join('')}<type>${type}</type>${dotted ? '<dot/>' : ''}` +
+    `${notations && `<notations>${notations}</notations>`}</note>`
+  );
+}
+
+function pitchXml({ midi, alter }: WrittenNote, fifths: number) {
+  const spelling = spell(midi, fifths, alter);
+  return (
+    `<pitch><step>${'CDEFGAB'[spelling.letter]}</step>` +
+    `${spelling.alter ? `<alter>${spelling.alter}</alter>` : ''}<octave>${spelling.octave}</octave></pitch>`
   );
 }
 

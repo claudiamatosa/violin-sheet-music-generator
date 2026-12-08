@@ -9,7 +9,7 @@ const samples = Float32Array.from({ length: 44100 }, (_, i) => Math.sin(i / 9) *
 function Demo() {
   const [playing, setPlaying] = useState(false);
   const [position, seek] = useState(46);
-  const playback = { playing, position, duration: 198, toggle: () => setPlaying(!playing), seek };
+  const playback = { playing, position, duration: 198, toggle: () => setPlaying(!playing), playFrom: () => {}, seek };
   return <AudioPlayer title="Backing stem" samples={samples} playback={playback} />;
 }
 

@@ -38,11 +38,11 @@ test('starts at the saved place and says where that is in the score', () => {
   expect(measure()).toContain('Measure 8 of 8');
 });
 
-test('saves the place that was reached', async () => {
-  const { user, store } = renderInApp(<PracticePage />, { open: sampleOpen(), path: '/practice' });
+test('remembers the place that was reached', () => {
+  const { store } = renderInApp(<PracticePage />, { open: sampleOpen(), path: '/practice' });
+  expect(store.changeSettings).not.toHaveBeenCalled();
   fireEvent.change(screen.getByRole('slider'), { target: { value: '7' } });
-  await user.click(screen.getByRole('button', { name: 'Save practice file' }));
-  expect(store.save).toHaveBeenCalledExactlyOnceWith(7);
+  expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ position: 7 });
 });
 
 test('can stop following the notes, and goes back to review', async () => {
@@ -50,5 +50,5 @@ test('can stop following the notes, and goes back to review', async () => {
   await user.click(screen.getByRole('switch', { name: 'Follow notes' }));
   expect(screen.getByRole('switch')).not.toBeChecked();
   await user.click(screen.getByRole('link', { name: /Back to review/ }));
-  expect(path()).toBe('/review');
+  expect(path()).toBe('/songs/winter/review');
 });

@@ -1,9 +1,9 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
 import { Icon } from '../Icon/Icon';
 import { type ButtonLook, buttonClass } from './buttonLook';
 import './Button.css';
 
-type ButtonProps = ButtonLook & ButtonHTMLAttributes<HTMLButtonElement>;
+type ButtonProps = ButtonLook & ComponentProps<'button'>;
 
 export function Button({ appearance, size, icon, children, ...rest }: ButtonProps) {
   return (

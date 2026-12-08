@@ -1,0 +1,31 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  height: max(520px, calc(100vh - 303px));
+}
+
+.editor__options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-10) var(--space-16);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.editor__options .choice {
+  flex: 0 1 318px;
+}
+
+.editor .score-viewport {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+/* The steps are above the page here, which leaves less height. */
+@media (max-width: 1000px) {
+  .editor {
+    height: max(520px, calc(100vh - 430px));
+  }
+}

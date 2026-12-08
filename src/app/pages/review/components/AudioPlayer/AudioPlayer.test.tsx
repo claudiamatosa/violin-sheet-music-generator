@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { renderInApp } from '@/test/renderInApp';
 import { AudioPlayer } from './AudioPlayer';
 
-const playback = { playing: false, position: 50, duration: 200, toggle: vi.fn(), seek: vi.fn() };
+const playback = { playing: false, position: 50, duration: 200, toggle: vi.fn(), seek: vi.fn(), playFrom: vi.fn() };
 
 test('shows how far the track has played', () => {
   const { container } = renderInApp(

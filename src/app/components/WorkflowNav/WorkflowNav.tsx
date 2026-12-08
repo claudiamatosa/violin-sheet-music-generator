@@ -1,26 +1,31 @@
 import { Link, useLocation } from 'react-router';
-import { PATHS } from '@/app/paths';
+import { PATHS, songPath } from '@/app/paths';
+import { useProjectStore } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
 import './WorkflowNav.css';
 
 const STEPS = [
-  { path: PATHS.import, label: 'workflow.import', shortLabel: 'workflow.importShort' },
-  { path: PATHS.review, label: 'workflow.review', shortLabel: 'workflow.reviewShort' },
-  { path: PATHS.practice, label: 'workflow.practice', shortLabel: 'workflow.practiceShort' },
+  { page: 'import', label: 'workflow.import', shortLabel: 'workflow.importShort' },
+  { page: 'review', label: 'workflow.review', shortLabel: 'workflow.reviewShort' },
+  { page: 'edit', label: 'workflow.edit', shortLabel: 'workflow.editShort' },
+  { page: 'practice', label: 'workflow.practice', shortLabel: 'workflow.practiceShort' },
 ] as const;
 
-/** Later steps open once there is a score. Practice appears when it is in use. */
-export function WorkflowNav({ hasScore }: { hasScore: boolean }) {
+/** Steps for the open song. Until there is one, only the first two show and the second has nowhere to go. */
+export function WorkflowNav() {
   const t = useT();
   const { pathname } = useLocation();
+  const { open, job } = useProjectStore();
+  const id = job ? undefined : open?.project.id;
   const current = pathname === PATHS.processing ? PATHS.import : pathname;
-  const steps = STEPS.filter(({ path }) => path !== PATHS.practice || current === path);
+  const steps = id ? STEPS : STEPS.slice(0, 2);
   return (
     <nav aria-label={t('workflow.heading')}>
       <ol className="workflow">
-        {steps.map(({ path, label, shortLabel }, i) => {
+        {steps.map(({ page, label, shortLabel }, i) => {
+          const path = page === 'import' ? PATHS.import : id && songPath(id, page);
           const isCurrent = path === current;
-          const done = path === PATHS.import && hasScore && !isCurrent;
+          const done = page === 'import' && id && !isCurrent;
           const content = (
             <>
               <span className="workflow__number" aria-hidden="true">
@@ -36,8 +41,8 @@ export function WorkflowNav({ hasScore }: { hasScore: boolean }) {
             </>
           );
           return (
-            <li key={path}>
-              {isCurrent || hasScore ? (
+            <li key={page}>
+              {path ? (
                 <Link
                   to={path}
                   className={`workflow__step ${isCurrent ? 'workflow__step--current' : ''}`}

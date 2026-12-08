@@ -2,10 +2,10 @@ import { FormattedNumber } from 'react-intl';
 import { overallProgress } from '@/app/pages/processing/overallProgress';
 import { type LogEntry, type Progress, STEPS } from '@/core/engine/types';
 import { Button } from '@/design-system/components/Button/Button';
+import { ProgressBar } from '@/design-system/components/ProgressBar/ProgressBar';
 import { useT } from '@/i18n/useT';
 import { ActivityLog } from '../ActivityLog/ActivityLog';
 import { ProcessingStep } from '../ProcessingStep/ProcessingStep';
-import { ProgressBar } from '../ProgressBar/ProgressBar';
 import './ProcessingPanel.css';
 
 interface ProcessingPanelProps {

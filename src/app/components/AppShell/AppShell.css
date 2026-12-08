@@ -70,6 +70,7 @@
 
 .workspace__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
@@ -82,10 +83,34 @@
 
 .workspace__header p {
   display: flex;
+  flex: 1 1 150px;
   align-items: center;
   gap: var(--space-10);
   min-width: 0;
   color: var(--text-secondary);
+}
+
+.workspace__header a {
+  flex: none;
+  color: inherit;
+  text-decoration: none;
+}
+
+.workspace__header a:hover {
+  text-decoration: underline;
+}
+
+.workspace__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.workspace__actions .button {
+  padding-block: 6px;
+  text-decoration: none;
+  color: var(--action-secondary-text);
 }
 
 .workspace__header strong {
@@ -114,6 +139,11 @@ main {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8) var(--space-14);
+}
+
+.heading .song-name {
+  max-width: 560px;
+  font: var(--type-body-compact);
 }
 
 .heading h1 {

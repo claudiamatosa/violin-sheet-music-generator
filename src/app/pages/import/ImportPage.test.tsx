@@ -6,13 +6,28 @@ import { ImportPage } from './ImportPage';
 
 const file = new File(['x'], 'song.mp3');
 
-test('starts with an audio file or a saved practice', async () => {
+test('starts with an audio file or a saved file', async () => {
   const { user, store } = renderInApp(<ImportPage />);
   await user.upload(screen.getByLabelText('Choose audio file'), file);
   expect(store.process).toHaveBeenLastCalledWith(expect.objectContaining({ fileName: 'song.mp3' }));
   const practice = new File(['x'], 'song.counterpart');
-  await user.upload(screen.getByLabelText('Open practice file'), practice);
+  await user.upload(screen.getByLabelText('Open saved project'), practice);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(practice);
+});
+
+test('shows the latest songs, with a way to the rest', async () => {
+  const song = (title: string) => ({ id: title, title, duration: 1, changes: 0, changedAt: 0, bytes: 0 });
+  const { user, path } = renderInApp(<ImportPage />, { songs: ['One', 'Two', 'Three'].map(song) });
+  expect(screen.getByRole('heading', { name: 'Two' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Three' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('link', { name: 'See all 3 songs' }));
+  expect(path()).toBe('/songs');
+});
+
+test('leaves a missing song to the songs page', () => {
+  renderInApp(<ImportPage />, { problem: { reason: 'song-not-found' }, songs: [] });
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /See/ })).not.toBeInTheDocument();
 });
 
 test('offers the same song again when that could work', async () => {

@@ -1,0 +1,59 @@
+import { expect, test } from 'vitest';
+import { staffPlace } from '@/core/score/spelling';
+import { anchorAt, heightOf, measureAt, placeAt, positionAt, xOf } from './geometry';
+
+const bar = (start: number, left: number, top: number) => ({
+  start,
+  end: start + 16,
+  left,
+  right: left + 200,
+  top,
+  gap: 10,
+});
+/** Two bars on the first line and one on the second. */
+const measures = [bar(0, 0, 100), bar(16, 200, 100), bar(32, 0, 200)];
+const anchors = [
+  { start: 0, x: 40 },
+  { start: 8, x: 100 },
+  { start: 12, x: 140 },
+  { start: 16, x: 240 },
+];
+
+test('finds the bar on the nearest line of music', () => {
+  expect(measureAt({ measures }, { x: 10, y: 120 })?.start).toBe(0);
+  expect(measureAt({ measures }, { x: 250, y: 90 })?.start).toBe(16);
+  expect(measureAt({ measures }, { x: 10, y: 175 })?.start).toBe(32);
+  expect(measureAt({ measures }, { x: 10, y: 20 })).toBeUndefined();
+  expect(measureAt({ measures }, { x: 250, y: 220 })).toBeUndefined();
+});
+
+test('reads heights as lines and spaces', () => {
+  expect(placeAt(measures[0], 100)).toBe(staffPlace(77, 0));
+  expect(placeAt(measures[0], 120)).toBe(staffPlace(71, 0));
+  expect(placeAt(measures[0], heightOf(measures[0], 30))).toBe(30);
+});
+
+test('selects the nearest note in the bar, if it is near', () => {
+  expect(anchorAt(measures[0], anchors, 112)?.start).toBe(8);
+  expect(anchorAt(measures[0], anchors, 70)).toBeUndefined();
+  expect(anchorAt(measures[0], anchors, 190)).toBeUndefined();
+});
+
+test.each([
+  [10, 2, 0],
+  [70, 2, 4],
+  [100, 2, 8],
+  [128, 1, 11],
+  [128, 2, 10],
+  [199, 2, 14],
+  [300, 2, 14],
+])('turns x = %s into a position in steps of %s', (x, step, expected) => {
+  expect(positionAt(measures[0], anchors, x, step)).toBe(expected);
+});
+
+test('places positions between the notes around them', () => {
+  expect(xOf(measures[0], anchors, 4)).toBe(70);
+  expect(xOf(measures[0], anchors, 8)).toBe(100);
+  expect(xOf(measures[0], anchors, 14)).toBe(170);
+  expect(xOf(measures[2], [], 32)).toBe(200);
+});

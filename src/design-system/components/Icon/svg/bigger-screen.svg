@@ -1,0 +1,6 @@
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M6 7H28C29.10 7 30 7.89 30 9V25C30 26.10 29.10 27 28 27H6C4.89 27 4 26.10 4 25V9C4 7.89 4.89 7 6 7Z" stroke-width="2" stroke="currentColor"/>
+<path d="M12 33H22M17 27V33" stroke-width="2" stroke-linecap="round" stroke="currentColor"/>
+<path d="M34 16H27C25.89 16 25 16.89 25 18V31C25 32.10 25.89 33 27 33H34C35.10 33 36 32.10 36 31V18C36 16.89 35.10 16 34 16Z" fill="var(--surface-card)" stroke-width="2" stroke="currentColor"/>
+<path d="M29.5 29.5H31.5" stroke-width="2" stroke-linecap="round" stroke="currentColor"/>
+</svg>

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 
 export const fixture = (name: string) => `e2e/fixtures/${name}`;
@@ -22,3 +23,23 @@ export async function reachPractice(page: Page) {
   await page.getByRole('link', { name: 'Open full score' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
 }
+
+/** The editor, on screens big enough for it. */
+export async function reachEditor(page: Page) {
+  await reachReview(page);
+  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit score' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit northbound' })).toBeVisible();
+  await page.locator('.vf-note').first().waitFor();
+}
+
+export const saved = (page: Page) => expect(page.getByText('Saved in this browser').first()).toBeVisible();
+
+export async function download(page: Page, button: string | RegExp) {
+  const started = page.waitForEvent('download');
+  await page.getByRole('button', { name: button }).first().click();
+  const file = await started;
+  return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
+}
+
+/** The same button has a shorter name on phones. */
+export const SAVE_FILE = /^Save (to computer|file)$/;

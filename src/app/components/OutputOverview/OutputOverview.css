@@ -21,20 +21,3 @@
   justify-content: space-between;
   font: var(--type-eyebrow-section);
 }
-
-.quality-note {
-  display: grid;
-  gap: 5px;
-  padding: 13px 15px;
-  border-radius: var(--radius-3);
-  background: var(--surface-segmented-control);
-  font: var(--type-body-compact);
-  color: var(--text-instructions);
-}
-
-.quality-note h3 {
-  font:
-    700 0.75rem / 1.4 'Inter Variable',
-    sans-serif;
-  color: var(--text-practice-emphasis);
-}

@@ -1,32 +1,37 @@
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { type OpenProject, ProjectContext, type ProjectStore, useOpenProject } from '@/core/project/projectStore';
+import english from '@/i18n/en.json';
+import { I18nProvider } from '@/i18n/I18nProvider';
 import { sampleOpen } from '@/test/projects';
 import { RequireProject } from './RequireProject';
 
 const Title = () => <p>{useOpenProject().project.title}</p>;
-const visitReview = (open?: OpenProject) => {
+const visit = (open?: OpenProject) => {
+  const openSong = vi.fn();
   const router = createMemoryRouter(
-    [
-      { path: '/', element: 'Import' },
-      { element: <RequireProject />, children: [{ path: '/review', element: <Title /> }] },
-    ],
-    { initialEntries: ['/review'] },
+    [{ element: <RequireProject />, children: [{ path: '/songs/:id/review', element: <Title /> }] }],
+    { initialEntries: ['/songs/winter/review'] },
   );
   render(
-    <ProjectContext value={{ open } as ProjectStore}>
-      <RouterProvider router={router} />
-    </ProjectContext>,
+    <I18nProvider locale="en" messages={english}>
+      <ProjectContext value={{ open, openSong } as unknown as ProjectStore}>
+        <RouterProvider router={router} />
+      </ProjectContext>
+    </I18nProvider>,
   );
+  return openSong;
 };
 
 test('gives its pages the open song', () => {
-  visitReview(sampleOpen());
+  const openSong = visit(sampleOpen());
   expect(screen.getByText('Winter Song')).toBeInTheDocument();
+  expect(openSong).not.toHaveBeenCalled();
 });
 
-test('starts at import without one', () => {
-  visitReview();
-  expect(screen.getByText('Import')).toBeInTheDocument();
+test.each([undefined, sampleOpen({ id: 'another' })])('reads the song in the address from the library', (open) => {
+  const openSong = visit(open);
+  expect(screen.getByRole('status')).toHaveTextContent('Opening your song…');
+  expect(openSong).toHaveBeenCalledExactlyOnceWith('winter');
 });

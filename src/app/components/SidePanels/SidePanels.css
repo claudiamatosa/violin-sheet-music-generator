@@ -1,0 +1,21 @@
+.side-panels {
+  display: grid;
+  gap: var(--space-14);
+  font: var(--type-body-compact);
+  color: var(--text-instructions);
+}
+
+.side-panels > .panel {
+  display: grid;
+  justify-items: start;
+  gap: 11px;
+  padding: var(--space-16);
+}
+
+.side-panels .choice {
+  width: 100%;
+}
+
+.side-panels strong {
+  color: var(--text-primary);
+}

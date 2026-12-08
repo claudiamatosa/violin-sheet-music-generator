@@ -6,9 +6,9 @@ const importTitle = 'From audio to violin score';
 test('gives every page its own address', async ({ page }) => {
   await openApp(page);
   await chooseFile(page);
-  await expect(page).toHaveURL(/#\/review$/);
+  await expect(page).toHaveURL(/#\/songs\/[\w-]+\/review$/);
   await page.getByRole('link', { name: 'Open full score' }).click();
-  await expect(page).toHaveURL(/#\/practice$/);
+  await expect(page).toHaveURL(/#\/songs\/[\w-]+\/practice$/);
 });
 
 test('moves between pages with the browser’s back and forward buttons', async ({ page }) => {
@@ -45,7 +45,7 @@ test('stops processing when leaving with the back button', async ({ page }) => {
   await expect(page.getByRole('progressbar')).toHaveCount(0);
 });
 
-for (const path of ['review', 'practice', 'processing', 'nowhere']) {
+for (const path of ['processing', 'nowhere']) {
   test(`opens the import page when /${path} has nothing to show`, async ({ page }) => {
     await page.goto(`/?engine=ok#/${path}`);
     await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();

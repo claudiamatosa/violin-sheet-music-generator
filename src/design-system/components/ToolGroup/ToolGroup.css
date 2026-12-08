@@ -1,0 +1,42 @@
+.tool-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8) var(--space-4);
+}
+
+.tool-group {
+  grid-column: 1 / -1;
+}
+
+.tool-group--half {
+  grid-column: auto;
+}
+
+.tool-group legend {
+  padding: 0 0 2px;
+}
+
+.tool-group__tools {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tool-group__tools--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.tool-group__tools--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.tool-group__tools--4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.tool-group__tools--6 {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.tool-group .editor-tool {
+  width: 100%;
+}

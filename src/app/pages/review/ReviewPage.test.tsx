@@ -1,10 +1,8 @@
-import { screen } from '@testing-library/react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { expect, test } from 'vitest';
 import { sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { ReviewPage } from './ReviewPage';
-
-afterEach(() => vi.unstubAllGlobals());
 
 test('shows both outputs', () => {
   renderInApp(<ReviewPage />, { open: sampleOpen(), path: '/review' });
@@ -13,16 +11,27 @@ test('shows both outputs', () => {
   expect(screen.getByRole('region', { name: 'Cleaned backing track' })).toBeInTheDocument();
 });
 
-test.each([
-  [false, 0],
-  [true, 1],
-])('asks before throwing the score away (answer: %s)', async (answer, times) => {
-  vi.stubGlobal(
-    'confirm',
-    vi.fn(() => answer),
-  );
-  const { user, store } = renderInApp(<ReviewPage />, { open: sampleOpen(), path: '/review' });
-  await user.click(screen.getByRole('button', { name: /New project/ }));
-  expect(window.confirm).toHaveBeenCalledOnce();
-  expect(store.discard).toHaveBeenCalledTimes(times);
+test('leads to a new song, to editing and to practice', async () => {
+  const { user, path } = renderInApp(<ReviewPage />, { open: sampleOpen(), path: '/songs/winter/review' });
+  const score = screen.getByRole('region', { name: 'Violin sheet music' });
+  await user.click(within(score).getByRole('link', { name: 'Edit score' }));
+  expect(path()).toBe('/songs/winter/edit');
+  await user.click(screen.getByRole('link', { name: /Open full score/ }));
+  expect(path()).toBe('/songs/winter/practice');
+  await user.click(screen.getByRole('link', { name: /New song/ }));
+  expect(path()).toBe('/');
+});
+
+test('renames the song in place of its title', async () => {
+  const { user, store } = renderInApp(<ReviewPage />, { open: sampleOpen(), path: '/songs/winter/review' });
+  const rename = () => screen.getByRole('button', { name: 'Rename Winter Song' });
+  await user.click(rename());
+  await user.keyboard('{Escape}');
+  expect(rename()).toHaveFocus();
+  await user.click(rename());
+  await user.keyboard('{Enter}');
+  expect(store.renameSong).not.toHaveBeenCalled();
+  await user.click(rename());
+  await user.keyboard('Spring Song{Enter}');
+  expect(store.renameSong).toHaveBeenCalledExactlyOnceWith('winter', 'Spring Song');
 });

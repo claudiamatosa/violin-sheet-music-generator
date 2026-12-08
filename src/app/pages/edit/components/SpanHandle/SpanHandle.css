@@ -1,0 +1,17 @@
+.span-handle {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  translate: -50% -50%;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.span-handle::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1.5px solid var(--score-current-note);
+  border-radius: 50%;
+  background: var(--surface-score-paper);
+}

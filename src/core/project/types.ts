@@ -1,5 +1,6 @@
 import type { Stereo } from '@/core/audio/types';
 import type { BeatGrid, Difficulty, SungNote } from '@/core/score/types';
+import type { ScoreHistory } from './history';
 
 export type Accompaniment = 'none' | 'backing' | 'backing-metronome' | 'metronome';
 
@@ -11,6 +12,8 @@ export interface PracticeSettings {
 }
 
 export interface Project {
+  /** Its place in this browser's library, and in page addresses. */
+  id: string;
   title: string;
   fileName: string;
   duration: number;
@@ -19,4 +22,6 @@ export interface Project {
   original: Stereo;
   backing: Stereo;
   settings: PracticeSettings;
+  /** Changes to the score. Each difficulty has its own notes, so each keeps its own changes. */
+  edits?: Partial<Record<Difficulty, ScoreHistory>>;
 }

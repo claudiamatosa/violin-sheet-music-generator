@@ -1,0 +1,11 @@
+.file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.file-actions .button {
+  padding-block: 6px;
+  white-space: nowrap;
+}

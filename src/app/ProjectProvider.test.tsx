@@ -3,9 +3,12 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { decodeSong } from '@/core/audio/decode';
 import { type Analysis, type Engine, EngineError, type Update } from '@/core/engine/types';
+import type { Library } from '@/core/project/library';
 import { openPracticeFile, savePracticeFile } from '@/core/project/practiceFile';
 import { type ProjectStore, useProjectStore } from '@/core/project/projectStore';
 import type { Source } from '@/core/project/sources';
+import type { Project } from '@/core/project/types';
+import { remove } from '@/core/score/edit';
 import english from '@/i18n/en.json';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { download } from '@/shared/download';
@@ -26,8 +29,23 @@ const source: Source = {
   load: async () => new ArrayBuffer(1),
 };
 
+/** A library in memory. */
+function fakeLibrary(...songs: Project[]) {
+  const kept = new Map(songs.map((song) => [song.id, song]));
+  return {
+    kept,
+    list: vi.fn<Library['list']>(async () =>
+      [...kept.values()].map(({ id, title }) => ({ id, title, duration: 1, changes: 0, changedAt: 0, bytes: 0 })),
+    ),
+    open: vi.fn<Library['open']>(async (id) => kept.get(id)),
+    save: vi.fn<Library['save']>(async (song) => void kept.set(song.id, song)),
+    rename: vi.fn<Library['rename']>(async (id, title) => void kept.set(id, { ...kept.get(id)!, title })),
+    remove: vi.fn<Library['remove']>(async (id) => void kept.delete(id)),
+  };
+}
+
 /** An engine that waits for the test to say what happens. */
-function setUp() {
+function setUp(library = fakeLibrary()) {
   const engine = {} as {
     update: (u: Update) => void;
     finish: (a: Analysis) => void;
@@ -39,6 +57,7 @@ function setUp() {
       Object.assign(engine, { update, finish, fail, signal });
       signal.addEventListener('abort', () => fail(signal.reason));
     });
+  const engineLike = { analyse };
   let store!: ProjectStore;
   const Page = () => {
     store = useProjectStore();
@@ -48,7 +67,7 @@ function setUp() {
     {
       path: '*',
       element: (
-        <ProjectProvider engine={{ analyse }}>
+        <ProjectProvider engine={engineLike} library={library}>
           <Page />
         </ProjectProvider>
       ),
@@ -61,6 +80,7 @@ function setUp() {
   );
   return {
     engine,
+    library,
     router,
     store: () => store,
     path: () => router.state.location.pathname,
@@ -79,7 +99,7 @@ afterEach(() => {
 });
 
 test('follows a song from import to review', async () => {
-  const { begin, engine, store, path } = setUp();
+  const { begin, engine, library, store, path } = setUp();
   await begin();
   expect(path()).toBe('/processing');
   expect(store().job).toMatchObject({
@@ -96,10 +116,12 @@ test('follows a song from import to review', async () => {
   });
 
   await act(async () => engine.finish({ melody, grid, backing }));
-  expect(path()).toBe('/review');
+  const { id } = store().open!.project;
+  expect(path()).toBe(`/songs/${id}/review`);
+  expect(library.kept.get(id)).toMatchObject({ title: 'Winter Song' });
+  expect(store().saving).toBe('saved');
   expect(store().job).toBeUndefined();
   expect(store().open).toMatchObject({
-    openedFromFile: false,
     project: { title: 'Winter Song', duration: 2, settings: { difficulty: 'Beginner' } },
   });
   expect(store().open!.musicXml).toContain('Winter Song');
@@ -144,12 +166,13 @@ test('warns before closing the window only when there is something to lose', asy
   expect(closingWarns()).toBe(false);
 });
 
-test('opens a practice file straight into practice', async () => {
+test('opens a file straight into practice, and keeps it', async () => {
   vi.mocked(openPracticeFile).mockResolvedValue(sampleProject());
-  const { store, path } = setUp();
+  const { library, store, path } = setUp();
   await act(() => store().openFile(new File([], 'a.counterpart')));
-  expect(path()).toBe('/practice');
-  expect(store().open).toMatchObject({ openedFromFile: true, project: { title: 'Winter Song' } });
+  expect(path()).toBe('/songs/winter/practice');
+  expect(store().open).toMatchObject({ project: { title: 'Winter Song' } });
+  expect(library.kept.has('winter')).toBe(true);
 });
 
 test('stays on import when a practice file cannot be opened', async () => {
@@ -172,26 +195,110 @@ test('rewrites the score for a new difficulty, but not for other settings', asyn
   expect(store().open!.score).not.toBe(score);
 });
 
-test('saves the practice at the current place', async () => {
-  vi.mocked(openPracticeFile).mockResolvedValue(
-    sampleProject({ settings: { difficulty: 'Expert', accompaniment: 'none', position: 3 } }),
-  );
-  const { store } = setUp();
-  store().save();
+test('saves the open song to the computer', async () => {
+  const { store } = setUp(fakeLibrary(sampleProject()));
+  store().saveFile();
   expect(download).not.toHaveBeenCalled();
-  await act(() => store().openFile(new File([], 'a.counterpart')));
-  store().save(12);
+  await act(() => store().openSong('winter'));
+  store().saveFile();
   expect(download).toHaveBeenCalledWith('winter-song.counterpart', expect.any(Blob));
-  expect(vi.mocked(savePracticeFile).mock.lastCall![0].settings.position).toBe(12);
-  store().save();
-  expect(vi.mocked(savePracticeFile).mock.lastCall![0].settings.position).toBe(3);
+  expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project);
 });
 
-test('throws the score away to start again', async () => {
-  vi.mocked(openPracticeFile).mockResolvedValue(sampleProject());
-  const { store, path } = setUp();
-  await act(() => store().openFile(new File([], 'a.counterpart')));
-  await act(async () => store().discard());
-  expect(path()).toBe('/');
+test('opens a saved song without saving it again', async () => {
+  const { library, store } = setUp(fakeLibrary(sampleProject()));
+  await act(async () => void (await Promise.all([store().openSong('winter'), store().openSong('winter')])));
+  expect(store().open!.project.title).toBe('Winter Song');
+  expect(library.open).toHaveBeenCalledOnce();
+  expect(library.save).not.toHaveBeenCalled();
+  expect(closingWarns()).toBe(false);
+});
+
+test.each([async () => undefined, async () => Promise.reject(new Error('blocked'))])(
+  'goes to the songs when one cannot be found',
+  async (open) => {
+    const library = fakeLibrary();
+    library.open.mockImplementation(open);
+    const { router, store, path } = setUp(library);
+    await act(() => router.navigate('/songs/gone/edit'));
+    await act(() => store().openSong('gone'));
+    expect(path()).toBe('/songs');
+    expect(store().problem).toEqual({ reason: 'song-not-found' });
+  },
+);
+
+test('shows only the last song asked for', async () => {
+  const library = fakeLibrary(sampleProject({ id: 'a' }), sampleProject({ id: 'b' }));
+  let finishA!: () => void;
+  library.open.mockImplementationOnce(
+    () => new Promise((resolve) => (finishA = () => resolve(sampleProject({ id: 'a' })))),
+  );
+  const { store } = setUp(library);
+  act(() => void store().openSong('a'));
+  await act(() => store().openSong('b'));
+  await act(async () => finishA());
+  expect(store().open!.project.id).toBe('b');
+});
+
+test('changes, undoes, redoes and resets one difficulty, saving each step', async () => {
+  const { library, store } = setUp(fakeLibrary(sampleProject()));
+  await act(() => store().openSong('winter'));
+  const count = () => store().open!.score.notes.length;
+  const all = count();
+  act(() => store().undo());
+  expect(library.save).not.toHaveBeenCalled();
+
+  await act(async () => store().changeScore(remove(store().open!.score, store().open!.score.notes[0]).score));
+  expect(store().open).toMatchObject({ changes: 1, canUndo: true, canRedo: false });
+  expect(count()).toBe(all - 1);
+  expect(store().open!.musicXml).toContain('<rest/>');
+  expect(library.kept.get('winter')!.edits?.Beginner?.present?.changes).toBe(1);
+
+  act(() => store().changeSettings({ difficulty: 'Intermediate' }));
+  expect(store().open).toMatchObject({ changes: 0, canUndo: false });
+  act(() => store().changeSettings({ difficulty: 'Beginner' }));
+  act(() => store().undo());
+  expect(store().open).toMatchObject({ changes: 0, canUndo: false, canRedo: true });
+  expect(count()).toBe(all);
+  act(() => store().redo());
+  expect(count()).toBe(all - 1);
+  await act(async () => store().resetScore());
+  expect(store().open).toMatchObject({ changes: 0, canUndo: true });
+  expect(count()).toBe(all);
+});
+
+test('lists, renames and deletes songs, including the open one', async () => {
+  const { store } = setUp(fakeLibrary(sampleProject({ id: 'a' }), sampleProject({ id: 'b' })));
+  await act(() => store().openSong('a'));
+  await act(() => store().readSongs());
+  expect(store().songs).toHaveLength(2);
+  await act(() => store().renameSong('a', 'Slow'));
+  expect(store().songs![0].title).toBe('Slow');
+  expect(store().open!.project.title).toBe('Slow');
+  await act(() => store().deleteSong('b'));
+  expect(store().open).toBeDefined();
+  await act(() => store().deleteSong('a'));
+  expect(store().songs).toEqual([]);
   expect(store().open).toBeUndefined();
+});
+
+test('warns while a song is not saved, and tries again after another is deleted', async () => {
+  const library = fakeLibrary(sampleProject({ id: 'old' }));
+  library.save.mockRejectedValueOnce(new DOMException('', 'QuotaExceededError'));
+  vi.mocked(openPracticeFile).mockResolvedValue(sampleProject());
+  const { store, begin, path } = setUp(library);
+  await act(() => store().openFile(new File([], 'a.counterpart')));
+  expect(store().saving).toBe('no-space');
+  expect(closingWarns()).toBe(true);
+
+  // Starting another song would lose this one.
+  vi.stubGlobal('confirm', () => false);
+  await begin();
+  await act(() => store().openFile(new File([], 'b.counterpart')));
+  expect(path()).toBe('/songs/winter/practice');
+  vi.unstubAllGlobals();
+
+  await act(() => store().deleteSong('old'));
+  expect(store().saving).toBe('saved');
+  expect(store().songs!.map((s) => s.id)).toEqual(['winter']);
 });

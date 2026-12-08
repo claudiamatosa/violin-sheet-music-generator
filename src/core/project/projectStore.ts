@@ -2,6 +2,7 @@ import { createContext, use } from 'react';
 import { useOutletContext } from 'react-router';
 import type { FailureReason, LogEntry, Progress } from '@/core/engine/types';
 import type { Score } from '@/core/score/types';
+import type { SavedSong } from './library';
 import type { Source } from './sources';
 import type { PracticeSettings, Project } from './types';
 
@@ -14,26 +15,44 @@ export interface Job {
 }
 
 export interface Problem {
-  reason: FailureReason;
+  reason: FailureReason | 'song-not-found';
   retry?: Source;
 }
 
+/** Whether the open song is safely in this browser. The last two need the user's help. */
+export type SaveStatus = 'saved' | 'saving' | 'no-space' | 'blocked';
+
 export interface OpenProject {
   project: Project;
+  /** At the chosen difficulty, with any changes. */
   score: Score;
   musicXml: string;
-  openedFromFile: boolean;
+  /** Changes since the score was generated. */
+  changes: number;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 export interface ProjectStore {
   job?: Job;
   problem?: Problem;
   open?: OpenProject;
+  saving: SaveStatus;
+  /** Saved songs, latest first, once they have been read. */
+  songs?: SavedSong[];
   process: (source: Source) => Promise<void>;
   openFile: (file: File) => Promise<void>;
+  openSong: (id: string) => Promise<void>;
+  readSongs: () => Promise<void>;
+  renameSong: (id: string, title: string) => Promise<void>;
+  deleteSong: (id: string) => Promise<void>;
   changeSettings: (settings: Partial<PracticeSettings>) => void;
-  save: (position?: number) => void;
-  discard: () => void;
+  changeScore: (score: Score) => void;
+  undo: () => void;
+  redo: () => void;
+  resetScore: () => void;
+  /** Downloads the open song as a .counterpart file. */
+  saveFile: () => void;
 }
 
 export const ProjectContext = createContext<ProjectStore | undefined>(undefined);

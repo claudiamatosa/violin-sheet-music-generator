@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
 import { Icon } from '@/design-system/components/Icon/Icon';
+import { InfoNote } from '@/design-system/components/InfoNote/InfoNote';
 import { useT } from '@/i18n/useT';
 import './OutputOverview.css';
 
-export function OutputOverview({ children }: { children?: ReactNode }) {
+export function OutputOverview() {
   const t = useT();
   return (
     <aside className="overview" aria-labelledby="overview-title">
@@ -31,11 +31,9 @@ export function OutputOverview({ children }: { children?: ReactNode }) {
         <h3>{t('overview.backing')}</h3>
         <p>{t('overview.backingText')}</p>
       </section>
-      <section className="quality-note">
-        <h3>{t('overview.note')}</h3>
-        <p>{t('overview.noteText')}</p>
-      </section>
-      {children}
+      <InfoNote title={t('overview.note')} heading="h3">
+        {t('overview.noteText')}
+      </InfoNote>
     </aside>
   );
 }

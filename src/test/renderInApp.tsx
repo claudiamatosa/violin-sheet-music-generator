@@ -10,11 +10,19 @@ import { I18nProvider } from '@/i18n/I18nProvider';
 /** Renders part of a page with English text, a route and a project store that only records what it is asked. */
 export function renderInApp(ui: ReactNode, { path = '/', ...state }: { path?: string } & Partial<ProjectStore> = {}) {
   const store = {
+    saving: 'saved' as const,
     process: vi.fn<ProjectStore['process']>(),
     openFile: vi.fn<ProjectStore['openFile']>(),
+    openSong: vi.fn<ProjectStore['openSong']>(),
+    readSongs: vi.fn<ProjectStore['readSongs']>(),
+    renameSong: vi.fn<ProjectStore['renameSong']>(),
+    deleteSong: vi.fn<ProjectStore['deleteSong']>(),
     changeSettings: vi.fn<ProjectStore['changeSettings']>(),
-    save: vi.fn<ProjectStore['save']>(),
-    discard: vi.fn<ProjectStore['discard']>(),
+    changeScore: vi.fn<ProjectStore['changeScore']>(),
+    undo: vi.fn<ProjectStore['undo']>(),
+    redo: vi.fn<ProjectStore['redo']>(),
+    resetScore: vi.fn<ProjectStore['resetScore']>(),
+    saveFile: vi.fn<ProjectStore['saveFile']>(),
     ...state,
   };
   const router = createMemoryRouter(

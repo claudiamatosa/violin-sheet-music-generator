@@ -1,23 +1,15 @@
+import { SwitchPanel } from '@/design-system/components/SwitchPanel/SwitchPanel';
 import { useT } from '@/i18n/useT';
-import './FollowNotes.css';
 
 export function FollowNotes({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   const t = useT();
   return (
-    <section className="follow">
-      <header>
-        <h2 id="follow-title">{t('practice.follow')}</h2>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-labelledby="follow-title"
-          onClick={() => onChange(!on)}
-        >
-          {t(on ? 'practice.on' : 'practice.off')}
-        </button>
-      </header>
-      <p>{t('practice.followHint')}</p>
-    </section>
+    <SwitchPanel
+      title={t('practice.follow')}
+      hint={t('practice.followHint')}
+      on={on}
+      state={t(on ? 'switch.on' : 'switch.off')}
+      onChange={onChange}
+    />
   );
 }
