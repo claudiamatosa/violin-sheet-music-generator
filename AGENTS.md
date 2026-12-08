@@ -28,6 +28,7 @@ When you do this:
 - Use the same names for components, variants and states, such as `Play button` with `Surface=Backing` and `<PlayButton surface="backing">`.
 - Edit the main component in the design kit, not copies on the screens. Keep colours, spacing and radii linked to variables.
 - Change tokens in Figma, export them to `src/design-system/tokens/figma-tokens.json`, then run `npm run tokens`. Never edit `tokens.css`.
+- Screens on "Final Design" are grouped by device and flow, with codes such as C3 and labelled arrows. Put a new screen in its group, with an arrow to it, and keep the overview map right.
 - Say in your summary what you changed in Figma and what still differs.
 
 ## Code
