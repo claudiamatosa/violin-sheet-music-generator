@@ -58,25 +58,6 @@
   text-transform: uppercase;
 }
 
-.sidebar__foot {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  margin-top: auto;
-  padding: var(--space-12) var(--space-4) 0;
-  border-top: 1px solid var(--nav-selected-background);
-  font:
-    600 0.625rem / 1.6 'Inter Variable',
-    sans-serif;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.sidebar__foot svg {
-  width: 14px;
-  height: 14px;
-}
-
 .workspace {
   display: flex;
   flex-direction: column;
@@ -193,8 +174,7 @@ main {
     grid-column: 1 / -1;
   }
 
-  .sidebar__heading,
-  .sidebar__foot {
+  .sidebar__heading {
     display: none;
   }
 

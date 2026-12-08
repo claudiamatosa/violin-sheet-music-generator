@@ -1,5 +1,6 @@
 import { AppShell } from '@/app/components/layout/AppShell/AppShell';
 import { BackToReview } from '@/app/components/navigation/BackToReview/BackToReview';
+import { useSongRename } from '@/app/hooks/useSongRename';
 import { useOpenProject } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
 import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
@@ -11,6 +12,7 @@ export function EditPage() {
   const t = useT();
   const { project } = useOpenProject();
   const isSmall = useMediaQuery(SMALL_SCREEN);
+  const { renameButton, renameForm } = useSongRename();
   return (
     <AppShell
       withSong
@@ -19,7 +21,15 @@ export function EditPage() {
       headerAction={<BackToReview />}
       eyebrow={t('edit.eyebrow')}
       title={t('edit.title', { title: project.title })}
-      titleBadge={!isSmall && <ChangeStatus />}
+      titleForm={isSmall ? undefined : renameForm}
+      titleBadge={
+        !isSmall && (
+          <>
+            {renameButton}
+            <ChangeStatus />
+          </>
+        )
+      }
       intro={t(isSmall ? 'edit.introSmall' : 'edit.intro')}
     >
       {isSmall ? <BiggerScreenNotice /> : <EditorWorkspace />}

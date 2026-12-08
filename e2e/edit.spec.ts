@@ -141,6 +141,29 @@ test('plays from the selected note with the original recording', async ({ page }
   await expect(page.locator('.current-note').first()).toBeVisible();
 });
 
+test('renames the song without losing the selection, changes or playback', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).press('ArrowRight');
+  await score(page).press('ArrowUp');
+  await button(page, 'Play').click();
+  await expect(button(page, 'Pause')).toBeVisible();
+  await button(page, 'Rename northbound').click();
+  const name = page.getByLabel('Song name');
+  await name.fill('Slow version');
+  await name.press('ControlOrMeta+z');
+  await name.fill('Slow version');
+  await name.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit Slow version' })).toBeVisible();
+  await expect(button(page, 'Rename Slow version')).toBeFocused();
+  await expect(button(page, 'Pause')).toBeVisible();
+  await expect(panel(page)).toContainText('A4');
+  await expect(changes(page)).toHaveText('1 CHANGE');
+  await saved(page);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit Slow version' })).toBeVisible();
+  await expect(changes(page)).toHaveText('1 CHANGE');
+});
+
 test('works by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Needs a touch screen');
   await reachReview(page);

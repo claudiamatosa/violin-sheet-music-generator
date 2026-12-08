@@ -70,9 +70,6 @@ export function AppShell({
         <SongsLink />
         <p className="sidebar__heading">{t('workflow.heading')}</p>
         <WorkflowNav />
-        <p className="sidebar__foot">
-          <Icon name="signal" /> {t('app.tagline')}
-        </p>
       </aside>
       <div className="workspace">
         <header className="workspace__header">

@@ -49,6 +49,12 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.goto('/?engine=ok#/songs/missing/review');
     await page.getByRole('alert').waitFor();
   },
+  'renaming in the editor': async (page) => {
+    await screens.editor(page);
+    if (test.info().project.name === 'phone') return;
+    await page.getByRole('button', { name: 'Rename northbound' }).click();
+    await page.getByLabel('Song name').waitFor();
+  },
   repeats: async (page) => {
     await screens.editor(page);
     if (test.info().project.name === 'phone') return;

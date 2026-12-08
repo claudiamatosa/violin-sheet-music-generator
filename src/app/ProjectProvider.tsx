@@ -216,11 +216,13 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
     const score = applyHistory(generated, history);
     return {
       score,
-      musicXml: toMusicXml(score, title, t('score.part')),
       performance: perform(score, grid, duration, followScore),
       leavesRecording: leavesRecording(score),
     };
-  }, [generated, history, title, grid, duration, followScore, t]);
+  }, [generated, history, grid, duration, followScore]);
+  // Apart from the rest, so that renaming a song does not stop playback.
+  const score = written?.score;
+  const sheet = useMemo(() => score && { musicXml: toMusicXml(score, title, t('score.part')) }, [score, title, t]);
 
   // Most edits leave the recordings as they are, so they are only cut again when the cuts change.
   const cuts = JSON.stringify([written?.performance.cuts, written?.performance.duration]);
@@ -232,9 +234,11 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
   return (
     project &&
     written &&
+    sheet &&
     tracks && {
       project,
       ...written,
+      ...sheet,
       tracks,
       changes: changeCount(history),
       canUndo: Boolean(history?.past.length),

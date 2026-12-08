@@ -402,6 +402,20 @@ test('undoes and redoes from the toolbar and the keyboard', async () => {
   expect(store.redo).toHaveBeenCalledTimes(3);
 });
 
+test('renames the song in place of the title', async () => {
+  const { user, store, press } = setUp();
+  await press('Rename Winter Song');
+  const name = screen.getByRole('textbox', { name: 'Song name' });
+  expect(name).toHaveFocus();
+  // Undo belongs to the name while it is being typed.
+  fireEvent.keyDown(name, { key: 'z', metaKey: true });
+  expect(store.undo).not.toHaveBeenCalled();
+  await user.clear(name);
+  await user.type(name, 'Spring Song{Enter}');
+  expect(store.renameSong).toHaveBeenCalledExactlyOnceWith('winter', 'Spring Song');
+  expect(screen.getByRole('button', { name: 'Rename Winter Song' })).toHaveFocus();
+});
+
 test('asks before resetting', async () => {
   const { press, store } = setUp(undefined, { changes: 1, canUndo: true });
   await press('Reset score');
