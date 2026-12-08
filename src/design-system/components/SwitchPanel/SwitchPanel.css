@@ -36,3 +36,11 @@
 .switch-panel button[aria-checked='true'] {
   background: var(--status-follow-active);
 }
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .switch-panel button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

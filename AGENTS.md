@@ -33,7 +33,35 @@ When you do this:
 ## Code
 
 - Pages go in `src/app/pages`, logic in `src/core`, and reusable interface parts in `src/design-system`. `src/core` never imports from `src/app`.
+- A part used by one page sits in that page's folder. `src/app/components` and `src/app/hooks` are only for what several pages share.
+- A component that knows nothing about songs or scores belongs in `src/design-system`, with a story and a matching Figma component. It takes its text as props.
 - Fix what Biome reports. If a rule is wrong for one line, use `biome-ignore` with the reason.
 - One component per file, in its own folder with its CSS and, where useful, a story.
 - All text goes in `src/i18n/en.json`.
-- Put unit tests beside the file they cover, using the helpers in `src/test`. Cover new flows and their error states in `e2e`. Before finishing, run `npm run format`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run e2e`.
+
+## Songs and scores
+
+- Every change to a score goes through `src/core/score/edit.ts`, which keeps measures full. Nothing else edits notes.
+- `performance.ts` decides what is heard and when. Playback, clicks and audio exports all follow it.
+- Songs are saved in people's browsers and in `.counterpart` files, so old ones must keep opening. New fields are optional. If an older app couldn't read a file, raise `VERSION` in `practiceFile.ts`, and test that earlier versions still open.
+
+## Accessibility
+
+Aim for WCAG 2.2 AAA. `e2e/quality.spec.ts` checks every screen, and new screens join its list.
+
+- Text needs 7:1 contrast. Change the colour in Figma, then export it.
+- Anything that can be dragged also works with buttons and the keyboard.
+- Targets are at least 44 px for touch, set in the component's own CSS with `pointer: coarse`. With a mouse, editor tools stay at 36 px so the toolbar fits on one row.
+- A button's accessible name includes the words it shows.
+
+## Memory
+
+A recording takes about 20 MB a minute in memory for each copy, and the audio models take 264 MB.
+
+- Make copies of recordings only when they are heard or exported, as `lazyTrack` and `arrangeTracks` do.
+- Keep long work in the worker and end it with `terminate()`, which is what frees the models.
+- `e2e/performance.spec.ts` fails if copies are left behind.
+
+## Before finishing
+
+Put unit tests beside the file they cover, using the helpers in `src/test`. Cover new flows and their error states in `e2e`. Then run `npm run format`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run e2e`. Commit only if every one of them succeeds: check their exit codes, not just their output. Pushing to `main` deploys the app.

@@ -15,12 +15,15 @@ export function lazyTrack(sampleRate: number, make: () => Float32Array[]): Track
   };
 }
 
-/** Plays several tracks in step, so each can be faded in or out without stopping. */
+/**
+ * Plays several tracks in step, so each can be faded in or out without stopping.
+ * A track is only loaded once it is heard: each copy of a song takes about 75 MB.
+ */
 export class Player {
   private context?: AudioContext;
   private buffers = new Map<string, AudioBuffer>();
   private gains = new Map<string, GainNode>();
-  private sources: AudioBufferSourceNode[] = [];
+  private sources = new Map<string, AudioBufferSourceNode>();
   private startedAt = 0;
   private offset = 0;
   private levels: Record<string, number> = {};
@@ -42,6 +45,7 @@ export class Player {
     this.levels = levels;
     for (const [name, gain] of this.gains)
       gain.gain.setTargetAtTime(levels[name] ?? 0, this.context!.currentTime, 0.02);
+    if (this.playing) this.startTracks();
   }
 
   async play() {
@@ -51,13 +55,9 @@ export class Player {
     await context.resume();
     if (this.playing || !this.wanted) return;
     if (this.offset >= this.duration - 0.05) this.offset = 0;
-    this.startedAt = context.currentTime + 0.05;
-    for (const name of Object.keys(this.tracks)) {
-      const source = new AudioBufferSourceNode(context, { buffer: this.buffer(name) });
-      source.connect(this.gain(name));
-      source.start(this.startedAt, this.offset);
-      this.sources.push(source);
-    }
+    this.startTracks((when) => {
+      this.startedAt = when;
+    });
     this.playing = true;
   }
 
@@ -65,8 +65,8 @@ export class Player {
     this.wanted = false;
     this.offset = this.position;
     this.playing = false;
-    for (const source of this.sources) source.stop();
-    this.sources = [];
+    for (const source of this.sources.values()) source.stop();
+    this.sources.clear();
   }
 
   seek(seconds: number) {
@@ -82,6 +82,21 @@ export class Player {
     this.context = undefined;
     this.buffers.clear();
     this.gains.clear();
+  }
+
+  /** Starts every audible track that is not playing yet, in time with the rest. */
+  private startTracks(begin?: (when: number) => void) {
+    const names = Object.keys(this.tracks).filter((name) => this.levels[name] && !this.sources.has(name));
+    // Preparing a track can take a moment, so the starting time is chosen afterwards.
+    const buffers = names.map((name) => this.buffer(name));
+    const when = this.context!.currentTime + 0.05;
+    begin?.(when);
+    for (const [i, name] of names.entries()) {
+      const source = new AudioBufferSourceNode(this.context!, { buffer: buffers[i] });
+      source.connect(this.gain(name));
+      source.start(when, this.offset + when - this.startedAt);
+      this.sources.set(name, source);
+    }
   }
 
   private buffer(name: string) {

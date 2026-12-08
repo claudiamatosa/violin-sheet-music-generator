@@ -19,6 +19,7 @@ import {
   toggleTie,
 } from '@/core/score/edit';
 import { barLengthOf, isNote, itemAt, itemsOf } from '@/core/score/items';
+import { leavesRecording } from '@/core/score/performance';
 import { isPlayable, pitchAt, shiftPitch, spell, staffPlace } from '@/core/score/spelling';
 import type { Alter, Finger, Loudness, Mark, MeasureSign, ScoreItem, Span } from '@/core/score/types';
 import { useT } from '@/i18n/useT';
@@ -34,6 +35,9 @@ export interface Draft {
   alter?: Alter;
 }
 
+/** These end a measure without changing what comes next. */
+const BAR_LINES: ReadonlySet<MeasureSign> = new Set<MeasureSign>(['double-bar', 'final-bar']);
+
 export const MIDDLE_LINE = 4 * 7 + 6;
 
 /** The smallest move that makes sense for something this long. */
@@ -47,12 +51,15 @@ export function draftPitch({ place, alter }: Draft, fifths: number) {
 /** Everything the toolbar, panel, keyboard and dragging can do to the score. */
 export function useScoreEditor() {
   const t = useT();
-  const { changeScore, ...store } = useProjectStore();
-  const { score } = useOpenProject();
+  const { changeScore, changeSettings, ...store } = useProjectStore();
+  const { project, score } = useOpenProject();
+  const follows = Boolean(project.settings.followScore);
   const { fifths } = score.key;
   const [position, setPosition] = useState<number>();
   const [draft, setDraft] = useState<Draft>();
   const [message, setMessage] = useState<string>();
+  /** The last change moved the score away from the recording. */
+  const [offersBacking, setOffersBacking] = useState(false);
   const item = draft || position === undefined ? undefined : itemAt(score, position);
   const note = item && isNote(item) ? item : undefined;
 
@@ -62,11 +69,12 @@ export function useScoreEditor() {
     if (removed) return t('message.removed', { count: removed });
     return shortened ? t('message.shortened', { count: shortened }) : undefined;
   };
-  const apply = (edit: Edit, text?: string) => {
+  const apply = (edit: Edit, text?: string, leavesRecording = false) => {
     if (edit.score === score) return;
     changeScore(edit.score);
     setPosition(edit.at);
     setMessage(text ?? cost(edit));
+    setOffersBacking(leavesRecording && !follows);
   };
   const select = (next?: number) => {
     setPosition(next);
@@ -78,6 +86,13 @@ export function useScoreEditor() {
     note,
     draft,
     message,
+    offersBacking: Boolean(message) && offersBacking,
+    /** Rearranges the recordings to match the score. */
+    adjustBacking: () => {
+      changeSettings({ followScore: true });
+      setMessage(t('message.adjusted'));
+      setOffersBacking(false);
+    },
     select,
 
     /** Goes to the next or previous note or rest. */
@@ -124,9 +139,12 @@ export function useScoreEditor() {
 
     toggleMark: (mark: Mark) => {
       if (!item) return;
-      const isNew = !item.marks?.includes(mark);
-      const text = isNew && (mark === 'hold' || mark === 'break') ? t(`message.${mark}`) : undefined;
-      apply(toggleMark(score, item, mark), text);
+      const leaves = !item.marks?.includes(mark) && (mark === 'hold' || mark === 'break');
+      apply(
+        toggleMark(score, item, mark),
+        leaves ? t(follows ? 'message.follows' : 'message.pause') : undefined,
+        leaves,
+      );
     },
     setFinger: (finger: Finger) => note && apply(setFinger(score, note, finger)),
     setLoudness: (loudness: Loudness) => {
@@ -147,8 +165,8 @@ export function useScoreEditor() {
       if (!item) return;
       const edit = toggleSign(score, item, sign);
       const isNew = edit.score.signs?.[measureOf(score, item)]?.includes(sign);
-      const changesOrder = sign !== 'double-bar' && sign !== 'final-bar';
-      apply(edit, isNew && changesOrder ? t('message.sign') : undefined);
+      const leaves = Boolean(isNew) && leavesRecording(edit.score) && !BAR_LINES.has(sign);
+      apply(edit, leaves ? t(follows ? 'message.follows' : 'message.order') : undefined, leaves);
     },
 
     /** Starts placing notes or rests, until stopAdding. */

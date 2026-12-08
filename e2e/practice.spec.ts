@@ -50,3 +50,55 @@ test('keeps the difficulty when going back to review', async ({ page }) => {
   await page.getByRole('link', { name: 'Open full score' }).click();
   await expect(page.getByTestId('difficulty')).toHaveText('Intermediate');
 });
+
+test('marks the beat while playing', async ({ page }) => {
+  await reachPractice(page);
+  const marker = page.getByTestId('beat-marker');
+  await expect(marker).toHaveCount(0);
+  await page.getByRole('button', { name: 'Play' }).click();
+  for (const beat of ['2', '3', '4', '1']) await expect(marker).toHaveAttribute('data-beat', beat);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(marker).toHaveCount(0);
+});
+
+test('spreads beats evenly through empty measures, even when they are joined', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones cannot empty a measure');
+  await reachPractice(page);
+  const workflow = page.getByRole('navigation', { name: 'Workflow' });
+  await workflow.getByRole('link', { name: 'Edit score' }).click();
+  await page.locator('.vf-note').first().waitFor();
+  const score = page.getByRole('application');
+  await score.focus();
+  // Measures 4 and 5: seconds 6 to 10.
+  for (let i = 0; i < 14; i++) await page.keyboard.press('ArrowRight');
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: 'Whole note' }).click();
+    await score.press('Delete');
+    await score.press('ArrowRight');
+  }
+  const bands = async (beats: number) => {
+    const found = [];
+    for (let beat = 0; beat < beats; beat++) {
+      await page.getByRole('slider', { name: 'Position' }).fill(String(6.1 + beat / 2));
+      await expect(page.getByTestId('measure')).toContainText(
+        `Measure ${4 + Math.floor(beat / 4)} of 6 · Beat ${(beat % 4) + 1}`,
+      );
+      const box = await page
+        .getByTestId('beat-marker')
+        .evaluate((e: HTMLElement) => ({ left: e.offsetLeft, width: e.offsetWidth }));
+      found.push(box);
+    }
+    return found;
+  };
+  const expectEven = (found: { left: number; width: number }[]) => {
+    for (const { width } of found) expect(Math.abs(width - found[0].width)).toBeLessThanOrEqual(2);
+    for (let i = 1; i < found.length; i++) expect(found[i].left).toBeGreaterThan(found[i - 1].left);
+  };
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  expectEven(await bands(4));
+  // Practice joins the two empty measures into one long rest.
+  await workflow.getByRole('link', { name: 'Practice score' }).click();
+  await page.locator('.vf-note').first().waitFor();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  expectEven(await bands(8));
+});

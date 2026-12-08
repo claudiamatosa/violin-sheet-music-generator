@@ -12,7 +12,13 @@ import { DeleteSongDialog } from '../DeleteSongDialog/DeleteSongDialog';
 import { SongNameForm } from '../SongNameForm/SongNameForm';
 import './SongRow.css';
 
-export function SongRow({ song }: { song: SavedSong }) {
+interface SongRowProps {
+  song: SavedSong;
+  /** Where song names come in the page's outline. */
+  heading?: 'h2' | 'h3';
+}
+
+export function SongRow({ song, heading: Heading = 'h3' }: SongRowProps) {
   const t = useT();
   const intl = useIntl();
   const { renameSong, deleteSong } = useProjectStore();
@@ -42,7 +48,7 @@ export function SongRow({ song }: { song: SavedSong }) {
   return (
     <li className="panel song-row">
       <div>
-        <h3 translate="no">{title}</h3>
+        <Heading translate="no">{title}</Heading>
         <p>
           {t('songs.details', {
             length: formatTime(duration),

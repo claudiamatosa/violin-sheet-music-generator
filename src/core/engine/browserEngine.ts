@@ -6,11 +6,16 @@ export const browserEngine: Engine = {
   analyse: (audio, onUpdate, signal) =>
     new Promise((resolve, reject) => {
       const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-      const finish = () => worker.terminate();
-      signal.addEventListener('abort', () => {
+      // Stopping the worker is what gives back the models' memory, so every ending goes through here.
+      const finish = () => {
+        signal.removeEventListener('abort', cancel);
+        worker.terminate();
+      };
+      const cancel = () => {
         finish();
         reject(signal.reason);
-      });
+      };
+      signal.addEventListener('abort', cancel);
       worker.onerror = (event) => {
         finish();
         reject(new EngineError('failed', event.message));

@@ -10,6 +10,7 @@ import { InfoNote } from '@/design-system/components/InfoNote/InfoNote';
 import { Notice } from '@/design-system/components/Notice/Notice';
 import { useT } from '@/i18n/useT';
 import { megabytes } from '@/shared/format';
+import { AudioTools } from './AudioTools/AudioTools';
 import './SongsPage.css';
 
 export function SongsPage() {
@@ -39,7 +40,7 @@ export function SongsPage() {
               {t('failure.song-not-found.text')}
             </Notice>
           )}
-          {songs && songs.length > 0 && <SongList songs={songs} label={t('songs.title')} />}
+          {songs && songs.length > 0 && <SongList songs={songs} label={t('songs.title')} heading="h2" />}
           {songs?.length === 0 && (
             <section className="panel songs__none">
               <h2>{t('songs.none')}</h2>
@@ -50,9 +51,12 @@ export function SongsPage() {
             </section>
           )}
         </div>
-        {songs && songs.length > 0 && (
-          <InfoNote title={t('songs.storage', { count: songs.length, size })}>{t('songs.storageHint')}</InfoNote>
-        )}
+        <div className="songs">
+          {songs && songs.length > 0 && (
+            <InfoNote title={t('songs.storage', { count: songs.length, size })}>{t('songs.storageHint')}</InfoNote>
+          )}
+          <AudioTools />
+        </div>
       </div>
     </AppShell>
   );

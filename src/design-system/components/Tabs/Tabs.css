@@ -32,3 +32,10 @@
   gap: var(--space-12);
   width: 100%;
 }
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .tabs button {
+    min-height: 44px;
+  }
+}

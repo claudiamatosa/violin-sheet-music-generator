@@ -1,7 +1,6 @@
-import { act } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { type NavigateFunction, useNavigate } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { PageEffects } from './PageEffects';
 
@@ -13,22 +12,21 @@ afterEach(() => {
   scrollTo.mockClear();
 });
 
-test('puts the song in the window title', () => {
-  const { unmount } = renderInApp(<PageEffects />, { open: sampleOpen() });
-  expect(document.title).toBe('Winter Song · Counterpart');
-  unmount();
-  renderInApp(<PageEffects />);
-  expect(document.title).toBe('Counterpart');
-});
-
-test('starts each page at the top', async () => {
+test('starts each page at the top, with its title focused', async () => {
   let navigate!: NavigateFunction;
   const Page = () => {
     navigate = useNavigate();
-    return <PageEffects />;
+    return (
+      <>
+        <PageEffects />
+        <h1 tabIndex={-1}>Title</h1>
+      </>
+    );
   };
   renderInApp(<Page />);
   scrollTo.mockClear();
+  expect(document.body).toHaveFocus();
   await act(async () => navigate('/review'));
   expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+  expect(screen.getByRole('heading')).toHaveFocus();
 });

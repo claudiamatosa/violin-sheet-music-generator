@@ -1,9 +1,14 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { fakeAudio } from '@/test/fakeAudio';
-import { Player } from './player';
+import { lazyTrack, Player } from './player';
 
 const track = { channels: [new Float32Array(10)], sampleRate: 10 };
-const setUp = () => ({ audio: fakeAudio(), player: new Player({ violin: track, backing: track }, 10) });
+const setUp = () => {
+  const audio = fakeAudio();
+  const player = new Player({ violin: track, backing: track }, 10);
+  player.setLevels({ violin: 1, backing: 0.5 });
+  return { audio, player };
+};
 afterEach(() => vi.unstubAllGlobals());
 
 test('starts every track together', async () => {
@@ -72,12 +77,25 @@ test('starts again from the beginning after the end', async () => {
   expect(audio.sounding[0].offset).toBe(0);
 });
 
-test('fades tracks in and out without stopping', async () => {
-  const { audio, player } = setUp();
+test('loads a track only once it is heard, then joins in at the right place', async () => {
+  const { audio } = setUp();
+  const load = vi.fn(() => [new Float32Array(10)]);
+  const player = new Player({ violin: track, backing: lazyTrack(10, load) }, 10);
   player.setLevels({ violin: 1 });
   await player.play();
-  expect(audio.gains.map((g) => g.level)).toEqual([1, 0]);
-  player.setLevels({ backing: 0.5 });
-  expect(audio.gains.map((g) => g.level)).toEqual([0, 0.5]);
+  expect(audio.sounding).toHaveLength(1);
+  expect(load).not.toHaveBeenCalled();
+
+  audio.now = 4.05;
+  player.setLevels({ violin: 1, backing: 0.5 });
+  expect(load).toHaveBeenCalledOnce();
   expect(audio.sounding).toHaveLength(2);
+  expect(audio.sounding[1].offset - (audio.sounding[1].at - audio.sounding[0].at)).toBeCloseTo(0);
+
+  // Silent again, but still in step.
+  player.setLevels({ violin: 1, backing: 0 });
+  player.setLevels({ violin: 1, backing: 0.5 });
+  expect(audio.gains.map((g) => g.level)).toEqual([1, 0.5]);
+  expect(audio.sounding).toHaveLength(2);
+  expect(load).toHaveBeenCalledOnce();
 });

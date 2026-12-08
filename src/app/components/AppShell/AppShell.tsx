@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Link } from 'react-router';
 import { PATHS } from '@/app/paths';
 import { Icon } from '@/design-system/components/Icon/Icon';
@@ -28,6 +28,12 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+/** The address after # is the page's own, so the link moves focus itself. */
+function skipToContent(event: { preventDefault: () => void }) {
+  event.preventDefault();
+  document.getElementById('content')!.focus();
+}
+
 export function AppShell({
   withSong = false,
   breadcrumb,
@@ -43,9 +49,16 @@ export function AppShell({
 }: AppShellProps) {
   const t = useT();
   const isSmall = useMediaQuery(SMALL_SCREEN);
+  useEffect(() => {
+    document.title = t('app.pageTitle', { page: title, app: 'Counterpart' });
+  }, [title, t]);
   const actionsInHeading = withSong && isSmall;
   return (
     <div className="shell">
+      {/* biome-ignore lint/a11y/useValidAnchor: it goes to a place on this page, but the router owns the address. */}
+      <a className="skip-link" href="#content" onClick={skipToContent}>
+        {t('app.skip')}
+      </a>
       <aside className="sidebar">
         <p className="wordmark" translate="no">
           <span>
@@ -61,26 +74,32 @@ export function AppShell({
       </aside>
       <div className="workspace">
         <header className="workspace__header">
-          <p>
+          <nav aria-label={t('app.breadcrumb')}>
             {breadcrumb ? (
               <>
                 <Link to={PATHS.songs}>{t('app.crumb')}</Link> <Icon name="chevron" />{' '}
-                <strong translate={songCrumb ? 'no' : undefined}>{breadcrumb}</strong>
+                <strong aria-current="page" translate={songCrumb ? 'no' : undefined}>
+                  {breadcrumb}
+                </strong>
               </>
             ) : (
-              t('app.crumb')
+              <span aria-current="page">{t('app.crumb')}</span>
             )}
-          </p>
+          </nav>
           <div className="workspace__actions">
             {!actionsInHeading && <FileActions song={withSong} />}
             {headerAction}
           </div>
         </header>
-        <main>
+        <main id="content" tabIndex={-1}>
           <div className="heading">
             <p className="eyebrow">{eyebrow}</p>
             <div className="heading__row">
-              <h1 className={titleForm ? 'visually-hidden' : undefined} translate={songTitle ? 'no' : undefined}>
+              <h1
+                tabIndex={-1}
+                className={titleForm ? 'visually-hidden' : undefined}
+                translate={songTitle ? 'no' : undefined}
+              >
                 {title}
               </h1>
               {titleForm ?? titleBadge}

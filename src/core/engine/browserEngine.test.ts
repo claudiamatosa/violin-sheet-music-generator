@@ -54,3 +54,12 @@ test('hands over the song and returns what the worker found', async () => {
   await expect(result).resolves.toBe(analysis);
   expect(worker.terminate).toHaveBeenCalled();
 });
+
+test('lets go of a finished worker, even if the signal is used later', async () => {
+  const controller = new AbortController();
+  const { result, worker } = start(controller.signal);
+  worker.onmessage!({ data: { type: 'done', analysis: {} } });
+  await result;
+  controller.abort();
+  expect(worker.terminate).toHaveBeenCalledOnce();
+});

@@ -1,0 +1,72 @@
+import { expect, type Page, test } from '@playwright/test';
+import { strToU8, zipSync } from 'fflate';
+import { openApp } from './helpers';
+
+const SECONDS = 120;
+
+/** A song long enough to notice if copies of it were left behind. */
+function longSong() {
+  const wav = new Uint8Array(44 + SECONDS * 44100 * 4);
+  const details = {
+    version: 1,
+    title: 'Long song',
+    fileName: 'long.mp3',
+    duration: SECONDS,
+    melody: Array.from({ length: 230 }, (_, i) => ({ start: i / 2, end: i / 2 + 0.45, midi: 64 + ((i * 5) % 12) })),
+    grid: { beats: Array.from({ length: 250 }, (_, i) => i / 2), beatsPerBar: 4, bpm: 120 },
+    settings: { difficulty: 'Beginner', accompaniment: 'backing', position: 0 },
+  };
+  const files = { 'project.json': strToU8(JSON.stringify(details)), 'original.wav': wav, 'backing.wav': wav };
+  return Buffer.from(zipSync(files, { level: 1 }));
+}
+
+/** Megabytes of audio and other buffers the page still holds, and how many elements. */
+async function measure(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('HeapProfiler.collectGarbage');
+  await page.waitForTimeout(300);
+  await session.send('HeapProfiler.collectGarbage');
+  const { backingStorageSize } = (await session.send('Runtime.getHeapUsage')) as unknown as Record<string, number>;
+  const { nodes } = await session.send('Memory.getDOMCounters');
+  await session.detach();
+  return { megabytes: backingStorageSize / 1e6, nodes };
+}
+
+test('does not collect copies of a song while it is used, and lets go of it at the end', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The same code runs on phones');
+  test.setTimeout(90_000);
+  await openApp(page);
+  await page
+    .getByLabel('Open saved project')
+    .setInputFiles({ name: 'long.counterpart', mimeType: 'application/octet-stream', buffer: longSong() });
+  const drawn = page.locator('.vf-note').nth(50);
+  const workflow = page.getByRole('navigation', { name: 'Workflow' });
+  await drawn.waitFor();
+  await expect(page.getByText('Saved in this browser')).toBeVisible();
+  const before = await measure(page);
+  // The original and the backing, two sides each, as decimal numbers.
+  expect(before.megabytes).toBeLessThan(1.2 * ((SECONDS * 44100 * 4 * 4) / 1e6));
+
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('button', { name: 'Play' }).click();
+    await page.waitForTimeout(400);
+    await workflow.getByRole('link', { name: 'Edit score' }).click();
+    await drawn.waitFor();
+    const score = page.getByRole('application');
+    await score.press('ArrowRight');
+    for (let n = 0; n < 8; n++) await score.press(n % 2 ? 'ArrowUp' : 'ArrowDown');
+    await workflow.getByRole('link', { name: 'Review & export' }).click();
+    await page.locator('.vf-note').first().waitFor();
+    await workflow.getByRole('link', { name: 'Practice score' }).click();
+    await drawn.waitFor();
+  }
+  const after = await measure(page);
+  expect(after.megabytes).toBeLessThan(before.megabytes + 10);
+  expect(after.nodes).toBeLessThan(before.nodes * 1.5);
+
+  await page.getByRole('link', { name: 'Your songs' }).click();
+  await page.getByRole('button', { name: 'Delete Long song' }).click();
+  await page.getByRole('button', { name: 'Delete song' }).click();
+  await expect(page.getByText('No songs yet')).toBeVisible();
+  expect((await measure(page)).megabytes).toBeLessThan(10);
+});

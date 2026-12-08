@@ -3,9 +3,9 @@ import { BackToReview } from '@/app/components/BackToReview/BackToReview';
 import { useOpenProject } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
 import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
-import { BiggerScreenNotice } from './components/BiggerScreenNotice/BiggerScreenNotice';
-import { ChangeStatus } from './components/ChangeStatus/ChangeStatus';
-import { EditorWorkspace } from './components/EditorWorkspace/EditorWorkspace';
+import { BiggerScreenNotice } from './BiggerScreenNotice/BiggerScreenNotice';
+import { ChangeStatus } from './ChangeStatus/ChangeStatus';
+import { EditorWorkspace } from './EditorWorkspace/EditorWorkspace';
 
 export function EditPage() {
   const t = useT();

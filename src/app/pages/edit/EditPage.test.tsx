@@ -26,6 +26,7 @@ function draw(score: Score): DrawnScore {
       end: i * 16 + 16,
       left: i * 160,
       right: i * 160 + 160,
+      inner: i * 160,
       top: TOP,
       gap: GAP,
     })),
@@ -268,11 +269,36 @@ test('adds repeats and jumps to the measure of the selected note', async () => {
   expect(panel()).toHaveTextContent('These apply to all of measure 1.');
   await press('End repeat');
   expect(changed().signs).toEqual({ 0: ['repeat-end'] });
-  expect(screen.getByText(/it plays straight through/)).toBeInTheDocument();
-  await press('Back to the beginning');
+  expect(screen.getByText(/playback goes straight on/)).toBeInTheDocument();
+  await press('D.C.: back to the beginning');
   expect(changed().signs).toEqual({ 0: ['double-bar', 'dc'] });
   await press('Double bar');
   expect(changed().signs).toEqual({});
+});
+
+test('offers to adjust the backing track once the score leaves it', async () => {
+  const { key, user, press, store } = setUp();
+  key('ArrowRight');
+  await user.click(screen.getByRole('tab', { name: 'Symbols' }));
+  await press('Staccato');
+  expect(screen.queryByRole('button', { name: 'Adjust backing track' })).not.toBeInTheDocument();
+  await press('Hold');
+  await press('Adjust backing track');
+  expect(store.changeSettings).toHaveBeenLastCalledWith({ followScore: true });
+  expect(screen.getByText('The backing track now follows your score.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Adjust backing track' })).not.toBeInTheDocument();
+});
+
+test('does not ask again once the backing follows the score', async () => {
+  const { project } = sampleOpen({
+    settings: { difficulty: 'Beginner', accompaniment: 'none', position: 0, followScore: true },
+  });
+  const { key, user, press } = setUp(undefined, { project });
+  key('ArrowRight');
+  await user.click(screen.getByRole('tab', { name: 'Repeats' }));
+  await press('End repeat');
+  expect(screen.getByText('Added. The backing track follows it.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Adjust backing track' })).not.toBeInTheDocument();
 });
 
 test('previews the exact note or rest that would be placed', async () => {
@@ -327,7 +353,7 @@ test('adds symbols to a note', async () => {
   await user.click(screen.getByRole('tab', { name: 'Symbols' }));
   await press('Hold');
   expect(noteAt(0).marks).toEqual(['hold']);
-  expect(screen.getByText(/it won’t stop here/)).toBeInTheDocument();
+  expect(screen.getByText(/playback won’t either/)).toBeInTheDocument();
   await press('Second finger');
   expect(noteAt(0).finger).toBe(2);
   await press('Loud');
@@ -400,10 +426,16 @@ test('zooms between sensible limits', async () => {
   expect(screen.getByText('100%')).toBeInTheDocument();
 });
 
-test('plays from the selected note, with the recording if wanted', async () => {
-  const { key, press, user } = setUp();
+test('plays from the selected note, with any of the tracks', async () => {
+  const { key, press, user, store } = setUp();
   key('ArrowRight', 'ArrowRight', 'ArrowRight');
-  await user.click(screen.getByRole('switch', { name: 'Hear the original' }));
+  for (const [name, accompaniment] of [
+    ['Original mix', 'original'],
+    ['Cleaned backing', 'backing'],
+  ]) {
+    await user.click(screen.getByRole('radio', { name }));
+    expect(store.changeSettings).toHaveBeenLastCalledWith({ accompaniment });
+  }
   await press('Play from here');
   expect(screen.getByTestId('playback-time')).toHaveTextContent('0:01');
   expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument();

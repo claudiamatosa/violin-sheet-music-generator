@@ -16,11 +16,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 test.each([
-  ['none', [1, 0, 0]],
-  ['backing', [1, 0, 0.7]],
+  ['none', [1]],
+  ['original', [1, 0.7]],
+  ['backing', [1, 0.7]],
   ['backing-metronome', [1, 0.8, 0.7]],
-  ['metronome', [1, 0.8, 0]],
-] as const)('plays the violin with "%s"', async (accompaniment, levels) => {
+  ['metronome', [1, 0.8]],
+] as const)('plays the violin with "%s", loading nothing else', async (accompaniment, levels) => {
   const { user } = renderInApp(<PracticePage />, {
     open: sampleOpen({ settings: settings(accompaniment) }),
     path: '/practice',

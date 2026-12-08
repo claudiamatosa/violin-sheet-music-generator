@@ -22,3 +22,10 @@
 .download-row--primary:hover {
   background: var(--action-primary-hover);
 }
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .download-row {
+    min-height: 44px;
+  }
+}

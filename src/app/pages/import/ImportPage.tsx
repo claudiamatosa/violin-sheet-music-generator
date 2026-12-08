@@ -2,7 +2,7 @@ import { AppShell } from '@/app/components/AppShell/AppShell';
 import { OutputOverview } from '@/app/components/OutputOverview/OutputOverview';
 import { SongList } from '@/app/components/SongList/SongList';
 import { useSongs } from '@/app/hooks/useSongs';
-import { DropZone } from '@/app/pages/import/components/DropZone/DropZone';
+import { DropZone } from '@/app/pages/import/DropZone/DropZone';
 import { PATHS } from '@/app/paths';
 import { ACCEPTED_AUDIO } from '@/core/audio/formats';
 import { useProjectStore } from '@/core/project/projectStore';

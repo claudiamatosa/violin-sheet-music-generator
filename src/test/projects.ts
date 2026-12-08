@@ -1,6 +1,7 @@
 import type { OpenProject } from '@/core/project/projectStore';
 import type { Project } from '@/core/project/types';
 import { toMusicXml } from '@/core/score/musicxml';
+import { leavesRecording, perform } from '@/core/score/performance';
 import { makeScore } from '@/core/score/score';
 
 /** Eight bars of quarter notes at 120 beats a minute. */
@@ -21,5 +22,17 @@ export function sampleOpen(over: Partial<Project> = {}): OpenProject {
   const project = sampleProject(over);
   const score = makeScore(project.melody, project.grid, project.settings.difficulty);
   const musicXml = toMusicXml(score, project.title, 'Violin');
-  return { project, score, musicXml, changes: 0, canUndo: false, canRedo: false };
+  const performance = perform(score, project.grid, project.duration, Boolean(project.settings.followScore));
+  const { original, backing } = project;
+  return {
+    project,
+    score,
+    musicXml,
+    performance,
+    tracks: { original, backing },
+    leavesRecording: leavesRecording(score),
+    changes: 0,
+    canUndo: false,
+    canRedo: false,
+  };
 }

@@ -1,0 +1,9 @@
+.beat-marker {
+  position: absolute;
+  border-bottom: 2px solid var(--accent-brass-rule);
+  border-radius: var(--radius-3) var(--radius-3) 0 0;
+  background: linear-gradient(to top, var(--score-current-note-background), transparent);
+  opacity: 0.45;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}

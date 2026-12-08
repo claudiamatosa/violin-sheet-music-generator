@@ -25,7 +25,8 @@ vi.mock('opensheetmusicdisplay', () => ({
         const element = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'));
         element.dataset.testid = `note-${start * 16}`;
         Object.assign(element, { getBBox: () => ({ x: 10, y: 10, width: 10, height: 10 }) });
-        element.getBoundingClientRect = () => ({ top: start * 1000, bottom: start * 1000 + 10 }) as DOMRect;
+        element.getBoundingClientRect = () =>
+          ({ top: start * 1000, bottom: start * 1000 + 10, left: start * 100, width: 10 }) as DOMRect;
         const sourceNote = {
           isRest: () => rest,
           getAbsoluteTimestamp: () => ({ RealValue: start }),
@@ -38,6 +39,7 @@ vi.mock('opensheetmusicdisplay', () => ({
         [
           {
             parentSourceMeasure: { AbsoluteTimestamp: { RealValue: 0 }, Duration: { RealValue: 1 } },
+            beginInstructionsWidth: 0,
             PositionAndShape: { AbsolutePosition: { x: 0, y: 10 }, Size: { width: 40 } },
             staffEntries: [{ graphicalVoiceEntries: [{ notes }] }],
           },
@@ -103,6 +105,17 @@ test('highlights only the note being played', async () => {
   rerender(at(undefined));
   expect(highlighted()).toEqual([]);
   expect(container.querySelectorAll('.note-glow')).toHaveLength(0);
+});
+
+test('marks the beat only while playing', async () => {
+  const view = (showBeat: boolean) => (
+    <ScoreView musicXml="<xml/>" label="Full score" position={5} showBeat={showBeat} />
+  );
+  const { rerender } = render(view(false));
+  await resize(800);
+  expect(screen.queryByTestId('beat-marker')).not.toBeInTheDocument();
+  rerender(view(true));
+  expect(screen.getByTestId('beat-marker')).toHaveAttribute('data-beat', '2');
 });
 
 test.each([

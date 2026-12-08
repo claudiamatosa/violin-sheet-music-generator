@@ -56,7 +56,7 @@ The first end-to-end run needs `npx playwright install chromium-headless-shell`.
 
 `src/design-system`, `src/i18n` and `src/shared` hold the design kit, text and small helpers.
 
-Each component has its own folder with its styles and, where useful, a story. `npm run lint` enforces one component per file. Imports from other folders start with `@/`.
+A page's own components sit in its folder. Each component has its own folder with its styles and, where useful, a story. `npm run lint` enforces one component per file. Imports from other folders start with `@/`.
 
 Addresses use `#` because GitHub Pages cannot redirect paths. Each song's pages include its ID, so refreshing opens the same song.
 
@@ -72,4 +72,4 @@ This is an experiment on using a design system shared between Figma and Claude c
 
 ## Deploy
 
-Pushing to `main` tests and deploys the app to GitHub Pages, with Storybook at `/storybook`. In the repository settings, set Pages to deploy from GitHub Actions.
+Pushing to `main` runs the unit tests and the Playwright tests. If both succeed, the app is deployed to GitHub Pages, with Storybook at `/storybook`. In the repository settings, set Pages to deploy from GitHub Actions.

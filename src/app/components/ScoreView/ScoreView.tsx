@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { BeatMarker } from '../BeatMarker/BeatMarker';
 import { highlight, keepInView } from './highlight';
+import { useAnchors } from './useAnchors';
 import { useDrawnScore } from './useDrawnScore';
 import './ScoreView.css';
 
@@ -11,10 +13,14 @@ interface ScoreViewProps {
   lastBar?: number;
   /** Written position in sixteenths; the note sounding there is highlighted and kept in view. */
   position?: number;
+  /** Also mark the beat at that position. */
+  showBeat?: boolean;
 }
 
-export function ScoreView({ musicXml, label, firstBar, lastBar, position }: ScoreViewProps) {
+export function ScoreView({ musicXml, label, firstBar, lastBar, position, showBeat }: ScoreViewProps) {
   const { host, drawn } = useDrawnScore(musicXml, { firstBar, lastBar });
+  const canvas = useRef<HTMLDivElement>(null);
+  const anchors = useAnchors(drawn, canvas);
   const sounding =
     position === undefined
       ? undefined
@@ -26,5 +32,12 @@ export function ScoreView({ musicXml, label, firstBar, lastBar, position }: Scor
     return clear;
   }, [sounding]);
 
-  return <div ref={host} className="score-view" role="img" aria-label={label} />;
+  return (
+    <div ref={canvas} className="score-canvas" role="img" aria-label={label}>
+      <div ref={host} className="score-view" />
+      {showBeat && position !== undefined && (
+        <BeatMarker position={position} measures={drawn.measures} anchors={anchors} />
+      )}
+    </div>
+  );
 }

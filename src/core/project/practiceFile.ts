@@ -12,11 +12,12 @@ export function savePracticeFile(project: Project): Blob {
   const wav = ({ left, right }: Stereo) => new Uint8Array(encodeWav(left, right, SAMPLE_RATE));
   const zip = zipSync(
     {
-      'project.json': strToU8(JSON.stringify({ version: VERSION, ...details })),
+      'project.json': [strToU8(JSON.stringify({ version: VERSION, ...details })), { level: 6 }],
       'original.wav': wav(original),
       'backing.wav': wav(backing),
     },
-    { level: 1 },
+    // Recordings hardly shrink, and trying froze the page for seconds.
+    { level: 0 },
   );
   return new Blob([zip as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' });
 }

@@ -144,7 +144,7 @@ test('plays from the selected note with the original recording', async ({ page }
   await reachEditor(page);
   await score(page).focus();
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
-  await page.getByRole('switch', { name: 'Hear the original' }).click();
+  await page.getByRole('radio', { name: 'Original mix' }).check({ force: true });
   await button(page, 'Play from here').click();
   await expect(button(page, 'Pause')).toBeVisible();
   await expect(page.getByTestId('measure')).toContainText('Measure 2');
@@ -192,7 +192,7 @@ test('adds repeats, endings and jumps, which reach the exports', async ({ page }
   await page.getByRole('tab', { name: 'Repeats' }).click();
   await button(page, 'Start repeat').click();
   await button(page, 'Sign (segno)').click();
-  await expect(page.getByText(/it plays straight through/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Adjust backing track' })).toBeHidden();
   const toNextMeasure = async (notes: number) => {
     await score(page).focus();
     for (let i = 0; i < notes; i++) await page.keyboard.press('ArrowRight');
@@ -203,9 +203,9 @@ test('adds repeats, endings and jumps, which reach the exports', async ({ page }
   await toNextMeasure(4);
   await button(page, 'Second ending').click();
   await button(page, 'Double bar').click();
-  await button(page, 'Back to the sign, then play to Fine').click();
+  await button(page, 'D.S. al Fine: back to the sign, then play to Fine').click();
   await toNextMeasure(5);
-  await button(page, 'The end, after going back').click();
+  await button(page, 'Fine: the end, after going back').click();
   await button(page, 'Coda').click();
   for (const words of ['D.S. al Fine', 'Fine']) {
     await expect(page.locator('.score-view').getByText(words, { exact: true })).toBeVisible();
@@ -219,4 +219,41 @@ test('adds repeats, endings and jumps, which reach the exports', async ({ page }
   for (const part of ['direction="forward"', 'direction="backward"', '<ending number="2"', '<segno/>', '<coda/>'])
     expect(xml).toContain(part);
   expect((await download(page, 'Download PDF')).bytes.length).toBeGreaterThan(5000);
+});
+
+test('rearranges the backing track to follow a repeat', async ({ page }) => {
+  await reachEditor(page);
+  await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:12$/);
+  await score(page).press('ArrowRight');
+  await page.getByRole('tab', { name: 'Repeats' }).click();
+  await button(page, 'End repeat').click();
+  await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:12$/);
+  await button(page, 'Adjust backing track').click();
+  // The first measure is two seconds long and is now heard twice.
+  await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:14$/);
+  await page.getByRole('slider', { name: 'Position' }).fill('3');
+  await expect(page.getByTestId('measure')).toContainText('Measure 1 of 6 · Beat 3');
+
+  await page.getByRole('link', { name: 'Back to review' }).click();
+  const seconds = async () => ((await download(page, 'Cleaned backing WAV')).bytes.length - 44) / 4 / 44100;
+  expect(await seconds()).toBeCloseTo(14, 0);
+  await page.reload();
+  await page.getByRole('link', { name: 'Practice score' }).click();
+  await page.getByRole('switch', { name: 'Backing follows the score' }).click();
+  await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:12$/);
+});
+
+test('keeps the selection when the window changes size', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).press('ArrowRight');
+  await page.getByRole('tab', { name: 'Symbols' }).click();
+  await expect(panel(page)).toContainText('Selected note');
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width, height: height + 500 });
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('tab', { name: 'Symbols', selected: true })).toBeVisible();
+  await page.setViewportSize({ width: width - 60, height });
+  await page.waitForTimeout(300);
+  await expect(panel(page)).toContainText('Selected note');
+  await expect(page.locator('.selected-note')).toBeVisible();
 });

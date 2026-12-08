@@ -1,6 +1,7 @@
 import { EngineError } from './types';
 
-const CACHE = 'counterpart-models-v1';
+const PREFIX = 'counterpart-models';
+const CACHE = `${PREFIX}-v1`;
 
 // These follow each repository's main branch. A file of a different size is rejected, so update `bytes` if one changes.
 export const MODELS = {
@@ -14,15 +15,46 @@ export const MODELS = {
   },
 };
 
-/** Downloads a model once and keeps it in the browser for later visits. */
-export async function loadModel(model: { url: string; bytes: number }, onBytes: (n: number) => void) {
+interface Model {
+  url: string;
+  bytes: number;
+}
+
+/**
+ * Makes sure a model is in the browser, downloading it once. Returns how to read it, which works one time.
+ * Reading later keeps a large model out of memory until it is needed.
+ */
+export async function prepareModel(model: Model, onBytes: (n: number) => void): Promise<() => Promise<ArrayBuffer>> {
   const cache = await caches.open(CACHE).catch(() => undefined);
-  const stored = await cache?.match(model.url);
-  if (stored) {
+  const read = async () => (await cache?.match(model.url))?.arrayBuffer();
+  const readStored = async () => {
+    const bytes = await read();
+    if (!bytes) throw new EngineError('download', 'The stored model has gone');
+    return bytes;
+  };
+  if (await cache?.match(model.url)) {
     onBytes(model.bytes);
-    return stored.arrayBuffer();
+    return readStored;
   }
 
+  let bytes: Uint8Array<ArrayBuffer> | undefined = await download(model, onBytes);
+  // A full disk only means downloading again next time.
+  const isStored = await cache?.put(model.url, new Response(bytes)).then(
+    () => true,
+    () => false,
+  );
+  if (isStored) {
+    bytes = undefined;
+    return readStored;
+  }
+  return async () => {
+    const { buffer } = bytes!;
+    bytes = undefined;
+    return buffer;
+  };
+}
+
+async function download(model: Model, onBytes: (n: number) => void) {
   const bytes = new Uint8Array(model.bytes);
   let received = 0;
   try {
@@ -40,7 +72,26 @@ export async function loadModel(model: { url: string; bytes: number }, onBytes: 
   } catch (error) {
     throw new EngineError('download', String(error));
   }
-  // A full disk only means downloading again next time.
-  await cache?.put(model.url, new Response(bytes)).catch(() => undefined);
-  return bytes.buffer;
+  return bytes;
 }
+
+/** Deletes models that this version of the app no longer uses. */
+export async function removeOldModels() {
+  const current = new Set(Object.values(MODELS).map(({ url }) => url));
+  for (const name of await caches.keys()) {
+    if (name.startsWith(PREFIX) && name !== CACHE) await caches.delete(name);
+  }
+  if (!(await caches.has(CACHE))) return;
+  const cache = await caches.open(CACHE);
+  for (const request of await cache.keys()) if (!current.has(request.url)) await cache.delete(request);
+}
+
+/** The space the models take in this browser. */
+export async function storedModelBytes() {
+  if (!(await caches.has(CACHE))) return 0;
+  const urls = new Set((await (await caches.open(CACHE)).keys()).map(({ url }) => url));
+  return Object.values(MODELS).reduce((sum, { url, bytes }) => sum + (urls.has(url) ? bytes : 0), 0);
+}
+
+/** Deletes every model. They download again for the next song. Says whether there was anything to delete. */
+export const removeModels = async () => caches.delete(CACHE);

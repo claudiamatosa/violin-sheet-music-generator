@@ -16,6 +16,8 @@ export interface DrawnMeasure {
   end: number;
   left: number;
   right: number;
+  /** Where music can start, after any clef, key and time signature. */
+  inner: number;
   /** The top line of the staff, and the distance between lines. */
   top: number;
   gap: number;
@@ -95,13 +97,17 @@ function readDrawing(osmd: OpenSheetMusicDisplay): DrawnScore {
   for (const [measure] of osmd.GraphicSheet.MeasureList) {
     if (!measure) continue;
     const { parentSourceMeasure: source, PositionAndShape: shape } = measure;
+    const joined = source.multipleRestMeasures || 1;
+    // The first of several joined bars stands for all of them.
+    if (source.isReducedToMultiRest && !source.multipleRestMeasures) continue;
     const start = Math.round(source.AbsoluteTimestamp.RealValue * 16);
     const left = shape.AbsolutePosition.x * gap;
     score.measures.push({
       start,
-      end: start + Math.round(source.Duration.RealValue * 16),
+      end: start + joined * Math.round(source.Duration.RealValue * 16),
       left,
       right: left + shape.Size.width * gap,
+      inner: left + measure.beginInstructionsWidth * gap,
       top: shape.AbsolutePosition.y * gap,
       gap,
     });

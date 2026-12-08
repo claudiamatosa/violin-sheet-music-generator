@@ -8,7 +8,7 @@ import { buildBeatGrid } from '@/core/score/beats';
 import { cleanMelody, singleLine } from '@/core/score/melody';
 import type { BeatGrid, SungNote } from '@/core/score/types';
 import { detectBeats } from './beatModel';
-import { loadModel, MODELS } from './models';
+import { MODELS, prepareModel, removeOldModels } from './models';
 import { halveSampleRate, toMono } from './signal';
 import { type Analysis, EngineError, type FailureReason, type LogEntry, type Step, type Update } from './types';
 
@@ -49,12 +49,13 @@ async function analyse({ audio, pitchModelUrl }: Request): Promise<Analysis> {
   report('tools', 0);
   const { separation, beats } = MODELS;
   const total = separation.bytes + beats.bytes;
-  const separationModel = await loadModel(separation, (n) => report('tools', n / total));
-  const beatModel = await loadModel(beats, (n) => report('tools', (separation.bytes + n) / total));
+  await removeOldModels().catch(() => {});
+  const readSeparation = await prepareModel(separation, (n) => report('tools', n / total));
+  const readBeats = await prepareModel(beats, (n) => report('tools', (separation.bytes + n) / total));
 
   report('tools', 1, { id: 'log.tools' });
 
-  const { vocals, backing } = await separate(audio, separationModel);
+  const { vocals, backing } = await separate(audio, readSeparation);
   report('separate', 1, { id: 'log.separated' });
 
   report('notes', 0);
@@ -63,15 +64,15 @@ async function analyse({ audio, pitchModelUrl }: Request): Promise<Analysis> {
   report('notes', 1, { id: 'log.notes', values: { found: melody.length, tidied } });
 
   report('score', 0);
-  const grid = await findBeats(audio, beatModel);
+  const grid = await findBeats(audio, readBeats);
   report('score', 1, { id: 'log.beat', values: { bpm: Math.round(grid.bpm), beats: grid.beatsPerBar } });
   return { melody, grid, backing };
 }
 
-async function separate({ left, right }: Stereo, model: ArrayBuffer) {
+async function separate({ left, right }: Stereo, readModel: () => Promise<ArrayBuffer>) {
   const demucs = new DemucsProcessor({ ort, onProgress: ({ progress }) => report('separate', progress) });
   report('separate', 0);
-  await demucs.loadModel(model);
+  await demucs.loadModel(await readModel());
   const { vocals } = await demucs.separate(left, right);
   await demucs.session?.release();
   const backing = {
@@ -112,8 +113,8 @@ async function findMelody(vocals: Float32Array, modelUrl: string): Promise<{ mel
   return { melody, tidied: line.length - melody.length };
 }
 
-async function findBeats({ left, right }: Stereo, model: ArrayBuffer): Promise<BeatGrid> {
-  const session = await ort.InferenceSession.create(model, { executionProviders: ['webgpu'] });
+async function findBeats({ left, right }: Stereo, readModel: () => Promise<ArrayBuffer>): Promise<BeatGrid> {
+  const session = await ort.InferenceSession.create(await readModel(), { executionProviders: ['webgpu'] });
   const tensor = (data: Float32Array, dims: number[]) => new ort.Tensor('float32', data, dims);
   const { beats, downbeats } = await detectBeats(halveSampleRate(toMono(left, right)), session, tensor);
   await session.release();

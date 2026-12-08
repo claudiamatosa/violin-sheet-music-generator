@@ -6,13 +6,13 @@ import type { Project } from './types';
 import { useAutosave } from './useAutosave';
 
 /** A library whose saves finish when the test says so. */
-function setUp(first?: Project) {
+function setUp(first?: Project, makeRoom?: () => Promise<boolean>) {
   const saves: { project: Project; finish: () => void; fail: (e: Error) => void }[] = [];
   const save = vi.fn<Library['save']>(
     (project) => new Promise((finish, fail) => saves.push({ project, finish, fail })),
   );
   const library = { save } as unknown as Library;
-  const view = renderHook(({ project }) => useAutosave(library, project), {
+  const view = renderHook(({ project }) => useAutosave(library, project, makeRoom), {
     initialProps: { project: first },
   });
   return { ...view, saves, change: (project?: Project) => view.rerender({ project }) };
@@ -79,4 +79,22 @@ test('lets go of a song that was deleted', async () => {
   await act(async () => result.current.retry());
   expect(saves).toHaveLength(1);
   expect(result.current.status).toBe('saved');
+});
+
+test('makes room once when the browser is full, before troubling anyone', async () => {
+  const makeRoom = vi.fn(async () => true);
+  const { result, saves } = setUp(sampleProject(), makeRoom);
+  await act(async () => saves[0].fail(new DOMException('', 'QuotaExceededError')));
+  expect(makeRoom).toHaveBeenCalledOnce();
+  expect(result.current.status).toBe('saving');
+  await act(async () => saves[1].finish());
+  expect(result.current.status).toBe('saved');
+});
+
+test('says there is no space when making room was not enough', async () => {
+  const { result, saves } = setUp(sampleProject(), async () => true);
+  await act(async () => saves[0].fail(new DOMException('', 'QuotaExceededError')));
+  await act(async () => saves[1].fail(new DOMException('', 'QuotaExceededError')));
+  expect(saves).toHaveLength(2);
+  expect(result.current.status).toBe('no-space');
 });

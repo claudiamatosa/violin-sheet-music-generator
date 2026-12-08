@@ -1,7 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { arrangeAudio } from '@/core/audio/arrange';
 import { decodeSong } from '@/core/audio/decode';
-import { SAMPLE_RATE } from '@/core/audio/types';
+import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
+import { removeModels } from '@/core/engine/models';
 import { type Engine, EngineError, type FailureReason, type LogEntry, type Update } from '@/core/engine/types';
 import { WORTH_RETRYING } from '@/core/project/failures';
 import {
@@ -27,6 +29,7 @@ import type { Source } from '@/core/project/sources';
 import type { PracticeSettings, Project } from '@/core/project/types';
 import { useAutosave } from '@/core/project/useAutosave';
 import { toMusicXml } from '@/core/score/musicxml';
+import { type Cut, leavesRecording, perform } from '@/core/score/performance';
 import { makeScore } from '@/core/score/score';
 import { useT } from '@/i18n/useT';
 import { download } from '@/shared/download';
@@ -55,7 +58,7 @@ export function ProjectProvider({
   const running = useRef<AbortController>(null);
   const opening = useRef<string>(undefined);
   const open = useWrittenProject(project);
-  const { status: saving, alreadySaved, forget, retry } = useAutosave(library, project);
+  const { status: saving, alreadySaved, forget, retry } = useAutosave(library, project, removeModels);
   const isUnsaved = saving === 'no-space' || saving === 'blocked';
 
   // Leaving the processing page, by any route, cancels the work.
@@ -200,7 +203,8 @@ const reasonFor = (error: unknown): FailureReason => (error instanceof EngineErr
 /** Rewrites the score only when the notes or difficulty change, not on every setting. */
 function useWrittenProject(project: Project | undefined): OpenProject | undefined {
   const t = useT();
-  const { melody, grid, title = '' } = project ?? {};
+  const { melody, grid, title = '', duration = 0, original, backing } = project ?? {};
+  const followScore = Boolean(project?.settings.followScore);
   const difficulty = project?.settings.difficulty;
   const generated = useMemo(
     () => (melody && grid && difficulty ? makeScore(melody, grid, difficulty) : undefined),
@@ -208,18 +212,49 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
   );
   const history = difficulty && project?.edits?.[difficulty];
   const written = useMemo(() => {
-    if (!generated) return undefined;
+    if (!generated || !grid) return undefined;
     const score = applyHistory(generated, history);
-    return { score, musicXml: toMusicXml(score, title, t('score.part')) };
-  }, [generated, history, title, t]);
+    return {
+      score,
+      musicXml: toMusicXml(score, title, t('score.part')),
+      performance: perform(score, grid, duration, followScore),
+      leavesRecording: leavesRecording(score),
+    };
+  }, [generated, history, title, grid, duration, followScore, t]);
+
+  // Most edits leave the recordings as they are, so they are only cut again when the cuts change.
+  const cuts = JSON.stringify([written?.performance.cuts, written?.performance.duration]);
+  const tracks = useMemo(
+    () =>
+      original && backing && cuts !== '[null,null]' ? arrangeTracks(original, backing, JSON.parse(cuts)) : undefined,
+    [original, backing, cuts],
+  );
   return (
     project &&
-    written && {
+    written &&
+    tracks && {
       project,
       ...written,
+      tracks,
       changes: changeCount(history),
       canUndo: Boolean(history?.past.length),
       canRedo: Boolean(history?.future.length),
     }
   );
+}
+
+/** Cuts each recording only when something needs it, because a copy of one can take 75 MB. */
+function arrangeTracks(original: Stereo, backing: Stereo, [cuts, duration]: [Cut[], number]): OpenProject['tracks'] {
+  if (cuts.length === 1) return { original, backing };
+  const made: Partial<Record<'original' | 'backing', Stereo>> = {};
+  return {
+    get original() {
+      made.original ??= arrangeAudio(original, cuts, duration);
+      return made.original;
+    },
+    get backing() {
+      made.backing ??= arrangeAudio(backing, cuts, duration);
+      return made.backing;
+    },
+  };
 }

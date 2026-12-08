@@ -22,3 +22,10 @@
     font-size: 1rem;
   }
 }
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .text-field input {
+    height: 44px;
+  }
+}

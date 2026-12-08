@@ -44,3 +44,10 @@
   padding: 11px 18px;
   font-size: 0.875rem;
 }
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .button {
+    min-height: 44px;
+  }
+}

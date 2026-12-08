@@ -34,3 +34,11 @@
   font: var(--type-label-action);
   font-style: italic;
 }
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .editor-tool {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

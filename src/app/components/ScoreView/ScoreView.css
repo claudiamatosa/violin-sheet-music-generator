@@ -1,3 +1,7 @@
+.score-canvas {
+  position: relative;
+}
+
 .score-view {
   min-height: 120px;
 }

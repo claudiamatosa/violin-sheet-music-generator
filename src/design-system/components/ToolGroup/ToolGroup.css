@@ -40,3 +40,14 @@
 .tool-group .editor-tool {
   width: 100%;
 }
+
+/* Bigger tools for fingers leave room for fewer in a row. */
+@media (pointer: coarse) {
+  .tool-group--half {
+    grid-column: 1 / -1;
+  }
+
+  .tool-group__tools--6 {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+}

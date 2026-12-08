@@ -9,6 +9,7 @@ import { type ProjectStore, useProjectStore } from '@/core/project/projectStore'
 import type { Source } from '@/core/project/sources';
 import type { Project } from '@/core/project/types';
 import { remove } from '@/core/score/edit';
+import type { Score } from '@/core/score/types';
 import english from '@/i18n/en.json';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { download } from '@/shared/download';
@@ -301,4 +302,26 @@ test('warns while a song is not saved, and tries again after another is deleted'
   await act(() => store().deleteSong('old'));
   expect(store().saving).toBe('saved');
   expect(store().songs!.map((s) => s.id)).toEqual(['winter']);
+});
+
+test('rearranges the recordings only when asked, and only when the cuts change', async () => {
+  const side = () => new Float32Array(44100 * 16).fill(0.5);
+  const song = sampleProject({ original: { left: side(), right: side() }, backing: { left: side(), right: side() } });
+  const { store } = setUp(fakeLibrary(song));
+  await act(() => store().openSong('winter'));
+  const change = (score: Partial<Score>) => act(() => store().changeScore({ ...store().open!.score, ...score }));
+  change({ signs: { 0: ['repeat-end'] } });
+  expect(store().open).toMatchObject({ leavesRecording: true, performance: { duration: 16 } });
+  expect(store().open!.tracks.backing).toBe(song.backing);
+
+  act(() => store().changeSettings({ followScore: true }));
+  expect(store().open!.performance.duration).toBe(18);
+  const { tracks } = store().open!;
+  expect(tracks.backing.left).toHaveLength(44100 * 18);
+  expect(tracks.backing).toBe(tracks.backing);
+
+  change({ notes: store().open!.score.notes.slice(1) });
+  expect(store().open!.tracks).toBe(tracks);
+  change({ signs: {} });
+  expect(store().open!.tracks.backing).toBe(song.backing);
 });

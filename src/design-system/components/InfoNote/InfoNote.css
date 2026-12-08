@@ -8,6 +8,11 @@
   color: var(--text-instructions);
 }
 
+.info-note .button {
+  justify-self: start;
+  margin-top: var(--space-4);
+}
+
 .info-note :is(h2, h3) {
   font:
     700 0.75rem / 1.4 'Inter Variable',

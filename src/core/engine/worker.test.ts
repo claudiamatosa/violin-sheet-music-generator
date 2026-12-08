@@ -45,7 +45,11 @@ vi.mock('@spotify/basic-pitch', () => ({
   addPitchBendsToNoteEvents: () => [],
   noteFramesToTime: models.notes,
 }));
-vi.mock('./models', async (original) => ({ ...(await original<typeof import('./models')>()), loadModel: models.load }));
+vi.mock('./models', async (original) => ({
+  ...(await original<typeof import('./models')>()),
+  prepareModel: models.load,
+  removeOldModels: async () => {},
+}));
 vi.mock('./beatModel', () => ({ detectBeats: models.beats }));
 
 let replies: Reply[];
@@ -54,7 +58,7 @@ beforeEach(async () => {
   models.beats.mockResolvedValue({ beats, downbeats: beats.filter((_, i) => i % 4 === 0) });
   models.load.mockImplementation(async (model: { bytes: number }, onBytes: (n: number) => void) => {
     onBytes(model.bytes);
-    return new ArrayBuffer(1);
+    return async () => new ArrayBuffer(1);
   });
   models.separate.mockImplementation(async (left: Float32Array, right: Float32Array) => ({
     vocals: { left: left.map(() => 0.2), right: right.map(() => 0.2) },

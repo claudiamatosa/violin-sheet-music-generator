@@ -1,20 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
-import { useProjectStore } from '@/core/project/projectStore';
-import { useT } from '@/i18n/useT';
 
-/** Keeps the window title and scroll position right as pages change. */
+/** Starts each page at the top, with its title focused so screen readers say where they are. */
 export function PageEffects() {
-  const t = useT();
   const { pathname } = useLocation();
-  const { open, job } = useProjectStore();
-  const song = open?.project.title ?? job?.source.title;
-  useEffect(() => {
-    document.title = song ? t('app.songTitle', { song, app: 'Counterpart' }) : 'Counterpart';
-  }, [song, t]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page is the reason to scroll.
+  const last = useRef(pathname);
   useEffect(() => {
     window.scrollTo(0, 0);
+    // Browsers look after the first page themselves.
+    if (last.current !== pathname) document.querySelector('h1')?.focus({ preventScroll: true });
+    last.current = pathname;
   }, [pathname]);
   return null;
 }

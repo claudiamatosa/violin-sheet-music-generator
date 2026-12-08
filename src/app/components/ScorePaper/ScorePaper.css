@@ -19,7 +19,7 @@
   text-align: left;
 }
 
-.paper h3 {
+.paper :is(h2, h3) {
   font: var(--type-heading-section);
 }
 

@@ -2,6 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { chooseFile, openApp, reachEditor, reachPractice, reachReview } from './helpers';
 
+/** Off by default in axe, even when asked for WCAG's highest level. */
+const STRICTEST = { 'color-contrast-enhanced': { enabled: true }, 'identical-links-same-purpose': { enabled: true } };
+
 const chooseFirstNote = async (page: Page) => {
   await reachEditor(page);
   await page.getByRole('application').press('ArrowRight');
@@ -28,11 +31,11 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   songs: async (page) => {
     await reachReview(page);
     await page.getByRole('link', { name: 'Your songs' }).click();
-    await page.getByRole('button', { name: 'Rename northbound' }).waitFor();
+    await page.getByRole('button', { name: 'Rename northbound' }).first().waitFor();
   },
   'deleting a song': async (page) => {
     await screens.songs(page);
-    await page.getByRole('button', { name: 'Delete northbound' }).click();
+    await page.getByRole('button', { name: 'Delete northbound' }).first().click();
   },
   editor: async (page) => {
     if (test.info().project.name !== 'phone') return chooseFirstNote(page);
@@ -45,7 +48,10 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
 for (const [name, open] of Object.entries(screens)) {
   test(`${name} screen is accessible and fits the window`, async ({ page }) => {
     await open(page);
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag2aaa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .options({ rules: STRICTEST })
+      .analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
@@ -56,15 +62,16 @@ test('header fits at every width', async ({ page }) => {
   await reachPractice(page);
   for (const width of [360, 412, 701, 768, 834, 1000, 1001, 1100, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    const isCut = await page.evaluate(() => {
-      const header = document.querySelector('.workspace__header')!;
-      const crumb = header.querySelector('p')!.getBoundingClientRect();
-      const actions = header.querySelector('.workspace__actions')!.getBoundingClientRect();
-      const name = header.querySelector('strong')!.getBoundingClientRect();
-      const overlaps = crumb.right > actions.left && crumb.bottom > actions.top && crumb.top < actions.bottom;
-      return document.documentElement.scrollWidth > innerWidth || overlaps || name.width < 40;
-    });
-    expect(isCut, `${width} pixels wide`).toBe(false);
+    const isCut = () =>
+      page.evaluate(() => {
+        const header = document.querySelector('.workspace__header')!;
+        const crumb = header.querySelector('nav')!.getBoundingClientRect();
+        const actions = header.querySelector('.workspace__actions')!.getBoundingClientRect();
+        const name = header.querySelector('strong')!.getBoundingClientRect();
+        const overlaps = crumb.right > actions.left && crumb.bottom > actions.top && crumb.top < actions.bottom;
+        return document.documentElement.scrollWidth > innerWidth || overlaps || name.width < 40;
+      });
+    await expect.poll(isCut, { message: `${width} pixels wide` }).toBe(false);
   }
 });
 
@@ -74,4 +81,41 @@ test('can be used with the keyboard alone', async ({ page, isMobile }) => {
   await page.getByRole('button', { name: 'Play' }).focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: 'Pause' })).toBeFocused();
+});
+
+test('everything a finger presses is big enough', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'Needs a touch screen');
+  for (const name of ['import', 'review', 'editor', 'practice', 'songs']) {
+    await screens[name](page);
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('a, button, label.button, .choice__option span')]
+        .map((element) => ({ element, box: element.getBoundingClientRect() }))
+        .filter(
+          ({ element, box }) => box.width > 0 && !element.matches('.skip-link') && (box.width < 44 || box.height < 44),
+        )
+        .map(({ element, box }) => `${element.ariaLabel ?? element.textContent} ${box.width}x${box.height}`),
+    );
+    expect(small, name).toEqual([]);
+  }
+});
+
+test('moves focus to each new page, and never behind the playback bar', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones have no keyboard');
+  await reachEditor(page);
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  await expect(page).toHaveTitle('Edit northbound · Counterpart');
+  await page.setViewportSize({ width: 1280, height: 600 });
+  for (let i = 0; i < 45; i++) {
+    await page.keyboard.press('Tab');
+    const hidden = await page.evaluate(() => {
+      const bar = document.querySelector('.transport')!;
+      const focused = document.activeElement!;
+      const box = focused.getBoundingClientRect();
+      const isTall = box.height > innerHeight / 2;
+      return !bar.contains(focused) && !isTall && box.height > 0 && box.bottom > bar.getBoundingClientRect().top + 1
+        ? focused.outerHTML.slice(0, 120)
+        : '';
+    });
+    expect(hidden).toBe('');
+  }
 });

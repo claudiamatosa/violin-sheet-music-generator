@@ -84,3 +84,10 @@
     text-overflow: ellipsis;
   }
 }
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .workflow__step {
+    min-height: 44px;
+  }
+}

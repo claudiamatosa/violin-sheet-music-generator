@@ -36,3 +36,11 @@
   background: var(--audio-waveform-grid);
   color: var(--audio-waveform-unplayed);
 }
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .play-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

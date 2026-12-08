@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
 import { decodeOwnWav } from '@/core/audio/wav';
-import { sampleProject } from '@/test/projects';
+import { sampleOpen } from '@/test/projects';
 import { type AudioExport, audioExport } from './audioExport';
 
 const side = () => new Float32Array(44100).fill(0.25);
-const project = sampleProject({ duration: 1, backing: { left: side(), right: side() } });
-const read = async (kind: AudioExport) => decodeOwnWav(new Uint8Array(await audioExport(project, kind).arrayBuffer()));
+const open = sampleOpen({ duration: 1, backing: { left: side(), right: side() } });
+const read = async (kind: AudioExport) => decodeOwnWav(new Uint8Array(await audioExport(open, kind).arrayBuffer()));
 const loudest = (samples: Float32Array) => samples.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
 // Between the clicks at 0 and 0.5 seconds.
 const QUIET = 15000;

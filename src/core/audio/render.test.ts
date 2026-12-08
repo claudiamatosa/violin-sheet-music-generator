@@ -2,12 +2,12 @@ import { expect, test } from 'vitest';
 import { mixStereo, renderMetronome, renderViolin } from './render';
 import { encodeWav } from './wav';
 
-const grid = { beats: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4], beatsPerBar: 4, bpm: 120 };
+const clicks = [0, 0.5, 1, 1.5, 2, 2.5].map((time, i) => ({ time, strong: i % 4 === 0 }));
 const peak = (x: Float32Array, from: number, to: number, rate: number) =>
   x.slice(from * rate, to * rate).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 
 test('plays the violin where notes are written and is silent elsewhere', () => {
-  const audio = renderViolin([{ start: 4, length: 4, midi: 69 }], grid, 3, 8000);
+  const audio = renderViolin([{ start: 0.5, end: 1, midi: 69 }], 3, 8000);
   expect(audio).toHaveLength(24000);
   expect(peak(audio, 0, 0.5, 8000)).toBe(0);
   expect(peak(audio, 0.6, 0.9, 8000)).toBeGreaterThan(0.05);
@@ -15,7 +15,7 @@ test('plays the violin where notes are written and is silent elsewhere', () => {
 });
 
 test('clicks on every beat, louder at the start of the bar', () => {
-  const audio = renderMetronome(grid, 3, 8000);
+  const audio = renderMetronome(clicks, 3, 8000);
   expect(peak(audio, 0.5, 0.55, 8000)).toBeGreaterThan(0.1);
   expect(peak(audio, 0.3, 0.45, 8000)).toBeLessThan(0.01);
   expect(peak(audio, 2, 2.05, 8000)).toBeGreaterThan(peak(audio, 0.5, 0.55, 8000));

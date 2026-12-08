@@ -1,6 +1,8 @@
 import { createContext, use } from 'react';
 import { useOutletContext } from 'react-router';
+import type { Stereo } from '@/core/audio/types';
 import type { FailureReason, LogEntry, Progress } from '@/core/engine/types';
+import type { Performance } from '@/core/score/performance';
 import type { Score } from '@/core/score/types';
 import type { SavedSong } from './library';
 import type { Source } from './sources';
@@ -27,6 +29,12 @@ export interface OpenProject {
   /** At the chosen difficulty, with any changes. */
   score: Score;
   musicXml: string;
+  /** How the score is played back. */
+  performance: Performance;
+  /** The recordings, arranged like the performance. */
+  tracks: { readonly original: Stereo; readonly backing: Stereo };
+  /** The score has repeats, jumps or pauses that the recording does not. */
+  leavesRecording: boolean;
   /** Changes since the score was generated. */
   changes: number;
   canUndo: boolean;

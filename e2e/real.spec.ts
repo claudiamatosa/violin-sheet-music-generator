@@ -9,6 +9,8 @@ test('makes a score with the real audio models @real', async ({ page }) => {
   // Whichever comes first, so a failure is reported at once.
   await expect(page.getByText('Ready to export').or(page.getByRole('alert'))).toBeVisible({ timeout: 14 * 60_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);
+  // The models' memory goes with their worker.
+  expect(page.workers()).toHaveLength(0);
   await expect(
     page
       .getByRole('img', { name: /Score preview/ })

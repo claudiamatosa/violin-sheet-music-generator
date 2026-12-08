@@ -1,3 +1,18 @@
+.skip-link {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-8);
+  left: var(--space-8);
+  padding: var(--space-10) var(--space-16);
+  border-radius: var(--radius-3);
+  background: var(--surface-card);
+  font: var(--type-label-action);
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
 .shell {
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
@@ -81,7 +96,7 @@
   font-size: 0.8125rem;
 }
 
-.workspace__header p {
+.workspace__header nav {
   display: flex;
   flex: 1 1 150px;
   align-items: center;
@@ -118,6 +133,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-primary);
+}
+
+:is(main, h1):focus {
+  outline: none;
+}
+
+.heading > p {
+  max-width: 80ch;
 }
 
 main {
@@ -186,5 +209,14 @@ main {
 
   .heading h1 {
     font-size: 2rem;
+  }
+}
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .workspace__header nav a {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
   }
 }

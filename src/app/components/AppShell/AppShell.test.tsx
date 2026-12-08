@@ -54,3 +54,16 @@ test('never translates the name of a song', () => {
   expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('translate', 'no');
   expect(screen.getByText('Winter')).toHaveAttribute('translate', 'no');
 });
+
+test('names the window after the page', () => {
+  renderInApp(<AppShell {...props}>Content</AppShell>);
+  expect(document.title).toBe('Winter Song · Counterpart');
+});
+
+test('lets the keyboard skip the menu', async () => {
+  const { user } = renderInApp(<AppShell {...props}>Content</AppShell>);
+  await user.tab();
+  expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('main')).toHaveFocus();
+});

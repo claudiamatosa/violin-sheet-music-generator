@@ -1,5 +1,4 @@
-import { secondsAt } from '@/core/score/rhythm';
-import type { BeatGrid, WrittenNote } from '@/core/score/types';
+import type { Click, TimedNote } from '@/core/score/performance';
 import type { Stereo } from './types';
 
 const CYCLE = 4096;
@@ -16,11 +15,11 @@ function cycleOf(harmonics: number) {
 }
 
 /** A simple bowed tone: a softened sawtooth with vibrato that arrives after the attack. */
-export function renderViolin(notes: WrittenNote[], grid: BeatGrid, duration: number, rate: number) {
+export function renderViolin(notes: TimedNote[], duration: number, rate: number) {
   const out = new Float32Array(Math.ceil(duration * rate));
   for (const note of notes) {
-    const from = Math.max(0, Math.round(secondsAt(grid, note.start) * rate));
-    const to = Math.min(out.length, Math.round(secondsAt(grid, note.start + note.length) * rate));
+    const from = Math.max(0, Math.round(note.start * rate));
+    const to = Math.min(out.length, Math.round(note.end * rate));
     const pitch = 440 * 2 ** ((note.midi - 69) / 12);
     const harmonics = Math.min(8, Math.floor((rate * 0.45) / pitch));
     const cycle = cycleOf(harmonics);
@@ -38,17 +37,15 @@ export function renderViolin(notes: WrittenNote[], grid: BeatGrid, duration: num
   return out;
 }
 
-export function renderMetronome(grid: BeatGrid, duration: number, rate: number) {
+export function renderMetronome(clicks: Click[], duration: number, rate: number) {
   const out = new Float32Array(Math.ceil(duration * rate));
-  grid.beats.forEach((time, beat) => {
-    if (time < 0) return;
-    const first = beat % grid.beatsPerBar === 0;
+  for (const { time, strong } of clicks) {
     const from = Math.round(time * rate);
     for (let i = 0; i < rate * 0.05 && from + i < out.length; i++) {
       const t = i / rate;
-      out[from + i] = (first ? 0.6 : 0.35) * Math.sin(2 * Math.PI * (first ? 1760 : 1175) * t) * Math.exp(-t * 90);
+      out[from + i] = (strong ? 0.6 : 0.35) * Math.sin(2 * Math.PI * (strong ? 1760 : 1175) * t) * Math.exp(-t * 90);
     }
-  });
+  }
   return out;
 }
 

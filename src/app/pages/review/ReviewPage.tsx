@@ -7,8 +7,8 @@ import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { Badge } from '@/design-system/components/Badge/Badge';
 import { Button } from '@/design-system/components/Button/Button';
 import { useT } from '@/i18n/useT';
-import { BackingPanel } from './components/BackingPanel/BackingPanel';
-import { ScorePanel } from './components/ScorePanel/ScorePanel';
+import { BackingPanel } from './BackingPanel/BackingPanel';
+import { ScorePanel } from './ScorePanel/ScorePanel';
 
 export function ReviewPage() {
   const t = useT();
