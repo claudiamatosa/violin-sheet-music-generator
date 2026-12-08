@@ -77,3 +77,29 @@ test('saves a song to the computer and reopens it with the same settings', async
   await expect(page.getByRole('radio', { name: 'Metronome only' })).toBeChecked();
   await expect(page.getByTestId('playback-time')).toHaveText(/^0:06/);
 });
+
+test('keeps the score preview centred on wide screens, and inside the panel when the window shrinks', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones keep their size');
+  await reachReview(page);
+  /** How far the staff is from being centred, and whether the preview is wider than the panel. */
+  const layout = () =>
+    page.evaluate(() => {
+      const paper = document.querySelector('.paper')!.getBoundingClientRect();
+      const staff = [...document.querySelectorAll('.score-view .vf-measure')].map((s) => s.getBoundingClientRect());
+      const left = Math.min(...staff.map((s) => s.left)) - paper.left;
+      const right = paper.right - Math.max(...staff.map((s) => s.right));
+      const panel = document.querySelector('.output')!.getBoundingClientRect();
+      const overflows = document.documentElement.scrollWidth > innerWidth;
+      return {
+        isCentred: staff.length > 0 && Math.abs(left - right) < 12,
+        fits: paper.right <= panel.right && !overflows,
+      };
+    });
+  for (const width of [2560, 3200, 1280, 1010]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(layout, { message: `${width} pixels wide` }).toEqual({ isCentred: true, fits: true });
+  }
+});

@@ -73,6 +73,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps firefox webkit
+      # Playback never starts in Firefox without a sound device, and these machines have none.
+      - name: Add a virtual sound device
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink
       - run: npm run e2e -- --project=firefox --project=safari
 
   deploy:

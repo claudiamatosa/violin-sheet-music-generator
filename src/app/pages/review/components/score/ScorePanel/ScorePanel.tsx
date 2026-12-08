@@ -56,6 +56,7 @@ export function ScorePanel() {
           musicXml={musicXml}
           firstBar={first}
           lastBar={last}
+          centred
           label={t('review.previewLabel', { first, last })}
         />
       </ScorePaper>

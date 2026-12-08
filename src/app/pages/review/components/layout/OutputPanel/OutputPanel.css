@@ -1,5 +1,7 @@
 .output {
   display: grid;
+  /* Lets the score become narrower when the window does. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 13px;
   padding: 19px;
   font-size: 0.8125rem;

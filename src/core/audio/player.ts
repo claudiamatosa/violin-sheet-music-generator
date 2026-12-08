@@ -52,7 +52,12 @@ export class Player {
     this.wanted = true;
     this.context ??= new AudioContext();
     const { context } = this;
-    await context.resume();
+    try {
+      await context.resume();
+    } catch (error) {
+      // Closing while the sound is starting is an error in some browsers, but nobody is waiting for it.
+      if (this.wanted) throw error;
+    }
     if (this.playing || !this.wanted) return;
     if (this.offset >= this.duration - 0.05) this.offset = 0;
     this.startTracks((when) => {

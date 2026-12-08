@@ -48,6 +48,32 @@ test('can be closed before the sound has started', async () => {
   expect(audio.sounding).toHaveLength(0);
 });
 
+test('ignores the error some browsers give when closed while the sound is starting', async () => {
+  const { player } = setUp();
+  let refuse = (_: Error) => {};
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      resume = () => new Promise((_, reject) => (refuse = reject));
+      close = async () => refuse(new Error('Closed before resume completed'));
+    },
+  );
+  const starting = player.play();
+  player.close();
+  await expect(starting).resolves.toBeUndefined();
+});
+
+test('reports a sound that cannot start', async () => {
+  const { player } = setUp();
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      resume = () => Promise.reject(new Error('No sound'));
+    },
+  );
+  await expect(player.play()).rejects.toThrow('No sound');
+});
+
 test('does not start twice', async () => {
   const { audio, player } = setUp();
   await Promise.all([player.play(), player.play()]);

@@ -35,6 +35,8 @@ interface DrawOptions {
   zoom?: number;
   /** Draw empty bars one by one, instead of joining them into one long rest. */
   everyBar?: boolean;
+  /** Centre the music when one line does not fill the width. */
+  centred?: boolean;
 }
 
 /** The library's units, at full size. */
@@ -50,7 +52,10 @@ async function loadLibrary() {
 }
 
 /** Draws the score inside `host`, and again when the notes or the space for them change. */
-export function useDrawnScore(musicXml: string, { firstBar, lastBar, zoom = 1, everyBar = false }: DrawOptions) {
+export function useDrawnScore(
+  musicXml: string,
+  { firstBar, lastBar, zoom = 1, everyBar = false, centred = false }: DrawOptions,
+) {
   const host = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState<DrawnScore>({ items: [], measures: [] });
   const [width, setWidth] = useState(0);
@@ -93,16 +98,33 @@ export function useDrawnScore(musicXml: string, { firstBar, lastBar, zoom = 1, e
       osmd.zoom = (width < 420 ? 0.7 : 0.9) * zoom;
       osmd.render();
       target.style.height = '';
-      setDrawn(readDrawing(osmd));
+      const score = readDrawing(osmd);
+      setDrawn(centred ? centre(score, sheet, width) : score);
     })().catch((error) => {
       if (!stale) setFailure({ error });
     });
     return () => {
       stale = true;
     };
-  }, [musicXml, firstBar, lastBar, width, zoom, everyBar]);
+  }, [musicXml, firstBar, lastBar, width, zoom, everyBar, centred]);
 
   return { host, drawn };
+}
+
+/** Moves the sheet, and the recorded places with it, so that the space on both sides is the same. */
+function centre(score: DrawnScore, sheet: HTMLElement, width: number): DrawnScore {
+  if (!score.measures.length) return score;
+  const left = Math.min(...score.measures.map((m) => m.left));
+  const right = Math.max(...score.measures.map((m) => m.right));
+  const by = (width - right - left) / 2;
+  sheet.style.transform = `translateX(${by}px)`;
+  const measures = score.measures.map((m) => ({
+    ...m,
+    left: m.left + by,
+    right: m.right + by,
+    inner: m.inner + by,
+  }));
+  return { ...score, measures };
 }
 
 function readDrawing(osmd: OpenSheetMusicDisplay): DrawnScore {

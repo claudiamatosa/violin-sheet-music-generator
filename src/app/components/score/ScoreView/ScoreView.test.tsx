@@ -153,3 +153,11 @@ test('hands over to the crash page when the score cannot be drawn', async () => 
   await resize(500);
   expect(await screen.findByText('Crashed')).toBeInTheDocument();
 });
+
+test('centres music that does not fill the width', async () => {
+  const { container } = render(<ScoreView musicXml="<xml/>" label="Full score" centred />);
+  await resize(1000);
+  // The measure is 360 pixels wide, at nine tenths of full size.
+  const sheet = container.querySelector<HTMLElement>('.score-view > div')!;
+  expect(sheet.style.transform).toBe('translateX(320px)');
+});
