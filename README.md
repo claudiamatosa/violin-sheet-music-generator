@@ -4,7 +4,7 @@ Turns a sung song into a violin part and a backing track from a sound file. Ever
 
 Songs, changes and practice settings save by themselves in the browser, under the "Your songs" page. In addition, they can be saved to the user's computer as a `.counterpoint` file.
 
-This is an experiment. Scores are drafts: pitch is usually good, rhythm is simplified and can be wrong.
+This is an experiment and the score transcription isn't perfect, but hopefully the manual edit mode should help a bit with that.
 
 ## Technical purpose
 
