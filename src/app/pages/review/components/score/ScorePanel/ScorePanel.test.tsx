@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { sampleOpen } from '@/test/projects';
+import { sampleOpen, sheetProject } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { ScorePanel } from './ScorePanel';
 
@@ -16,4 +16,12 @@ test('leads to practicing the score', async () => {
   const { user, path } = renderInApp(<ScorePanel />, { open: sampleOpen(), path: '/review' });
   await user.click(screen.getByRole('link', { name: /Practice score/ }));
   expect(path()).toBe('/songs/winter/practice');
+});
+
+test('shows a score from sheet music as written, with no difficulty to choose', () => {
+  renderInApp(<ScorePanel />, { open: sampleOpen({}, sheetProject()) });
+  expect(screen.queryByRole('radio', { name: 'Beginner' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Difficulty')).not.toBeInTheDocument();
+  expect(screen.getByText('As read')).toBeInTheDocument();
+  expect(screen.getByText('Violin part, as written')).toBeInTheDocument();
 });

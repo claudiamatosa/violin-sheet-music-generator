@@ -12,34 +12,45 @@ import { useT } from '@/i18n/useT';
 
 export function BackingPanel() {
   const t = useT();
-  const { tracks: recordings, performance } = useOpenProject();
+  const { tracks: recordings, performance, fromSheet } = useOpenProject();
   const { duration } = performance;
   const [listening, setListening] = useState<'original' | 'backing'>('backing');
+  const { original, backing } = recordings;
   const tracks = useMemo(
     () => ({
-      original: lazyTrack(SAMPLE_RATE, () => [recordings.original.left, recordings.original.right]),
-      backing: lazyTrack(SAMPLE_RATE, () => [recordings.backing.left, recordings.backing.right]),
+      ...(original && { original: lazyTrack(SAMPLE_RATE, () => [original.left, original.right]) }),
+      ...(backing && { backing: lazyTrack(SAMPLE_RATE, () => [backing.left, backing.right]) }),
     }),
-    [recordings],
+    [original, backing],
   );
   const playback = usePlayback(tracks, { [listening]: 1 }, duration);
-  const isBacking = listening === 'backing';
+  const heard = listening === 'original' ? original : backing;
 
+  // Sheet music without a piano part has only the clicks to play along with.
+  if (!backing || !heard)
+    return (
+      <OutputPanel icon="wave" eyebrow={t('review.output2')} title={t('review.metronome')}>
+        <p>{t('review.noPiano')}</p>
+        <AudioExports />
+      </OutputPanel>
+    );
   return (
     <OutputPanel icon="wave" eyebrow={t('review.output2')} title={t('overview.backing')}>
-      <p>{t('review.backingHint')}</p>
-      <Choice
-        label={t('review.listen')}
-        value={listening}
-        onChange={setListening}
-        options={[
-          { value: 'original', label: t('track.original') },
-          { value: 'backing', label: t('track.backing') },
-        ]}
-      />
+      <p>{t(fromSheet ? 'review.pianoHint' : 'review.backingHint')}</p>
+      {original && (
+        <Choice
+          label={t('review.listen')}
+          value={listening}
+          onChange={setListening}
+          options={[
+            { value: 'original', label: t('track.original') },
+            { value: 'backing', label: t('track.backing') },
+          ]}
+        />
+      )}
       <AudioPlayer
-        title={t(isBacking ? 'player.stem' : 'track.original')}
-        samples={recordings[listening].left}
+        title={t(listening === 'original' ? 'track.original' : fromSheet ? 'player.piano' : 'player.stem')}
+        samples={heard.left}
         playback={playback}
       />
       <SourceFile />

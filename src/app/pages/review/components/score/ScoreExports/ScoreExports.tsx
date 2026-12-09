@@ -11,7 +11,7 @@ const MUSICXML_TYPE = 'application/vnd.recordare.musicxml+xml';
 
 export function ScoreExports() {
   const t = useT();
-  const { project, score, musicXml } = useOpenProject();
+  const { project, score, musicXml, fromSheet } = useOpenProject();
   const { title, settings } = project;
   const [pdf, setPdf] = useState<'idle' | 'working' | 'failed'>('idle');
   const name = `${fileSlug(title)}-${settings.difficulty.toLowerCase()}`;
@@ -31,7 +31,7 @@ export function ScoreExports() {
       <div className="score-exports">
         <p>
           <strong>{t('score.clef', { key: keyName(t, score.key), beats: score.beatsPerBar })}</strong>
-          <span>{t('score.line')}</span>
+          <span>{t(fromSheet ? 'score.asWritten' : 'score.line')}</span>
         </p>
         <Button
           icon="download"

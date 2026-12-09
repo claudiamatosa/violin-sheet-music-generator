@@ -8,7 +8,12 @@ const ACCOMPANIMENTS: Accompaniment[] = ['none', 'original', 'backing', 'backing
 export function AccompanimentPanel() {
   const t = useT();
   const { changeSettings } = useProjectStore();
-  const { settings } = useOpenProject().project;
+  const { project, tracks } = useOpenProject();
+  const { settings } = project;
+  // Only what the song has: sheet music has no original, and no backing without a piano part.
+  const choices = ACCOMPANIMENTS.filter(
+    (value) => (value !== 'original' || tracks.original) && (!value.startsWith('backing') || tracks.backing),
+  );
   return (
     <section className="panel">
       <h2>{t('practice.accompaniment')}</h2>
@@ -16,7 +21,7 @@ export function AccompanimentPanel() {
       <Choice
         label={t('practice.accompaniment')}
         layout="list"
-        options={ACCOMPANIMENTS.map((value) => ({ value, label: t(`track.${value}`) }))}
+        options={choices.map((value) => ({ value, label: t(`track.${value}`) }))}
         value={settings.accompaniment}
         onChange={(accompaniment) => changeSettings({ accompaniment })}
       />

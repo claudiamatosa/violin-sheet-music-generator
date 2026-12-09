@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { sampleOpen } from '@/test/projects';
+import { sampleOpen, sheetProject } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { ReviewPage } from './ReviewPage';
 
@@ -34,4 +34,9 @@ test('renames the song in place of its title', async () => {
   await user.click(rename());
   await user.keyboard('Spring Song{Enter}');
   expect(store.renameSong).toHaveBeenCalledExactlyOnceWith('winter', 'Spring Song');
+});
+
+test('asks to check a song from sheet music against the page', () => {
+  renderInApp(<ReviewPage />, { open: sampleOpen({}, sheetProject()), path: '/review' });
+  expect(screen.getByText('Check the violin part against the page, then practise or export it.')).toBeInTheDocument();
 });

@@ -21,13 +21,14 @@ export const sampleProject = (over: Partial<Project> = {}): Project => ({
 /** The sample song as if it had been read from sheet music, with or without a piano part. */
 export function sheetProject({ piano = true }: { piano?: boolean } = {}, over: Partial<Project> = {}): Project {
   const song = sampleProject();
-  const { original: _, backing, ...rest } = song;
   return {
-    ...rest,
+    ...song,
     fileName: 'Winter Song.musicxml',
     melody: [],
     sheet: makeScore(song.melody, song.grid, 'Beginner'),
-    ...(piano && { backing }),
+    // Both are set, so that spreading this over the sample song leaves out its recordings.
+    original: undefined,
+    backing: piano ? song.backing : undefined,
     settings: { ...song.settings, accompaniment: piano ? 'backing-metronome' : 'metronome' },
     ...over,
   };

@@ -14,6 +14,10 @@ export function audioExport(
   if (kind === 'metronome') {
     const mono = clicks();
     track = { left: mono, right: mono };
-  } else track = kind === 'backing' ? tracks.backing : mixStereo(tracks.backing, clicks());
+  } else {
+    const { backing } = tracks;
+    if (!backing) throw new Error('This song has no backing');
+    track = kind === 'backing' ? backing : mixStereo(backing, clicks());
+  }
   return new Blob([encodeWav(track.left, track.right, SAMPLE_RATE)], { type: 'audio/wav' });
 }

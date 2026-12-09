@@ -10,13 +10,13 @@ import './ScoreReader.css';
 /** The whole score in its own scrolling area. `position` is the written place to highlight, in sixteenths. */
 export function ScoreReader({ position, playing }: { position?: number; playing?: boolean }) {
   const t = useT();
-  const { project, score, musicXml, performance } = useOpenProject();
+  const { project, score, musicXml, performance, fromSheet } = useOpenProject();
   const { title, settings } = project;
   return (
     <section className="panel reader" aria-labelledby="reader-title">
       <header>
         <h2 id="reader-title">{t('score.full')}</h2>
-        <Badge testId="difficulty">{t(`difficulty.${settings.difficulty}`)}</Badge>
+        {!fromSheet && <Badge testId="difficulty">{t(`difficulty.${settings.difficulty}`)}</Badge>}
         <span>{t('score.length', { measures: score.measures, time: formatTime(performance.duration) })}</span>
       </header>
       <ScoreHistory />

@@ -6,7 +6,10 @@ import { useT } from '@/i18n/useT';
 export function DifficultyChoice({ onChange }: { onChange?: () => void }) {
   const t = useT();
   const { changeSettings } = useProjectStore();
-  const { difficulty } = useOpenProject().project.settings;
+  const { project, fromSheet } = useOpenProject();
+  // Sheet music is played as written.
+  if (fromSheet) return null;
+  const { difficulty } = project.settings;
   return (
     <Choice
       label={t('difficulty.label')}

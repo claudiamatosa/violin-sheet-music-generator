@@ -8,7 +8,8 @@ import { ScorePanel } from './components/score/ScorePanel/ScorePanel';
 
 export function ReviewPage() {
   const t = useT();
-  const { title } = useOpenProject().project;
+  const { project, fromSheet } = useOpenProject();
+  const { title } = project;
   const { renameButton, renameForm } = useSongRename();
 
   return (
@@ -22,7 +23,7 @@ export function ReviewPage() {
       songTitle
       titleForm={renameForm}
       titleActions={renameButton}
-      intro={t('review.intro')}
+      intro={t(fromSheet ? 'review.sheetIntro' : 'review.intro')}
     >
       <div className="columns columns--review">
         <ScorePanel />

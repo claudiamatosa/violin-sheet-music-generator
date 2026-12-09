@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
-import { sampleOpen } from '@/test/projects';
+import { sampleOpen, sheetProject } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { DifficultyChoice } from './DifficultyChoice';
 
@@ -11,4 +11,9 @@ test('changes the difficulty of the open song', async () => {
   await user.click(screen.getByRole('radio', { name: 'Expert' }));
   expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ difficulty: 'Expert' });
   expect(onChange).toHaveBeenCalledOnce();
+});
+
+test('offers no difficulty for a song from sheet music', () => {
+  renderInApp(<DifficultyChoice />, { open: sampleOpen({}, sheetProject()) });
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument();
 });

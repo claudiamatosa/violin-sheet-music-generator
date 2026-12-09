@@ -12,13 +12,15 @@ const TRACKS: AudioExport[] = ['backing', 'backing-metronome', 'metronome'];
 export function AudioExports() {
   const t = useT();
   const open = useOpenProject();
+  // Without a backing there are only the clicks.
+  const tracks = open.tracks.backing ? TRACKS : TRACKS.filter((track) => track === 'metronome');
   return (
     <div className="audio-exports">
       <header>
         <h3 className="eyebrow">{t('review.exportAudio')}</h3>
         <Badge name>WAV</Badge>
       </header>
-      {TRACKS.map((track, i) => (
+      {tracks.map((track, i) => (
         <DownloadRow
           key={track}
           primary={i === 0}

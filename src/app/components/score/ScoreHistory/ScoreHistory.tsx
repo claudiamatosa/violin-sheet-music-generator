@@ -10,13 +10,15 @@ import './ScoreHistory.css';
 export function ScoreHistory() {
   const t = useT();
   const { undo, redo } = useProjectStore();
-  const { changes, canUndo, canRedo } = useOpenProject();
+  const { changes, canUndo, canRedo, fromSheet } = useOpenProject();
   const [resetting, setResetting] = useState(false);
   return (
     <div className="score-history">
       <p>
         <span>{t('history.label')}</span>
-        <strong>{changes ? t('history.count', { count: changes }) : t('history.none')}</strong>
+        <strong>
+          {changes ? t('history.count', { count: changes }) : t(fromSheet ? 'history.asRead' : 'history.none')}
+        </strong>
       </p>
       <EditorTool icon="undo" label={t('history.undo')} disabled={!canUndo} onClick={undo} />
       <EditorTool icon="redo" label={t('history.redo')} disabled={!canRedo} onClick={redo} />

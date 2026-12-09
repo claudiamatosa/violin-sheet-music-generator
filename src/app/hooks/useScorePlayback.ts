@@ -26,8 +26,12 @@ export function useScorePlayback() {
   const { accompaniment, position: savedPosition } = project.settings;
 
   const { notes, clicks, duration, writtenAt, timeOf } = performance;
+  // Songs from sheet music have no original, and no backing without a piano part.
   const recordings = useMemo(
-    () => ({ backing: stereoTrack(() => tracks.backing), original: stereoTrack(() => tracks.original) }),
+    () => ({
+      ...(tracks.backing && { backing: stereoTrack(() => tracks.backing!) }),
+      ...(tracks.original && { original: stereoTrack(() => tracks.original!) }),
+    }),
     [tracks],
   );
   const playable = useMemo(

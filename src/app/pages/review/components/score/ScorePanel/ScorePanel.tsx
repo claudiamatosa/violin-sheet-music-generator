@@ -18,7 +18,7 @@ const PREVIEW_MEASURES = 8;
 
 export function ScorePanel() {
   const t = useT();
-  const { project, score, musicXml } = useOpenProject();
+  const { project, score, musicXml, fromSheet } = useOpenProject();
   const { first, last } = previewBars(score, PREVIEW_MEASURES);
 
   return (
@@ -28,13 +28,15 @@ export function ScorePanel() {
       title={t('overview.score')}
       badge={<Badge tone="positive">{t('review.ready')}</Badge>}
     >
-      <div className="difficulty">
-        <p>
-          <strong>{t('difficulty.label')}</strong>
-          <span>{t('difficulty.hint')}</span>
-        </p>
-        <DifficultyChoice />
-      </div>
+      {!fromSheet && (
+        <div className="difficulty">
+          <p>
+            <strong>{t('difficulty.label')}</strong>
+            <span>{t('difficulty.hint')}</span>
+          </p>
+          <DifficultyChoice />
+        </div>
+      )}
       <div className="practice-entry">
         <p>
           <strong>{t('review.practice')}</strong>
