@@ -41,22 +41,47 @@ export function renderViolin(notes: TimedNote[], duration: number, rate: number)
 const PIANO_RELEASE = 0.15;
 const PIANO_HARMONICS = [1, 0.5, 0.25, 0.12];
 
+/** Below this, a piano note has faded out of hearing, so it stops there even if it is held longer. */
+const PIANO_QUIET = 0.002;
+const pianoCycles: Float32Array[] = [];
+
+/** One turn of a piano tone with `harmonics` harmonics, worked out once: adding sines for every sample is slow. */
+function pianoCycle(harmonics: number) {
+  pianoCycles[harmonics] ??= Float32Array.from({ length: CYCLE + 1 }, (_, i) =>
+    PIANO_HARMONICS.slice(0, harmonics).reduce(
+      (sum, weight, h) => sum + weight * Math.sin((2 * Math.PI * (h + 1) * i) / CYCLE),
+      0,
+    ),
+  );
+  return pianoCycles[harmonics];
+}
+
+/** How long a piano note sounds for, in seconds: until it is let go, or until it has faded away. */
+export const pianoSounds = ({ start, end }: TimedNote) =>
+  Math.min(end - start, Math.log(1 / PIANO_QUIET) / 2.5) + PIANO_RELEASE;
+
 /** A simple struck string: a few harmonics that fade from the start, then stop after the note's end. */
 export function renderPiano(notes: TimedNote[], duration: number, rate: number) {
   const out = new Float32Array(Math.ceil(duration * rate));
+  const decay = Math.exp(-2.5 / rate);
   for (const note of notes) {
     const from = Math.max(0, Math.round(note.start * rate));
-    const release = Math.round(note.end * rate);
+    const heard = Math.round((pianoSounds(note) - PIANO_RELEASE) * rate);
+    const release = Math.min(Math.round(note.end * rate), from + heard);
     const to = Math.min(out.length, release + Math.round(PIANO_RELEASE * rate));
     const pitch = 440 * 2 ** ((note.midi - 69) / 12);
-    const harmonics = PIANO_HARMONICS.filter((_, h) => pitch * (h + 1) < rate * 0.45);
+    const cycle = pianoCycle(PIANO_HARMONICS.filter((_, h) => pitch * (h + 1) < rate * 0.45).length);
+    const step = (CYCLE * pitch) / rate;
+    let phase = 0;
+    let level = 0.2;
     for (let i = from; i < to; i++) {
-      const t = (i - from) / rate;
-      let sample = 0;
-      for (const [h, weight] of harmonics.entries()) sample += weight * Math.sin(2 * Math.PI * pitch * (h + 1) * t);
-      const attack = Math.min(1, t * 400);
+      const at = Math.floor(phase);
+      const sample = cycle[at] + (phase - at) * (cycle[at + 1] - cycle[at]);
+      const attack = Math.min(1, ((i - from) / rate) * 400);
       const fade = i < release ? 1 : 1 - (i - release) / (to - release);
-      out[i] += 0.2 * sample * attack * Math.exp(-t * 2.5) * fade;
+      out[i] += sample * level * attack * fade;
+      level *= decay;
+      phase = (phase + step) % CYCLE;
     }
   }
   let peak = 0;

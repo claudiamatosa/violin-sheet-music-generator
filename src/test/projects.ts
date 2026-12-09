@@ -52,3 +52,26 @@ export function sampleOpen(over: Partial<Project> = {}, project = sampleProject(
     canRedo: false,
   };
 }
+
+/** An open song whose recordings say when they are read, as reading one makes a copy of it once the score has cuts. */
+export function countingOpen(over: Partial<Project> = {}) {
+  const open = sampleOpen(over);
+  const read: string[] = [];
+  const { original, backing } = open.project;
+  return {
+    read,
+    open: {
+      ...open,
+      tracks: {
+        get original() {
+          read.push('original');
+          return original;
+        },
+        get backing() {
+          read.push('backing');
+          return backing;
+        },
+      },
+    },
+  };
+}

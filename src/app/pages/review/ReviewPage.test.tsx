@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { sampleOpen, sheetProject } from '@/test/projects';
+import { countingOpen, sampleOpen, sheetProject } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { ReviewPage } from './ReviewPage';
 
@@ -39,4 +39,10 @@ test('renames the song in place of its title', async () => {
 test('asks to check a song from sheet music against the page', () => {
   renderInApp(<ReviewPage />, { open: sampleOpen({}, sheetProject()), path: '/review' });
   expect(screen.getByText('Check the violin part against the page, then practise or export it.')).toBeInTheDocument();
+});
+
+test('reads only the backing it shows, and copies no recording to check what there is', () => {
+  const { read, open } = countingOpen();
+  renderInApp(<ReviewPage />, { open, path: '/review' });
+  expect(new Set(read)).toEqual(new Set(['backing']));
 });

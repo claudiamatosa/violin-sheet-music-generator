@@ -10,6 +10,7 @@ import { useOpenProject } from '@/core/project/projectStore';
 import { previewBars } from '@/core/score/score';
 import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
 import { Badge } from '@/design-system/components/feedback/Badge/Badge';
+import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
 import { useT } from '@/i18n/useT';
 import { formatTime } from '@/shared/format';
 import './ScorePanel.css';
@@ -49,6 +50,11 @@ export function ScorePanel() {
           {t('review.openScore')} <span aria-hidden="true">→</span>
         </ButtonLink>
       </div>
+      {project.shortNotes ? (
+        <InfoNote title={t('review.shortNotesTitle')} heading="h3">
+          {t('review.shortNotes', { count: project.shortNotes })}
+        </InfoNote>
+      ) : null}
       <ScoreHistory />
       <ScorePaper
         title={project.title}

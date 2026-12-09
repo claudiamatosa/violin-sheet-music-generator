@@ -17,6 +17,8 @@ export interface SheetMusic {
   /** Every note of the piano part, for the backing. Empty when there is no piano. */
   piano: PlacedNote[];
   title?: string;
+  /** Violin notes too short to write in sixteenths, which were left out. */
+  shortNotes: number;
 }
 
 const EXTENSIONS = /\.(musicxml|xml|mxl)$/i;
@@ -49,6 +51,15 @@ const MARKS: Record<string, Mark> = {
 };
 
 const unreadable = (why: string) => new EngineError('unreadable', why);
+/** The longest length or move the app reads, in the file's own divisions. Far beyond any real score. */
+const LONGEST_MOVE = 10_000_000;
+
+/** A length or move from the file: a plain number that is not negative and not absurdly large. */
+function amount(element: Element | null | undefined) {
+  const value = Number(element?.textContent ?? 0);
+  if (!Number.isFinite(value) || value < 0 || value > LONGEST_MOVE) throw unreadable('length');
+  return value;
+}
 
 /**
  * Reads a MusicXML file, plain or compressed. The file may come from anyone: it is refused when it is too big, defines
@@ -91,23 +102,36 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
     document.querySelector('work > work-title')?.textContent?.trim() ||
     document.querySelector('movement-title')?.textContent?.trim() ||
     undefined;
-  return { score: violin.score, piano, title };
+  return { score: violin.score, piano, title, shortNotes: violin.shortNotes };
 }
 
-/** The score file named in an .mxl's container, or the first one in it. */
+/**
+ * The score file named in an .mxl's container, or the first one in it. Only that file is unpacked: an archive can
+ * hold many files that each unpack to far more than they take.
+ */
 function unpack(zip: Uint8Array) {
-  let files: Record<string, Uint8Array>;
-  try {
-    files = unzipSync(zip, { filter: (f) => f.originalSize <= LARGEST_FILE });
-  } catch (error) {
-    throw unreadable(String(error));
-  }
-  const container = files['META-INF/container.xml'] && strFromU8(files['META-INF/container.xml']);
-  const path =
-    container?.match(/full-path="([^"]+)"/)?.[1] ??
-    Object.keys(files).find((name) => !name.startsWith('META-INF/') && /\.(xml|musicxml)$/i.test(name));
-  if (!path || !files[path]) throw unreadable('no score in the archive');
-  return strFromU8(files[path]);
+  const only = (wanted: (name: string) => boolean) => {
+    try {
+      let found = 0;
+      return unzipSync(zip, {
+        filter: (f) => {
+          if (!wanted(f.name) || f.originalSize > LARGEST_FILE) return false;
+          if (++found > 1) throw new Error('more than one file');
+          return true;
+        },
+      });
+    } catch (error) {
+      throw unreadable(String(error));
+    }
+  };
+  const container = only((name) => name === 'META-INF/container.xml')['META-INF/container.xml'];
+  const named = container && strFromU8(container).match(/full-path="([^"]+)"/)?.[1];
+  const files = named
+    ? only((name) => name === named)
+    : only((name) => !name.startsWith('META-INF/') && /\.(xml|musicxml)$/i.test(name));
+  const score = Object.values(files)[0];
+  if (!score) throw unreadable('no score in the archive');
+  return strFromU8(score);
 }
 
 interface Event {
@@ -134,6 +158,7 @@ function readPart(part: Element) {
   let minor = false;
   let bpm: number | undefined;
   let barStart = 0;
+  let time: string | undefined;
   let loudness: Loudness | undefined;
   const events: Event[] = [];
   const signs: Record<number, MeasureSign[]> = {};
@@ -150,16 +175,23 @@ function readPart(part: Element) {
     for (const child of measure.children) {
       switch (child.nodeName) {
         case 'attributes': {
-          divisions = Number(child.querySelector('divisions')?.textContent ?? divisions) || 1;
+          const given = child.querySelector('divisions');
+          if (given) {
+            divisions = amount(given);
+            if (!Number.isInteger(divisions) || divisions < 1) throw unreadable('divisions');
+          }
           const key = child.querySelector('key');
           if (key) {
-            fifths = Number(key.querySelector('fifths')?.textContent ?? 0);
+            fifths = Math.max(-7, Math.min(7, Math.round(Number(key.querySelector('fifths')?.textContent) || 0)));
             minor = key.querySelector('mode')?.textContent === 'minor';
           }
-          const time = child.querySelector('time');
-          if (time) {
-            beats = Number(time.querySelector('beats')?.textContent ?? beats);
-            beatType = Number(time.querySelector('beat-type')?.textContent ?? beatType);
+          const signature = child.querySelector('time');
+          if (signature) {
+            beats = Number(signature.querySelector('beats')?.textContent ?? beats);
+            beatType = Number(signature.querySelector('beat-type')?.textContent ?? beatType);
+            // A score has one time signature, so music that changes it cannot be written yet.
+            if (time !== undefined && time !== `${beats}/${beatType}`) throw new EngineError('time-signature');
+            time = `${beats}/${beatType}`;
           }
           break;
         }
@@ -175,16 +207,17 @@ function readPart(part: Element) {
           bpm ??= Number(child.getAttribute('tempo')) || undefined;
           break;
         case 'backup':
-          cursor -= Number(child.querySelector('duration')?.textContent ?? 0);
+          cursor -= amount(child.querySelector('duration'));
+          if (cursor < 0) throw unreadable('backup before the bar line');
           break;
         case 'forward':
-          cursor += Number(child.querySelector('duration')?.textContent ?? 0);
+          cursor += amount(child.querySelector('duration'));
           break;
         case 'barline':
           readBarline(child, index, sign);
           break;
         case 'note': {
-          const duration = Number(child.querySelector(':scope > duration')?.textContent ?? 0);
+          const duration = amount(child.querySelector(':scope > duration'));
           const chord = Boolean(child.querySelector(':scope > chord'));
           const start = chord ? lastStart : cursor;
           if (!chord) cursor += duration;
@@ -195,7 +228,8 @@ function readPart(part: Element) {
           const step = STEPS[pitch.querySelector('step')?.textContent ?? ''];
           const octave = Number(pitch.querySelector('octave')?.textContent);
           if (step === undefined || !Number.isFinite(octave)) break;
-          const midi = 12 * (octave + 1) + step + Math.round(Number(pitch.querySelector('alter')?.textContent ?? 0));
+          const midi = 12 * (octave + 1) + step + Math.round(Number(pitch.querySelector('alter')?.textContent) || 0);
+          if (!(midi >= 0 && midi <= 127)) break;
           const toSixteenths = (d: number) => barStart + (d * 4) / divisions;
           const finger = Number(child.querySelector('technical > fingering')?.textContent);
           events.push({
@@ -232,36 +266,48 @@ function readPart(part: Element) {
 
   const barLength = (beats * 16) / beatType;
   const beatsPerBar = barLength / 4;
-  if (!Number.isInteger(beatsPerBar) || beatsPerBar < 1 || beatsPerBar > 16) throw unreadable('time signature');
-  const all = events
+  // Beats are counted in quarter notes, so 3/8 or 9/8 cannot be written yet.
+  if (!Number.isInteger(beatsPerBar) || beatsPerBar < 1 || beatsPerBar > 16) throw new EngineError('time-signature');
+  const count = Math.max(1, measures.length);
+  // An overfull last bar would put notes after the end of the score.
+  const end = count * barLength;
+  const inside = events.filter((e) => Math.round(e.start) < end).map((e) => ({ ...e, end: Math.min(e.end, end) }));
+  const all = inside
     .map(({ start, end, midi }) => ({ start: Math.round(start), length: Math.round(end) - Math.round(start), midi }))
     .filter((n) => n.length > 0)
     .sort((a, b) => a.start - b.start || a.midi - b.midi);
-  const melody = topLine(events);
+  const { written: melody, shortNotes } = topLine(inside);
   const score: Score = {
     notes: melody,
     ...(Object.keys(signs).length > 0 && { signs }),
     key: keyOf(fifths, minor),
     beatsPerBar,
     bpm: bpm && bpm >= SLOWEST_BPM && bpm <= 400 ? bpm : DEFAULT_BPM,
-    measures: Math.max(1, measures.length),
+    measures: count,
   };
-  return { score, all, melody };
+  return { score, all, melody, shortNotes };
 }
 
-/** The highest note of each chord in the first voice of the first staff, rounded to sixteenths, without overlaps. */
-function topLine(events: Event[]): WrittenNote[] {
+/**
+ * The highest note of each chord in the first voice of the first staff, rounded to sixteenths, without overlaps.
+ * Notes that round onto the one before are left out, and counted.
+ */
+function topLine(events: Event[]) {
   const first = events.find((e) => e.staff === '1');
   const line = events.filter((e) => e.staff === '1' && e.voice === (first?.voice ?? '1'));
   const tops = new Map<number, Event>();
   for (const e of line) if (!tops.has(e.start) || tops.get(e.start)!.midi < e.midi) tops.set(e.start, e);
   const notes = [...tops.values()].sort((a, b) => a.start - b.start);
   const written: WrittenNote[] = [];
+  let shortNotes = 0;
   notes.forEach((e, i) => {
     const start = Math.round(e.start);
     const next = notes[i + 1] ? Math.round(notes[i + 1].start) : Infinity;
     const end = Math.min(Math.max(Math.round(e.end), start + 1), next);
-    if (end <= start || written.some((w) => w.start === start)) return;
+    if (end <= start || written.some((w) => w.start === start)) {
+      shortNotes++;
+      return;
+    }
     written.push({
       start,
       length: end - start,
@@ -272,7 +318,7 @@ function topLine(events: Event[]): WrittenNote[] {
       ...(e.loudness && { loudness: e.loudness }),
     });
   });
-  return written;
+  return { written, shortNotes };
 }
 
 function readBarline(barline: Element, index: number, sign: (index: number, value: MeasureSign) => void) {

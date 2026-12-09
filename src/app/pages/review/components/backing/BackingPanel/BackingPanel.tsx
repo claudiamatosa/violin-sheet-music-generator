@@ -12,22 +12,27 @@ import { useT } from '@/i18n/useT';
 
 export function BackingPanel() {
   const t = useT();
-  const { tracks: recordings, performance, fromSheet } = useOpenProject();
+  const { project, tracks: recordings, performance, fromSheet } = useOpenProject();
   const { duration } = performance;
   const [listening, setListening] = useState<'original' | 'backing'>('backing');
-  const { original, backing } = recordings;
+  // Which recordings there are comes from the song: reading a track makes its copy, which waits until it is heard.
+  const hasOriginal = Boolean(project.original);
+  const hasBacking = Boolean(project.backing);
   const tracks = useMemo(
     () => ({
-      ...(original && { original: lazyTrack(SAMPLE_RATE, () => [original.left, original.right]) }),
-      ...(backing && { backing: lazyTrack(SAMPLE_RATE, () => [backing.left, backing.right]) }),
+      ...(hasOriginal && {
+        original: lazyTrack(SAMPLE_RATE, () => [recordings.original!.left, recordings.original!.right]),
+      }),
+      ...(hasBacking && {
+        backing: lazyTrack(SAMPLE_RATE, () => [recordings.backing!.left, recordings.backing!.right]),
+      }),
     }),
-    [original, backing],
+    [recordings, hasOriginal, hasBacking],
   );
   const playback = usePlayback(tracks, { [listening]: 1 }, duration);
-  const heard = listening === 'original' ? original : backing;
 
   // Sheet music without a piano part has only the clicks to play along with.
-  if (!backing || !heard)
+  if (!hasBacking)
     return (
       <OutputPanel icon="wave" eyebrow={t('review.output2')} title={t('review.metronome')}>
         <p>{t('review.noPiano')}</p>
@@ -37,7 +42,7 @@ export function BackingPanel() {
   return (
     <OutputPanel icon="wave" eyebrow={t('review.output2')} title={t('overview.backing')}>
       <p>{t(fromSheet ? 'review.pianoHint' : 'review.backingHint')}</p>
-      {original && (
+      {hasOriginal && (
         <Choice
           label={t('review.listen')}
           value={listening}
@@ -50,7 +55,7 @@ export function BackingPanel() {
       )}
       <AudioPlayer
         title={t(listening === 'original' ? 'track.original' : fromSheet ? 'player.piano' : 'player.stem')}
-        samples={heard.left}
+        samples={recordings[hasOriginal ? listening : 'backing']!.left}
         playback={playback}
       />
       <SourceFile />

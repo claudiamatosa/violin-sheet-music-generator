@@ -31,6 +31,7 @@ export type FailureReason =
   | 'download'
   | 'no-melody'
   | 'no-music'
+  | 'time-signature'
   | 'no-beat'
   | 'unreadable'
   | 'too-long'

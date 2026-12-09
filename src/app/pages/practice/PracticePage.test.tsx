@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Accompaniment } from '@/core/project/types';
 import { fakeAudio } from '@/test/fakeAudio';
-import { sampleOpen } from '@/test/projects';
+import { countingOpen, sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { PracticePage } from './PracticePage';
 
@@ -52,4 +52,10 @@ test('can stop following the notes, and goes back to review', async () => {
   expect(screen.getByRole('switch')).not.toBeChecked();
   await user.click(screen.getByRole('link', { name: /Back to review/ }));
   expect(path()).toBe('/songs/winter/review');
+});
+
+test('copies no recording before one is heard', () => {
+  const { read, open } = countingOpen();
+  renderInApp(<PracticePage />, { open, path: '/songs/winter/practice' });
+  expect(read).toEqual([]);
 });

@@ -26,13 +26,16 @@ export function useScorePlayback() {
   const { accompaniment, position: savedPosition } = project.settings;
 
   const { notes, clicks, duration, writtenAt, timeOf } = performance;
-  // Songs from sheet music have no original, and no backing without a piano part.
+  // Songs from sheet music have no original, and no backing without a piano part. Which there are is read from the
+  // song: reading a track makes its copy, which waits until it is heard.
+  const hasOriginal = Boolean(project.original);
+  const hasBacking = Boolean(project.backing);
   const recordings = useMemo(
     () => ({
-      ...(tracks.backing && { backing: stereoTrack(() => tracks.backing!) }),
-      ...(tracks.original && { original: stereoTrack(() => tracks.original!) }),
+      ...(hasBacking && { backing: stereoTrack(() => tracks.backing!) }),
+      ...(hasOriginal && { original: stereoTrack(() => tracks.original!) }),
     }),
-    [tracks],
+    [tracks, hasOriginal, hasBacking],
   );
   const playable = useMemo(
     (): Record<string, Track> => ({

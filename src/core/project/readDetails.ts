@@ -94,6 +94,7 @@ export function readDetails(value: unknown): Details {
       ...(settings.followScore !== undefined && { followScore: settings.followScore === true }),
     },
     ...(sheet && { sheet }),
+    ...(song.shortNotes !== undefined && { shortNotes: whole(song.shortNotes, 1, MOST_NOTES) }),
     ...readEdits(song.edits, (difficulty) => {
       const score = sheet ?? makeScore(melody, grid, difficulty);
       check(score.measures <= MOST_MEASURES, 'measures');
@@ -103,7 +104,7 @@ export function readDetails(value: unknown): Details {
 }
 
 /** The violin part of a song from sheet music, which the app read from a file and will draw and play. */
-function readSheet(value: unknown): Score {
+export function readSheet(value: unknown): Score {
   const sheet = record(value);
   const measures = whole(sheet.measures, 1, MOST_MEASURES);
   const beatsPerBar = whole(sheet.beatsPerBar, 1, 16);

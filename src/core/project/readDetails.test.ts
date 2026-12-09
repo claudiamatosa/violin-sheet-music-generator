@@ -137,3 +137,10 @@ test('refuses a song with no melody and no sheet', () => {
   const { sheet: _, ...noSheet } = sheetDetails;
   expect(() => readDetails(roundTrip(noSheet))).toThrow();
 });
+
+test('keeps how many short notes were left out, and refuses nonsense', () => {
+  const { id: _, original: __, backing: ___, ...details } = sheetProject({}, { shortNotes: 2 });
+  expect(readDetails(roundTrip(details)).shortNotes).toBe(2);
+  for (const bad of [0, -1, 1.5, 'two'])
+    expect(() => readDetails(roundTrip({ ...details, shortNotes: bad }))).toThrow();
+});

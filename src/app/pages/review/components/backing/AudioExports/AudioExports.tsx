@@ -13,7 +13,7 @@ export function AudioExports() {
   const t = useT();
   const open = useOpenProject();
   // Without a backing there are only the clicks.
-  const tracks = open.tracks.backing ? TRACKS : TRACKS.filter((track) => track === 'metronome');
+  const tracks = open.project.backing ? TRACKS : TRACKS.filter((track) => track === 'metronome');
   return (
     <div className="audio-exports">
       <header>

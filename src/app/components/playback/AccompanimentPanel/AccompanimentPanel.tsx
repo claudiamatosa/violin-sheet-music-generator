@@ -8,11 +8,11 @@ const ACCOMPANIMENTS: Accompaniment[] = ['none', 'original', 'backing', 'backing
 export function AccompanimentPanel() {
   const t = useT();
   const { changeSettings } = useProjectStore();
-  const { project, tracks } = useOpenProject();
+  const { project } = useOpenProject();
   const { settings } = project;
   // Only what the song has: sheet music has no original, and no backing without a piano part.
   const choices = ACCOMPANIMENTS.filter(
-    (value) => (value !== 'original' || tracks.original) && (!value.startsWith('backing') || tracks.backing),
+    (value) => (value !== 'original' || project.original) && (!value.startsWith('backing') || project.backing),
   );
   return (
     <section className="panel">

@@ -6,9 +6,10 @@ import { useT } from '@/i18n/useT';
 export function FollowScore() {
   const t = useT();
   const { changeSettings } = useProjectStore();
-  const { project, leavesRecording } = useOpenProject();
+  const { project, leavesRecording, fromSheet } = useOpenProject();
   const on = Boolean(project.settings.followScore);
-  if (!leavesRecording) return null;
+  // Sheet music has no recording: its piano is played from the score, so it always follows it.
+  if (!leavesRecording || fromSheet) return null;
   return (
     <SwitchPanel
       title={t('followScore.title')}
