@@ -2,7 +2,7 @@ import { measureAt } from './bars';
 import { endOf, isNote, itemsOf, split, VALUES } from './items';
 import { spell } from './spelling';
 import { TICKS_PER_QUARTER } from './ticks';
-import type { Jump, Mark, MeasureSign, Score, ScoreItem, WrittenNote } from './types';
+import type { Jump, Mark, MeasureSign, Score, ScoreItem, Tuplet, WrittenNote } from './types';
 
 /** Where each mark goes in MusicXML. Those that end a note go on its last piece. */
 const MARKS: Partial<Record<Mark, { group?: string; tag: string; atEnd?: boolean }>> = {
@@ -46,19 +46,23 @@ export function toMusicXml(score: Score, title: string, part: string) {
   for (const item of itemsOf(score)) {
     const note = isNote(item) ? item : undefined;
     const line = lines.get(item.start);
-    const pieces = split(item.start, endOf(item), score);
+    const tuplet = (score.tuplets ?? []).find((t) => t.start <= item.start && item.start < t.end);
+    // Inside a tuplet, each note and rest is written whole, as long as it is drawn.
+    const pieces = tuplet ? [{ start: item.start, length: item.length }] : split(item.start, endOf(item), score);
     pieces.forEach((piece, i) => {
       const isFirst = i === 0;
       const isLast = i === pieces.length - 1;
       const bar = bars[measureAt(score, piece.start)];
-      if (isFirst && note) bar.push(directionsBefore(note), line?.before ?? '');
+      if (isFirst && note) bar.push(directionsBefore(note), line?.before ?? '', gracesXml(note, score.key.fifths));
       const ties = [(!isFirst || tiedFrom) && 'stop', (!isLast || note?.tied) && 'start'].filter(Boolean) as string[];
       const notations =
         (note ? ties.map((type) => `<tied type="${type}"/>`).join('') : '') +
         (isFirst ? (line?.onFirst ?? '') : '') +
         (isLast ? (line?.onLast ?? '') : '') +
-        marksXml(item, isFirst, isLast);
-      bar.push(noteXml(piece.length, note, note ? ties : [], notations, score.key.fifths));
+        marksXml(item, isFirst, isLast) +
+        (tuplet && item.start === tuplet.start ? '<tuplet type="start" bracket="yes"/>' : '') +
+        (tuplet && endOf(item) === tuplet.end ? '<tuplet type="stop"/>' : '');
+      bar.push(noteXml(piece.length, note, note ? ties : [], notations, score.key.fifths, tuplet));
       if (isLast && line) bar.push(line.after);
     });
     tiedFrom = Boolean(note?.tied);
@@ -78,7 +82,11 @@ export function toMusicXml(score: Score, title: string, part: string) {
     bars
       .map((notes, i) => {
         const { before, after } = signsXml(score, i, i === bars.length - 1);
-        return `<measure number="${i + 1}">${before.barline}${i === 0 ? attributes : ''}${before.signs}${notes.join('')}${after}</measure>`;
+        const meter = i > 0 && score.meters.find((m) => m.measure === i);
+        const time = meter
+          ? `<attributes><time><beats>${meter.beats}</beats><beat-type>${meter.beatType}</beat-type></time></attributes>`
+          : '';
+        return `<measure number="${i + 1}">${before.barline}${i === 0 ? attributes : time}${before.signs}${notes.join('')}${after}</measure>`;
       })
       .join('') +
     '</part></score-partwise>'
@@ -182,14 +190,35 @@ function marksXml(item: ScoreItem, isFirst: boolean, isLast: boolean) {
   return [...groups].map(([group, xml]) => (group ? `<${group}>${xml}</${group}>` : xml)).join('');
 }
 
-function noteXml(length: number, note: WrittenNote | undefined, ties: string[], notations: string, fifths: number) {
-  const [, type, dotted] = VALUES.find(([value]) => value === length)!;
+function noteXml(
+  length: number,
+  note: WrittenNote | undefined,
+  ties: string[],
+  notations: string,
+  fifths: number,
+  tuplet?: Tuplet,
+) {
+  // In a tuplet a note is drawn longer than it lasts: three triplet eighths take the time of two.
+  const drawn = tuplet ? Math.round((length * tuplet.actual) / tuplet.normal) : length;
+  const [, type, dotted] = VALUES.find(([value]) => value <= drawn) ?? VALUES.at(-1)!;
+  const modification = tuplet
+    ? `<time-modification><actual-notes>${tuplet.actual}</actual-notes><normal-notes>${tuplet.normal}</normal-notes></time-modification>`
+    : '';
   return (
     `<note>${note ? pitchXml(note, fifths) : '<rest/>'}<duration>${length}</duration>` +
-    `${ties.map((t) => `<tie type="${t}"/>`).join('')}<type>${type}</type>${dotted ? '<dot/>' : ''}` +
+    `${ties.map((t) => `<tie type="${t}"/>`).join('')}<type>${type}</type>${dotted ? '<dot/>' : ''}${modification}` +
     `${notations && `<notations>${notations}</notations>`}</note>`
   );
 }
+
+/** Grace notes have no duration of their own: they take theirs from the note before. */
+const gracesXml = ({ graces = [] }: WrittenNote, fifths: number) =>
+  graces
+    .map(
+      (grace) =>
+        `<note><grace${grace.slash ? ' slash="yes"' : ''}/>${pitchXml({ start: 0, length: 0, ...grace }, fifths)}<type>eighth</type></note>`,
+    )
+    .join('');
 
 function pitchXml({ midi, alter }: WrittenNote, fifths: number) {
   const spelling = spell(midi, fifths, alter);

@@ -161,3 +161,53 @@ test('writes signs before a measure and jumps after it', () => {
   expect(order.slice(2)).toEqual(['<segno/>', 'note', '<words font-style="italic">D.S. al Coda</words>', 'barline']);
   expect(doc.querySelector('sound[dalsegno]')).not.toBeNull();
 });
+
+test('writes a time signature where the meter changes', () => {
+  const doc = parse(
+    score([], {
+      measures: 3,
+      meters: [
+        { measure: 0, beats: 4, beatType: 4 },
+        { measure: 2, beats: 3, beatType: 8 },
+      ],
+    }),
+  );
+  const bars = [...doc.querySelectorAll('measure')];
+  expect(bars.map((bar) => bar.querySelector('time beats')?.textContent ?? '')).toEqual(['4', '', '3']);
+  expect(bars[2].querySelector('time beat-type')?.textContent).toBe('8');
+  expect(bars.map(durations)).toEqual([16 * S, 16 * S, 6 * S]);
+});
+
+test('writes tuplets with brackets', () => {
+  const doc = parse(
+    score(
+      [
+        { start: 0, length: 320, midi: 67 },
+        { start: 320, length: 320, midi: 69 },
+        { start: 640, length: 320, midi: 71 },
+      ],
+      { tuplets: [{ start: 0, end: 960, actual: 3, normal: 2 }] },
+    ),
+  );
+  const notes = [...doc.querySelectorAll('note')].slice(0, 3);
+  expect(notes.map((n) => n.querySelector('type')?.textContent)).toEqual(['eighth', 'eighth', 'eighth']);
+  expect(notes.map((n) => n.querySelector('duration')?.textContent)).toEqual(['320', '320', '320']);
+  expect(notes.every((n) => n.querySelector('time-modification actual-notes')?.textContent === '3')).toBe(true);
+  expect(notes.map((n) => n.querySelector('tuplet')?.getAttribute('type') ?? '')).toEqual(['start', '', 'stop']);
+  expect(durations(doc.querySelector('measure')!)).toBe(16 * S);
+});
+
+test('writes grace notes before their note', () => {
+  const doc = parse(score([{ start: 0, length: 16 * S, midi: 67, graces: [{ midi: 69 }, { midi: 71, slash: true }] }]));
+  const notes = [...doc.querySelectorAll('note')];
+  expect(
+    notes.map((n) =>
+      n.querySelector('grace')
+        ? `grace${n.querySelector('grace')!.getAttribute('slash') === 'yes' ? '/' : ''}`
+        : 'note',
+    ),
+  ).toEqual(['grace', 'grace/', 'note']);
+  expect(notes.slice(0, 2).every((n) => !n.querySelector('duration'))).toBe(true);
+});
+
+test.todo('round trip keeps tuplets, graces and meters');
