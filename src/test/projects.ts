@@ -18,9 +18,23 @@ export const sampleProject = (over: Partial<Project> = {}): Project => ({
   ...over,
 });
 
-export function sampleOpen(over: Partial<Project> = {}): OpenProject {
-  const project = sampleProject(over);
-  const score = makeScore(project.melody, project.grid, project.settings.difficulty);
+/** The sample song as if it had been read from sheet music, with or without a piano part. */
+export function sheetProject({ piano = true }: { piano?: boolean } = {}, over: Partial<Project> = {}): Project {
+  const song = sampleProject();
+  const { original: _, backing, ...rest } = song;
+  return {
+    ...rest,
+    fileName: 'Winter Song.musicxml',
+    melody: [],
+    sheet: makeScore(song.melody, song.grid, 'Beginner'),
+    ...(piano && { backing }),
+    settings: { ...song.settings, accompaniment: piano ? 'backing-metronome' : 'metronome' },
+    ...over,
+  };
+}
+
+export function sampleOpen(over: Partial<Project> = {}, project = sampleProject(over)): OpenProject {
+  const score = project.sheet ?? makeScore(project.melody, project.grid, project.settings.difficulty);
   const musicXml = toMusicXml(score, project.title, 'Violin');
   const performance = perform(score, project.grid, project.duration, Boolean(project.settings.followScore));
   const { original, backing } = project;
@@ -30,6 +44,7 @@ export function sampleOpen(over: Partial<Project> = {}): OpenProject {
     musicXml,
     performance,
     tracks: { original, backing },
+    fromSheet: Boolean(project.sheet),
     leavesRecording: leavesRecording(score),
     changes: 0,
     canUndo: false,

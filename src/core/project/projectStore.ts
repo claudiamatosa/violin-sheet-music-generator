@@ -31,8 +31,10 @@ export interface OpenProject {
   musicXml: string;
   /** How the score is played back. */
   performance: Performance;
-  /** The recordings, arranged like the performance. */
-  tracks: { readonly original: Stereo; readonly backing: Stereo };
+  /** The recordings, arranged like the performance. Songs from sheet music have no original, and may have no backing. */
+  tracks: { readonly original?: Stereo; readonly backing?: Stereo };
+  /** The song was read from sheet music: no recording, no difficulty levels. */
+  fromSheet: boolean;
   /** The score has repeats, jumps or pauses that the recording does not. */
   leavesRecording: boolean;
   /** Changes since the score was generated. */

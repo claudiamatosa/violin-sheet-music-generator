@@ -1,5 +1,5 @@
 import type { Stereo } from '@/core/audio/types';
-import type { BeatGrid, Difficulty, SungNote } from '@/core/score/types';
+import type { BeatGrid, Difficulty, Score, SungNote } from '@/core/score/types';
 import type { ScoreHistory } from './history';
 
 export type Accompaniment = 'none' | 'original' | 'backing' | 'backing-metronome' | 'metronome';
@@ -19,10 +19,15 @@ export interface Project {
   title: string;
   fileName: string;
   duration: number;
+  /** What was sung, for songs from recordings. Empty for songs from sheet music. */
   melody: SungNote[];
   grid: BeatGrid;
-  original: Stereo;
-  backing: Stereo;
+  /** The violin part as written, for songs from sheet music. The others are made from the melody. */
+  sheet?: Score;
+  /** The recording. Songs from sheet music have none. */
+  original?: Stereo;
+  /** The accompaniment: from the recording, or the piano part of sheet music. Missing when there is none. */
+  backing?: Stereo;
   settings: PracticeSettings;
   /** Changes to the score. Each difficulty has its own notes, so each keeps its own changes. */
   edits?: Partial<Record<Difficulty, ScoreHistory>>;
