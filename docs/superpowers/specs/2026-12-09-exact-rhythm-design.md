@@ -46,8 +46,9 @@ A teacher's sheet music must reach the student as it was written. Today scores c
 ### Editing ("keep and edit")
 
 - The toolbar's lengths and the keyboard's steps stay in sixteenths (240 ticks), so the editor looks and feels as today.
-- A note or rest **inside a tuplet** can be repitched, deleted (it becomes a rest in the tuplet) and given symbols. Its length and place can't be changed: the length tools are disabled with the hint "This note is part of a triplet, so its length stays as written." (the tuplet's name: duplet, triplet, quintuplet, and so on, else "tuplet").
+- A note or rest **inside a tuplet** can be repitched, deleted (it becomes a rest in the tuplet) and given symbols. Its length and place can't be changed: the length tools are disabled with the hint "This note is part of a triplet, so its length stays as written. If the triplet was read wrongly, remove it." (the tuplet's name: duplet, triplet, quintuplet, and so on, else "tuplet").
 - A change elsewhere that would cut into a tuplet takes the whole tuplet's time, as if it were one note.
+- **Remove triplet** (named after the tuplet: "Remove triplet", "Remove quintuplet"…), in the panel of a selected tuplet note, turns the tuplet back into plain notes, each at the length it is drawn with (three triplet eighths become three eighths). The rest of the bar makes room as when a note is lengthened, with the usual message about notes shortened or removed. This fixes tuplets that were read wrongly, which matters once PDFs and photos are read by homr (user, 9 December 2026).
 - **Grace notes** move, repitch and delete with their note. Selecting a note shows its grace notes in the panel ("With 2 grace notes"); they can't be edited one by one.
 - **Notes shorter than a sixteenth** outside tuplets behave as any other note. Changing their length uses the toolbar's lengths.
 - Every rule lives in `edit.ts`, which still keeps every bar full.
@@ -62,7 +63,7 @@ A teacher's sheet music must reach the student as it was written. Today scores c
 ### Figma
 
 - Remove E10 ("Short notes left out") on every device, and its arrow and note.
-- Add, in group F (Edit: change notes), a screen per device: **F9 · Note in a triplet**, the editor with a triplet note selected, its lengths disabled with the hint. Add the hint's state to the length tools' component if it needs one.
+- Add, in group F (Edit: change notes), a screen per device: **F9 · Note in a triplet**, the editor with a triplet note selected, its lengths disabled with the hint, and a "Remove triplet" button. Add the hint's state to the length tools' component if it needs one.
 - Show a triplet, a grace note and a time change in the E8 sheet-music review preview, so the drawing is designed.
 
 ## Testing
