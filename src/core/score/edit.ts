@@ -9,6 +9,7 @@ import type {
   Score,
   ScoreItem,
   Span,
+  Tuplet,
   WrittenNote,
   WrittenRest,
 } from './types';
@@ -38,12 +39,24 @@ const ONE_PER_MEASURE: MeasureSign[][] = [
 
 export const REST_MARKS: ReadonlySet<Mark> = new Set<Mark>(['hold', 'break']);
 
+/** The tuplet a position is in, if any. */
+export const tupletAt = ({ tuplets = [] }: Pick<Score, 'tuplets'>, position: number) =>
+  tuplets.find((t) => t.start <= position && position < t.end);
+
+/** Notes and rests in a tuplet keep their place and length, so the tuplet still adds up. */
+export const isFixed = (score: Score, item: ScoreItem) => Boolean(tupletAt(score, item.start));
+
 /** Writes an item into the score, taking its time from whatever was there. `old` is what it replaces. */
 export function place(score: Score, item: ScoreItem, old?: ScoreItem): Edit {
   const total = totalLength(score);
   const start = Math.max(0, Math.min(total - 1, item.start));
   const placed = { ...item, start, length: Math.min(item.length, total - start) };
   const end = endOf(placed);
+  // A tuplet is cut into only as a whole: the change takes all of its time, as if it were one note.
+  const tuplets = score.tuplets ?? [];
+  const within = tuplets.find((t) => t.start <= start && end <= t.end);
+  const cut = tuplets.filter((t) => t !== within && t.start < end && t.end > start);
+  const isCut = (other: ScoreItem) => cut.some((t) => t.start <= other.start && other.start < t.end);
   /** Where notes that slurs may point to have gone. */
   const moved = new Map<number, number>(old && isNote(old) && isNote(placed) ? [[old.start, start]] : []);
   let removed = 0;
@@ -51,6 +64,10 @@ export function place(score: Score, item: ScoreItem, old?: ScoreItem): Edit {
 
   const makeRoom = <T extends ScoreItem>(other: T): T[] => {
     if (other.start === old?.start) return [];
+    if (isCut(other)) {
+      removed += Number(isNote(other));
+      return [];
+    }
     if (endOf(other) <= start || other.start >= end) return [other];
     const note = Number(isNote(other));
     if (other.start >= start && endOf(other) <= end) {
@@ -66,12 +83,52 @@ export function place(score: Score, item: ScoreItem, old?: ScoreItem): Edit {
   const rests = (score.rests ?? []).flatMap(makeRoom);
   if (isNote(placed)) notes.push(placed);
   else rests.push(placed);
-  return { score: { ...score, notes: tidy(notes, moved), rests: sorted(rests) }, at: start, removed, shortened };
+  const kept = tuplets.filter((t) => !cut.includes(t));
+  const { tuplets: _, ...rest } = score;
+  return {
+    score: { ...rest, notes: tidy(notes, moved), rests: sorted(rests), ...(kept.length > 0 && { tuplets: kept }) },
+    at: start,
+    removed,
+    shortened,
+  };
 }
 
-export const setLength = (score: Score, item: ScoreItem, length: number) => place(score, { ...item, length }, item);
+/**
+ * Turns a tuplet back into plain notes, each as long as it is drawn: three triplet eighths become three eighths. For a
+ * tuplet that was read wrongly. The bar makes room as when a note gets longer.
+ */
+export function removeTuplet(score: Score, tuplet: Tuplet): Edit {
+  const inside = (item: ScoreItem) => tuplet.start <= item.start && item.start < tuplet.end;
+  const items = [...score.notes.filter(inside), ...(score.rests ?? []).filter(inside)].sort(
+    (a, b) => a.start - b.start,
+  );
+  const others = (score.tuplets ?? []).filter((t) => t !== tuplet);
+  const { tuplets: _, ...rest } = score;
+  let next: Score = {
+    ...rest,
+    notes: score.notes.filter((n) => !inside(n)),
+    rests: (score.rests ?? []).filter((r) => !inside(r)),
+    ...(others.length > 0 && { tuplets: others }),
+  };
+  let at = tuplet.start;
+  let removed = 0;
+  let shortened = 0;
+  for (const item of items) {
+    const length = Math.round((item.length * tuplet.actual) / tuplet.normal);
+    const edit = place(next, { ...item, start: at, length });
+    next = edit.score;
+    removed += edit.removed;
+    shortened += edit.shortened;
+    at += length;
+  }
+  return { score: next, at: tuplet.start, removed, shortened };
+}
+
+export const setLength = (score: Score, item: ScoreItem, length: number) =>
+  isFixed(score, item) ? unchanged(score, item) : place(score, { ...item, length }, item);
 
 export function moveTo(score: Score, item: ScoreItem, start: number) {
+  if (isFixed(score, item)) return unchanged(score, item);
   const latest = totalLength(score) - item.length;
   return place(score, { ...item, start: Math.max(0, Math.min(latest, start)) }, item);
 }

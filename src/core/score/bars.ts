@@ -21,11 +21,17 @@ export function barStart({ meters }: Meters, measure: number) {
 
 export const totalLength = (score: Pick<Score, 'meters' | 'measures'>) => barStart(score, score.measures);
 
-/** The measure a position falls in, or the last one for positions after the end. */
-export function measureAt(score: Pick<Score, 'meters' | 'measures'>, position: number) {
-  let measure = 0;
-  while (measure < score.measures - 1 && barStart(score, measure + 1) <= position) measure++;
-  return measure;
+/** The measure a position falls in, or the last one for positions after the end. One pass over the meters. */
+export function measureAt({ meters, measures }: Pick<Score, 'meters' | 'measures'>, position: number) {
+  let start = 0;
+  for (const [i, meter] of meters.entries()) {
+    const length = barLength(meter);
+    const bars = (meters[i + 1]?.measure ?? measures) - meter.measure;
+    if (position < start + bars * length || i === meters.length - 1)
+      return Math.min(measures - 1, meter.measure + Math.max(0, Math.floor((position - start) / length)));
+    start += bars * length;
+  }
+  return 0;
 }
 
 /** 6/8, 9/8 and 12/8 are felt in dotted quarters. */

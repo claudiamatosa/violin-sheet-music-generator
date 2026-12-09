@@ -21,3 +21,14 @@ test('clicks on dotted quarters in compound time, and on each beat otherwise', (
     960, 480, 1440, 1440, 1440, 1920, 480,
   ]);
 });
+
+test('finds bars quickly, even when every bar changes time signature', () => {
+  const meters = Array.from({ length: 3000 }, (_, i) => ({ measure: i, beats: (i % 7) + 1, beatType: 8 as const }));
+  const score = mixedMeters({ meters, measures: 3000 });
+  const end = totalLength(score);
+  const started = performance.now();
+  for (let p = 0; p < end; p += Math.floor(end / 3000)) measureAt(score, p);
+  expect(performance.now() - started).toBeLessThan(500);
+  expect(measureAt(score, end - 1)).toBe(2999);
+  expect(measureAt(score, barStart(score, 1234))).toBe(1234);
+});

@@ -2,11 +2,13 @@ import { expect, test } from 'vitest';
 import {
   canTie,
   dotted,
+  isFixed,
   moveSpanEnd,
   moveTo,
   nextLength,
   place,
   remove,
+  removeTuplet,
   setFinger,
   setLength,
   setLoudness,
@@ -15,6 +17,7 @@ import {
   toggleSign,
   toggleSpan,
   toggleTie,
+  tupletAt,
 } from './edit';
 import { itemAt, itemsOf } from './items';
 import { SIXTEENTH as S } from './ticks';
@@ -191,4 +194,69 @@ test('puts signs on the whole measure, with one closing bar line each', () => {
   expect(toggleSign(start, at(start, 16 * S), 'repeat-start').score.signs).toEqual({});
   // Other changes leave them alone.
   expect(remove(end, at(end, 20 * S)).score.signs).toEqual(end.signs);
+});
+
+/** The first beat becomes a triplet of eighths: G A B, then the rest as before. */
+const triplet: Score = {
+  ...score,
+  notes: [
+    { start: 0, length: 320, midi: 67 },
+    { start: 320, length: 320, midi: 69 },
+    { start: 640, length: 320, midi: 71 },
+    ...score.notes.slice(1),
+  ],
+  tuplets: [{ start: 0, end: 960, actual: 3, normal: 2 }],
+};
+const inTriplet = (s: Score, start: number) => s.notes.find((n) => n.start === start)!;
+
+test('finds the tuplet a note is in', () => {
+  expect(tupletAt(triplet, 320)).toEqual(triplet.tuplets![0]);
+  expect(tupletAt(triplet, 960)).toBeUndefined();
+  expect(isFixed(triplet, inTriplet(triplet, 320))).toBe(true);
+  expect(isFixed(triplet, at(triplet, 4 * S))).toBe(false);
+});
+
+test('notes in a tuplet keep their place and length', () => {
+  const note = inTriplet(triplet, 320);
+  expect(setLength(triplet, note, 960).score).toBe(triplet);
+  expect(moveTo(triplet, note, 960).score).toBe(triplet);
+  expect(setPitch(triplet, note, { midi: 70, alter: -1 }).score.tuplets).toEqual(triplet.tuplets);
+});
+
+test('a change that cuts into a tuplet takes all of it', () => {
+  const edit = place(triplet, { start: 320, length: 960, midi: 74 });
+  expect(edit.score.tuplets ?? []).toEqual([]);
+  expect(edit.score.notes.filter((n) => n.start < 960).map((n) => [n.start, n.midi])).toEqual([[320, 74]]);
+  expect(edit).toMatchObject({ removed: 3, shortened: 1 });
+  expect(isFull(edit.score)).toBe(32 * S);
+});
+
+test('deleting a note in a tuplet leaves a rest in it', () => {
+  const { score: after } = remove(triplet, inTriplet(triplet, 320));
+  expect(after.tuplets).toEqual(triplet.tuplets);
+  expect(after.rests).toEqual([{ start: 320, length: 320 }]);
+  expect(after.notes.map((n) => n.start).slice(0, 2)).toEqual([0, 640]);
+});
+
+test('removing a triplet makes plain notes at their drawn lengths', () => {
+  const edit = removeTuplet(triplet, triplet.tuplets![0]);
+  expect(edit.score.tuplets ?? []).toEqual([]);
+  expect(edit.score.notes.slice(0, 4).map((n) => [n.start, n.length, n.midi])).toEqual([
+    [0, 480, 67],
+    [480, 480, 69],
+    [960, 480, 71],
+    [1440, 480, 69],
+  ]);
+  expect(edit).toMatchObject({ at: 0, removed: 0, shortened: 1 });
+  expect(isFull(edit.score)).toBe(32 * S);
+});
+
+test('grace notes stay with their note', () => {
+  const graced = {
+    ...score,
+    notes: score.notes.map((n, i) => (i === 1 ? { ...n, graces: [{ midi: 74, slash: true }] } : n)),
+  };
+  const graces = [{ midi: 74, slash: true }];
+  expect(note(setPitch(graced, note(graced, 4 * S), { midi: 70, alter: 0 }).score, 4 * S).graces).toEqual(graces);
+  expect(note(moveTo(graced, note(graced, 4 * S), 6 * S).score, 6 * S).graces).toEqual(graces);
 });
