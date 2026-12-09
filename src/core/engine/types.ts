@@ -30,6 +30,7 @@ export type FailureReason =
   | 'unsupported'
   | 'download'
   | 'no-melody'
+  | 'no-music'
   | 'no-beat'
   | 'unreadable'
   | 'too-long'

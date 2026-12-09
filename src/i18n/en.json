@@ -65,6 +65,8 @@
   "failure.no-beat.title": "We couldn’t find a steady beat",
   "failure.no-melody.text": "The singing may be too quiet or mixed in with other sounds. Songs with one clear lead voice work best.",
   "failure.no-melody.title": "We couldn’t find a clear melody",
+  "failure.no-music.text": "No staves were found in this file. Try a sharper scan, or a PDF exported from a notation app.",
+  "failure.no-music.title": "We couldn’t find any music",
   "failure.not-practice.text": "This isn’t a Counterpoint file. Choose a file that ends in .counterpoint.",
   "failure.not-practice.title": "We couldn’t open that file",
   "failure.song-not-found.text": "It may have been deleted, or saved in another browser. If you saved it to your computer, open that file instead.",
