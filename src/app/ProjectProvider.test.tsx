@@ -13,10 +13,11 @@ import type { Score } from '@/core/score/types';
 import english from '@/i18n/en.json';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { download } from '@/shared/download';
+import { bytes, musicXml, note, odeToJoy } from '@/test/musicXml';
 import { sampleProject } from '@/test/projects';
 import { ProjectProvider } from './ProjectProvider';
 
-vi.mock('@/core/audio/decode', () => ({ decodeSong: vi.fn() }));
+vi.mock('@/core/audio/decode', async (original) => ({ ...(await original()), decodeSong: vi.fn() }));
 vi.mock('@/core/project/practiceFile', () => ({
   FILE_ENDING: '.counterpoint',
   openPracticeFile: vi.fn(),
@@ -24,7 +25,8 @@ vi.mock('@/core/project/practiceFile', () => ({
 }));
 vi.mock('@/shared/download', () => ({ download: vi.fn() }));
 
-const { melody, grid, backing } = sampleProject();
+const { melody, grid, backing: recorded } = sampleProject();
+const backing = recorded!;
 const source: Source = {
   title: 'Winter Song',
   fileName: 'Winter Song.mp3',
@@ -318,11 +320,51 @@ test('rearranges the recordings only when asked, and only when the cuts change',
   act(() => store().changeSettings({ followScore: true }));
   expect(store().open!.performance.duration).toBe(18);
   const { tracks } = store().open!;
-  expect(tracks.backing.left).toHaveLength(44100 * 18);
+  expect(tracks.backing?.left).toHaveLength(44100 * 18);
   expect(tracks.backing).toBe(tracks.backing);
 
   change({ notes: store().open!.score.notes.slice(1) });
   expect(store().open!.tracks).toBe(tracks);
   change({ signs: {} });
   expect(store().open!.tracks.backing).toBe(song.backing);
+});
+
+const sheet = (fileName: string, file: () => ArrayBuffer): Source => ({
+  title: fileName.replace(/\.\w+$/, ''),
+  fileName,
+  load: async () => file(),
+});
+
+test('opens sheet music straight on review, without processing', async () => {
+  const { store, path, library } = setUp();
+  await act(() => store().process(sheet('ode-to-joy.musicxml', () => odeToJoy())));
+  expect(store().problem).toBeUndefined();
+  const open = store().open!;
+  expect(path()).toBe(`/songs/${open.project.id}/review`);
+  expect(store().job).toBeUndefined();
+  expect(open).toMatchObject({ fromSheet: true, project: { title: 'Ode to Joy', fileName: 'ode-to-joy.musicxml' } });
+  expect(open.score.notes).toHaveLength(62);
+  expect(open.tracks.original).toBeUndefined();
+  expect(open.tracks.backing?.left.length).toBeGreaterThan(0);
+  expect(decodeSong).not.toHaveBeenCalled();
+  expect(library.kept.get(open.project.id)?.sheet?.notes).toHaveLength(62);
+});
+
+test('changes and undoes a song from sheet music like any other', async () => {
+  const { store } = setUp();
+  await act(() => store().process(sheet('ode-to-joy.musicxml', () => odeToJoy(true))));
+  const first = store().open!.score;
+  act(() => store().changeScore(remove(first, first.notes[0]).score));
+  expect(store().open).toMatchObject({ changes: 1, canUndo: true });
+  expect(store().open!.score.notes).toHaveLength(61);
+  act(() => store().undo());
+  expect(store().open!.score).toEqual(first);
+});
+
+test('says when sheet music has no notes', async () => {
+  const empty = musicXml({ parts: [{ name: 'Violin', measures: [note(null, 4)] }] });
+  const { store, path } = setUp();
+  await act(() => store().process(sheet('empty.musicxml', () => bytes(empty))));
+  expect(path()).toBe('/');
+  expect(store().problem).toEqual({ reason: 'no-music', retry: undefined });
 });

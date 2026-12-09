@@ -25,11 +25,13 @@ import {
   ProjectContext,
   type ProjectStore,
 } from '@/core/project/projectStore';
+import { sheetSong } from '@/core/project/sheetSong';
 import type { Source } from '@/core/project/sources';
 import type { PracticeSettings, Project } from '@/core/project/types';
 import { useAutosave } from '@/core/project/useAutosave';
 import { toMusicXml } from '@/core/score/musicxml';
 import { type Cut, leavesRecording, perform } from '@/core/score/performance';
+import { isSheetMusic, readMusicXml } from '@/core/score/readMusicXml';
 import { makeScore } from '@/core/score/score';
 import { useT } from '@/i18n/useT';
 import { download } from '@/shared/download';
@@ -83,8 +85,25 @@ export function ProjectProvider({
 
   const mayReplaceSong = () => !isUnsaved || window.confirm(t('save.confirmLeave'));
 
+  /** Sheet music is read at once: there is nothing to separate or listen for. */
+  const openSheet = async (source: Source) => {
+    setProblem(undefined);
+    try {
+      const music = readMusicXml(await source.load(new AbortController().signal), source.fileName);
+      const song = sheetSong(music, source);
+      setProject(song);
+      void navigate(songPath(song.id, 'review'));
+    } catch (error) {
+      console.error(error);
+      const reason = reasonFor(error);
+      void navigate(PATHS.import, { replace: true });
+      setProblem({ reason, retry: WORTH_RETRYING.has(reason) ? source : undefined });
+    }
+  };
+
   const process = async (source: Source) => {
     if (!mayReplaceSong()) return;
+    if (isSheetMusic(source.fileName)) return openSheet(source);
     const controller = new AbortController();
     const { signal } = controller;
     running.current = controller;
@@ -203,12 +222,13 @@ const reasonFor = (error: unknown): FailureReason => (error instanceof EngineErr
 /** Rewrites the score only when the notes or difficulty change, not on every setting. */
 function useWrittenProject(project: Project | undefined): OpenProject | undefined {
   const t = useT();
-  const { melody, grid, title = '', duration = 0, original, backing } = project ?? {};
+  const { melody, grid, sheet: asWritten, title = '', duration = 0, original, backing } = project ?? {};
   const followScore = Boolean(project?.settings.followScore);
   const difficulty = project?.settings.difficulty;
+  // A song from sheet music keeps its score as written, at every difficulty.
   const generated = useMemo(
-    () => (melody && grid && difficulty ? makeScore(melody, grid, difficulty) : undefined),
-    [melody, grid, difficulty],
+    () => asWritten ?? (melody && grid && difficulty ? makeScore(melody, grid, difficulty) : undefined),
+    [asWritten, melody, grid, difficulty],
   );
   const history = difficulty && project?.edits?.[difficulty];
   const written = useMemo(() => {
@@ -227,8 +247,7 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
   // Most edits leave the recordings as they are, so they are only cut again when the cuts change.
   const cuts = JSON.stringify([written?.performance.cuts, written?.performance.duration]);
   const tracks = useMemo(
-    () =>
-      original && backing && cuts !== '[null,null]' ? arrangeTracks(original, backing, JSON.parse(cuts)) : undefined,
+    () => (cuts !== '[null,null]' ? arrangeTracks(original, backing, JSON.parse(cuts)) : undefined),
     [original, backing, cuts],
   );
   return (
@@ -240,6 +259,7 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
       ...written,
       ...sheet,
       tracks,
+      fromSheet: Boolean(project.sheet),
       changes: changeCount(history),
       canUndo: Boolean(history?.past.length),
       canRedo: Boolean(history?.future.length),
@@ -247,17 +267,21 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
   );
 }
 
-/** Cuts each recording only when something needs it, because a copy of one can take 75 MB. */
-function arrangeTracks(original: Stereo, backing: Stereo, [cuts, duration]: [Cut[], number]): OpenProject['tracks'] {
+/** Cuts each recording only when something needs it, because a copy of one can take 75 MB. Either may be missing. */
+function arrangeTracks(
+  original: Stereo | undefined,
+  backing: Stereo | undefined,
+  [cuts, duration]: [Cut[], number],
+): OpenProject['tracks'] {
   if (cuts.length === 1) return { original, backing };
   const made: Partial<Record<'original' | 'backing', Stereo>> = {};
   return {
     get original() {
-      made.original ??= arrangeAudio(original, cuts, duration);
+      if (original) made.original ??= arrangeAudio(original, cuts, duration);
       return made.original;
     },
     get backing() {
-      made.backing ??= arrangeAudio(backing, cuts, duration);
+      if (backing) made.backing ??= arrangeAudio(backing, cuts, duration);
       return made.backing;
     },
   };
