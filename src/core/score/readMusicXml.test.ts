@@ -115,7 +115,7 @@ test('keeps ties, fingering, dynamics and articulations', () => {
 test('keeps repeats, endings and the final bar line', () => {
   const { score } = read(
     violin(
-      '<barline location="left"><repeat direction="forward"/></barline>' + note('C5', 4),
+      `<barline location="left"><repeat direction="forward"/></barline>${note('C5', 4)}`,
       '<barline location="left"><ending number="1" type="start"/></barline>' +
         note('D5', 4) +
         '<barline location="right"><repeat direction="backward"/></barline>',

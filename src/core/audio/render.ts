@@ -37,6 +37,34 @@ export function renderViolin(notes: TimedNote[], duration: number, rate: number)
   return out;
 }
 
+/** How long a piano note rings on after its key is let go, in seconds. */
+const PIANO_RELEASE = 0.15;
+const PIANO_HARMONICS = [1, 0.5, 0.25, 0.12];
+
+/** A simple struck string: a few harmonics that fade from the start, then stop after the note's end. */
+export function renderPiano(notes: TimedNote[], duration: number, rate: number) {
+  const out = new Float32Array(Math.ceil(duration * rate));
+  for (const note of notes) {
+    const from = Math.max(0, Math.round(note.start * rate));
+    const release = Math.round(note.end * rate);
+    const to = Math.min(out.length, release + Math.round(PIANO_RELEASE * rate));
+    const pitch = 440 * 2 ** ((note.midi - 69) / 12);
+    const harmonics = PIANO_HARMONICS.filter((_, h) => pitch * (h + 1) < rate * 0.45);
+    for (let i = from; i < to; i++) {
+      const t = (i - from) / rate;
+      let sample = 0;
+      for (const [h, weight] of harmonics.entries()) sample += weight * Math.sin(2 * Math.PI * pitch * (h + 1) * t);
+      const attack = Math.min(1, t * 400);
+      const fade = i < release ? 1 : 1 - (i - release) / (to - release);
+      out[i] += 0.2 * sample * attack * Math.exp(-t * 2.5) * fade;
+    }
+  }
+  let peak = 0;
+  for (const v of out) peak = Math.max(peak, Math.abs(v));
+  if (peak > 0.9) for (let i = 0; i < out.length; i++) out[i] *= 0.9 / peak;
+  return out;
+}
+
 export function renderMetronome(clicks: Click[], duration: number, rate: number) {
   const out = new Float32Array(Math.ceil(duration * rate));
   for (const { time, strong } of clicks) {
