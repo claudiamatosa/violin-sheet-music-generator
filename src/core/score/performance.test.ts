@@ -1,7 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { leavesRecording, perform } from './performance';
+import { evenGrid } from '@/core/project/sheetSong';
+import { mixedMeters } from '@/test/projects';
+import { totalLength } from './bars';
+import { leavesRecording, type Performance, perform } from './performance';
+import { makeScore } from './score';
 import { SIXTEENTH as S } from './ticks';
-import type { Score } from './types';
+import type { BeatGrid, Difficulty, Score, SungNote } from './types';
 
 /** Three bars of half notes. A beat is half a second, and the music starts after one second. */
 const grid = { beats: Array.from({ length: 20 * S }, (_, i) => 1 + i / 2), beatsPerBar: 4, bpm: 120 };
@@ -84,3 +89,57 @@ test('cuts a long note short where the score jumps away', () => {
   );
   expect(names(p)).toBe('0@4-5 0@8-10');
 });
+
+test('performance of a recording song is unchanged', () => {
+  const golden = JSON.parse(readFileSync('src/core/score/fixtures/recordingScores.json', 'utf8'));
+  for (const [name, saved] of Object.entries<Golden>(golden)) {
+    const level = name.split('/')[1] as Difficulty;
+    const written = makeScore(saved.song.melody, saved.song.grid, level);
+    const pick = ({ notes, clicks, cuts, duration }: Performance) => ({ notes, clicks, cuts, duration });
+    expect(pick(perform(written, saved.song.grid, saved.song.duration, false)), name).toEqual(saved.straight);
+    const repeated = { ...written, signs: { 1: ['repeat-end' as const] } };
+    expect(pick(perform(repeated, saved.song.grid, saved.song.duration, true)), name).toEqual(saved.followed);
+  }
+});
+
+/** Quarter notes at 120 a minute: half a second each, from the start. */
+const even = (s: Score) => evenGrid(s);
+
+test("clicks follow each bar's time signature", () => {
+  const s = mixedMeters();
+  const p = perform(s, even(s), totalLength(s) / 1920, true);
+  expect(p.clicks).toHaveLength(4 + 4 + 3 + 3);
+  expect(p.clicks.filter((c) => c.strong).map((c) => c.time)).toEqual([0, 2, 4, 4.75]);
+  const compound = mixedMeters({ meters: [{ measure: 0, beats: 6, beatType: 8 }], measures: 2 });
+  expect(perform(compound, even(compound), 3, true).clicks.map((c) => c.time)).toEqual([0, 0.75, 1.5, 2.25]);
+});
+
+test('grace notes sound just before their note', () => {
+  const notes = [
+    { start: 0, length: 960, midi: 60 },
+    { start: 960, length: 960, midi: 62, graces: [{ midi: 64 }] },
+    { start: 1920, length: 960, midi: 65, graces: [{ midi: 67, slash: true }] },
+  ];
+  const s = mixedMeters({ notes, meters: [{ measure: 0, beats: 4, beatType: 4 }], measures: 1 });
+  const p = perform(s, even(s), 2, true);
+  expect(p.notes.map((n) => [n.midi, n.start, n.end])).toEqual([
+    [60, 0, 0.4375],
+    [64, 0.4375, 0.5],
+    [62, 0.5, 0.96875],
+    [67, 0.96875, 1],
+    [65, 1, 1.5],
+  ]);
+});
+
+test('repeats work across bars of different lengths', () => {
+  const s = mixedMeters({ signs: { 2: ['repeat-end'] } });
+  const p = perform(s, even(s), totalLength(s) / 1920, true);
+  expect(p.duration).toBeCloseTo(2 + 2 + 0.75 + 2 + 2 + 0.75 + 0.75);
+  expect(p.clicks.filter((c) => c.strong)).toHaveLength(7);
+});
+
+interface Golden {
+  song: { melody: SungNote[]; grid: BeatGrid; duration: number };
+  straight: Pick<Performance, 'notes' | 'clicks' | 'cuts' | 'duration'>;
+  followed: Pick<Performance, 'notes' | 'clicks' | 'cuts' | 'duration'>;
+}

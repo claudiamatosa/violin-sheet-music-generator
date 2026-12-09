@@ -15,7 +15,7 @@
 - `TICKS_PER_QUARTER = 960`; a sixteenth is 240 ticks; a whole note is 3840.
 - Meters: `beatType` ∈ {1, 2, 4, 8, 16, 32}, `beats` 1–32, first meter at measure 0.
 - Compound meters (beats 6, 9 or 12 over 8) click on dotted quarters; other meters click on each beat.
-- Grace notes sound just before their note, taking a 32nd (480 ticks' time) or a third of the previous note if shorter; an acciaccatura (`slash`) takes half that.
+- Grace notes sound just before their note, taking a 32nd (120 ticks) or a third of the previous note if shorter; an acciaccatura (`slash`) takes half that.
 - A change that cuts into a tuplet takes the whole tuplet. Notes in a tuplet keep their place and length.
 - Hint text: "This note is part of a {name}, so its length stays as written. If the {name} was read wrongly, remove it." with names duplet, triplet, quadruplet, quintuplet, sextuplet, septuplet, else tuplet. All text in `en.json`; Figma has the triplet case (F9).
 - `VERSION` 4, details carry `ticks: true`; anything without it converts (× 240).

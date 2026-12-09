@@ -1,9 +1,9 @@
-import { barStart, totalLength } from './bars';
+import { barLength, barStart, clickLength, measureAt, meterAt, totalLength } from './bars';
 import { endOf, itemsOf, soundingNotes } from './items';
 import { playOrder } from './playOrder';
 import { secondsAt, tickAt } from './rhythm';
 import { SIXTEENTH, TICKS_PER_QUARTER } from './ticks';
-import type { BeatGrid, Score } from './types';
+import type { BeatGrid, Score, WrittenNote } from './types';
 
 /** A note as it sounds, in seconds. */
 export interface TimedNote {
@@ -65,7 +65,10 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
 
   const notes: TimedNote[] = [];
   const clicks: Click[] = [];
-  const sounding = soundingNotes(score.notes);
+  const sounding = withGraces(soundingNotes(score.notes));
+  // A score in the recording's own beat keeps the recording's clicks, as it always had. Others click per bar.
+  const [first] = score.meters;
+  const clicksFromGrid = score.meters.length === 1 && first.beatType === 4 && first.beats === grid.beatsPerBar;
   for (const part of parts) {
     const time = (position: number) => part.at + secondsAt(grid, position) - part.from;
     for (const note of sounding) {
@@ -78,10 +81,12 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
         midi: note.midi,
       });
     }
-    grid.beats.forEach((second, beat) => {
-      if (second >= part.from && second < part.to)
-        clicks.push({ time: part.at + second - part.from, strong: beat % grid.beatsPerBar === 0 });
-    });
+    if (clicksFromGrid)
+      grid.beats.forEach((second, beat) => {
+        if (second >= part.from && second < part.to)
+          clicks.push({ time: part.at + second - part.from, strong: beat % grid.beatsPerBar === 0 });
+      });
+    else clicks.push(...clicksIn(score, part).map((at) => ({ time: time(at.position), strong: at.strong })));
   }
 
   return {
@@ -150,4 +155,41 @@ function arrange(score: Score, grid: BeatGrid, duration: number) {
   const finish = totalLength(score);
   if (order.at(-1) === score.measures - 1) add(finish, Infinity, secondsAt(grid, finish), duration);
   return { parts, pauses, length };
+}
+
+/** The clicks of each bar a part of the score covers, from that bar's time signature. */
+function clicksIn(score: Score, part: Part) {
+  const clicks: { position: number; strong: boolean }[] = [];
+  const end = Math.min(part.end, totalLength(score));
+  if (end <= part.start) return clicks;
+  for (let measure = measureAt(score, Math.max(0, part.start)); measure <= measureAt(score, end - 1); measure++) {
+    const meter = meterAt(score, measure);
+    const start = barStart(score, measure);
+    for (let position = start; position < start + barLength(meter); position += clickLength(meter))
+      if (position >= part.start && position < end) clicks.push({ position, strong: position === start });
+  }
+  return clicks;
+}
+
+/** A 32nd, in ticks: the time a grace note takes from the note before it. An acciaccatura takes half. */
+const GRACE = 120;
+
+/** Notes as they sound, with grace notes just before their note, taking their time from the note before. */
+function withGraces(notes: WrittenNote[]): { start: number; length: number; midi: number }[] {
+  const out: { start: number; length: number; midi: number }[] = [];
+  for (const note of notes) {
+    const graces = note.graces ?? [];
+    if (graces.length) {
+      const before = out.at(-1);
+      const touching = before && endOf(before) === note.start;
+      const each = graces[0].slash ? GRACE / 2 : GRACE;
+      const room = touching ? before.length / 3 : note.start;
+      const length = Math.min(each, room / graces.length);
+      const from = note.start - length * graces.length;
+      if (touching) before.length = from - before.start;
+      for (const [i, grace] of graces.entries()) out.push({ start: from + i * length, length, midi: grace.midi });
+    }
+    out.push({ start: note.start, length: note.length, midi: note.midi });
+  }
+  return out;
 }
