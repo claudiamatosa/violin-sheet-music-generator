@@ -26,6 +26,14 @@ export async function reachPractice(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
 }
 
+/** Review of a song read from sheet music, with its score drawn. */
+export async function reachSheetReview(page: Page, name = 'ode-to-joy.musicxml') {
+  await openApp(page);
+  await chooseFile(page, name);
+  await expect(page.getByRole('heading', { level: 1, name: 'Ode to Joy' })).toBeVisible();
+  await page.locator('.vf-note').first().waitFor();
+}
+
 /** The editor, on screens big enough for it. */
 export async function reachEditor(page: Page) {
   await reachReview(page);

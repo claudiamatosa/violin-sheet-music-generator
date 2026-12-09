@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { chooseFile, openApp, reachEditor, reachPractice, reachReview, toSongs } from './helpers';
+import { chooseFile, openApp, reachEditor, reachPractice, reachReview, reachSheetReview, toSongs } from './helpers';
 import { expect, type Page, test } from './test';
 
 /** Off by default in axe, even when asked for WCAG's highest level. */
@@ -27,6 +27,18 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('alert').waitFor();
   },
   review: reachReview,
+  'sheet music review': (page) => reachSheetReview(page),
+  'no piano part': (page) => reachSheetReview(page, 'violin-only.musicxml'),
+  'metronome practice': async (page) => {
+    await reachSheetReview(page);
+    await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+    await page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' }).waitFor();
+  },
+  'no music': async (page) => {
+    await openApp(page);
+    await chooseFile(page, 'no-notes.musicxml');
+    await page.getByRole('alert').waitFor();
+  },
   practice: reachPractice,
   songs: async (page) => {
     await reachReview(page);
