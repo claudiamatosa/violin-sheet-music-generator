@@ -11,7 +11,7 @@ This is an experiment and the score transcription isn't perfect, but hopefully t
 This app was designed with Figma and implemented with the help of Claude Code, for the purpose of:
 
 - Understanding how to keep Figma and an application in sync via design tokens, Storybook and instructions in AGENTS.
-- Creating a browser-side application that handles complex logic only in the browser, so that it can be hosted in S3 or Github pages.
+- Creating a client-side application that handles complex logic only in the browser, so that it can be hosted in S3 or Github pages.
 
 ## Running
 
