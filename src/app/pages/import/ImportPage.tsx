@@ -4,9 +4,8 @@ import { SongList } from '@/app/components/songs/SongList/SongList';
 import { useSongs } from '@/app/hooks/useSongs';
 import { DropZone } from '@/app/pages/import/components/upload/DropZone/DropZone';
 import { PATHS } from '@/app/paths';
-import { ACCEPTED_AUDIO } from '@/core/audio/formats';
 import { useProjectStore } from '@/core/project/projectStore';
-import { fromFile } from '@/core/project/sources';
+import { ACCEPTED_FILES, fromFile } from '@/core/project/sources';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
@@ -53,7 +52,7 @@ export function ImportPage() {
                     )}
                     <FileButton
                       appearance={retry ? 'secondary' : 'primary'}
-                      accept={ACCEPTED_AUDIO}
+                      accept={ACCEPTED_FILES}
                       onFile={importFile}
                     >
                       {t('import.another')}

@@ -1,7 +1,7 @@
 import { chooseFile, openApp, reachPractice, reachReview } from './helpers';
 import { expect, test } from './test';
 
-const importTitle = 'From audio to violin score';
+const importTitle = 'Make a violin score';
 
 test('gives every page its own address', async ({ page }) => {
   await openApp(page);
@@ -25,7 +25,7 @@ test('moves between pages with the browser’s back and forward buttons', async 
 test('keeps the score while looking at the import page', async ({ page }) => {
   await reachReview(page);
   const workflow = page.getByRole('navigation', { name: 'Workflow' });
-  await workflow.getByRole('link', { name: 'Import audio' }).click();
+  await workflow.getByRole('link', { name: 'Import' }).click();
   await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
   await workflow.getByRole('link', { name: 'Review & export' }).click();
   await expect(page.getByText('Ready to export')).toBeVisible();

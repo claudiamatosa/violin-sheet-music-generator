@@ -9,7 +9,7 @@ export type Scenario = 'ok' | 'slow' | 'unsupported' | 'download' | 'no-melody' 
 export const openApp = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}`);
 
 export const chooseFile = (page: Page, name = 'northbound.mp3') =>
-  page.getByLabel('Choose audio file').setInputFiles(fixture(name));
+  page.getByLabel('Choose a file').setInputFiles(fixture(name));
 
 export async function reachReview(page: Page) {
   await openApp(page);

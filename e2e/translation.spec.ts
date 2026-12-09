@@ -84,7 +84,7 @@ test('tells the browser which language the page is in', async ({ page }) => {
 test('falls back to English for a language we do not have', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'is-IS' })).newPage();
   await page.goto('http://127.0.0.1:4179/?engine=ok');
-  await expect(page.getByRole('heading', { level: 1, name: 'From audio to violin score' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
   await chooseFile(page);
   await expect(page.getByText('Ready to export')).toBeVisible();
 });

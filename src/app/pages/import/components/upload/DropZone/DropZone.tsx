@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ACCEPTED_AUDIO, isAudioFile } from '@/core/audio/formats';
+import { ACCEPTED_FILES, isAcceptedFile } from '@/core/project/sources';
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
 import { useT } from '@/i18n/useT';
 import wave from './upload-wave.svg';
@@ -25,8 +25,8 @@ export function DropZone({
   const [state, setState] = useState(initialState);
   const choose = (file?: File) => {
     if (!file) return setState('default');
-    setState(isAudioFile(file.name) ? 'default' : 'wrong-file');
-    if (isAudioFile(file.name)) onFile(file);
+    setState(isAcceptedFile(file.name) ? 'default' : 'wrong-file');
+    if (isAcceptedFile(file.name)) onFile(file);
   };
   const [title, text] = COPY[state];
   return (
@@ -53,7 +53,7 @@ export function DropZone({
         <h3>{t(title)}</h3>
         <p>{t(text)}</p>
       </div>
-      <FileButton id={id} appearance="primary" size="large" icon="upload" accept={ACCEPTED_AUDIO} onFile={choose}>
+      <FileButton id={id} appearance="primary" size="large" icon="upload" accept={ACCEPTED_FILES} onFile={choose}>
         {t('drop.choose')}
       </FileButton>
     </fieldset>

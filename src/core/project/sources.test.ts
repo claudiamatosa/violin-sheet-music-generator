@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { fromFile } from './sources';
+import { ACCEPTED_FILES, fromFile, isAcceptedFile } from './sources';
 
 test('names a song after its file', async () => {
   const bytes = new ArrayBuffer(3);
@@ -12,4 +12,21 @@ test('names a song after its file', async () => {
 test('does not read a file that is far too big', async () => {
   const file = Object.defineProperty(new File([], 'film.wav'), 'size', { value: 2e9 });
   await expect(fromFile(file).load(new AbortController().signal)).rejects.toMatchObject({ reason: 'too-long' });
+});
+
+test('takes recordings and sheet music', () => {
+  expect(['a.mp3', 'b.FLAC', 'c.musicxml', 'd.mxl', 'e.xml'].map(isAcceptedFile)).toEqual([
+    true,
+    true,
+    true,
+    true,
+    true,
+  ]);
+  expect(['notes.txt', 'song.counterpoint', 'score.pdf'].map(isAcceptedFile)).toEqual([false, false, false]);
+  expect(ACCEPTED_FILES.split(',')).toEqual(expect.arrayContaining(['.mp3', '.musicxml', '.mxl']));
+});
+
+test('names a song after its file, without the extension', () => {
+  expect(fromFile(new File(['x'], 'Ode to Joy.musicxml')).title).toBe('Ode to Joy');
+  expect(fromFile(new File(['x'], 'Northbound.mp3')).title).toBe('Northbound');
 });

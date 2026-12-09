@@ -16,7 +16,7 @@ test('shows progress and can be cancelled', async ({ page }) => {
   await expect(demucs).toHaveAttribute('href', 'https://github.com/facebookresearch/demucs');
   await expect(demucs).toHaveAttribute('target', '_blank');
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'From audio to violin score' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
   // A cancelled song must not finish later and take over the page.
   await page.waitForTimeout(1500);

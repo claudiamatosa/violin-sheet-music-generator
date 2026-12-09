@@ -37,7 +37,7 @@ test('shows code in a song’s name as plain words', async ({ page }) => {
   await openApp(page);
   const { readFileSync } = await import('node:fs');
   await page
-    .getByLabel('Choose audio file')
+    .getByLabel('Choose a file')
     .setInputFiles({ name: `${name}.mp3`, mimeType: 'audio/mpeg', buffer: readFileSync(fixture('northbound.mp3')) });
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   const xml = (await download(page, 'MusicXML')).bytes.toString();

@@ -34,3 +34,7 @@
 .drop-zone--wrong-file h3 {
   color: var(--status-error-text);
 }
+
+.drop-zone p {
+  white-space: pre-line;
+}

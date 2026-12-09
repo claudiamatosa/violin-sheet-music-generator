@@ -27,7 +27,7 @@ for (const format of ['wav', 'm4a', 'aac', 'flac', 'ogg', 'opus']) {
 test('opens the file window from the upload icon', async ({ page }) => {
   await openApp(page);
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('group', { name: 'Add an audio file' }).locator('img').click();
+  await page.getByRole('group', { name: 'Add a recording or sheet music' }).locator('img').click();
   await (await chooser).setFiles(fixture('northbound.mp3'));
   await expect(page.getByText('Ready to export')).toBeVisible();
 });
@@ -42,9 +42,9 @@ test('accepts a song dropped onto the page', async ({ page }) => {
     },
     [...(await import('node:fs')).readFileSync(fixture('northbound.mp3'))],
   );
-  const zone = page.getByRole('group', { name: 'Add an audio file' });
+  const zone = page.getByRole('group', { name: 'Add a recording or sheet music' });
   await zone.dispatchEvent('dragover', { dataTransfer: transfer });
-  await expect(zone).toContainText('Drop to add your song');
+  await expect(zone).toContainText('Drop to add your music');
   await zone.dispatchEvent('drop', { dataTransfer: transfer });
   await expect(page.getByRole('heading', { level: 1, name: 'dropped' })).toBeVisible();
 });
@@ -87,9 +87,9 @@ test('goes back to waiting when a dragged song leaves, and refuses other files',
     data.items.add(new File(['hello'], 'notes.txt', { type: 'text/plain' }));
     return data;
   });
-  const zone = page.getByRole('group', { name: 'Add an audio file' });
+  const zone = page.getByRole('group', { name: 'Add a recording or sheet music' });
   await zone.dispatchEvent('dragover', { dataTransfer: transfer });
-  await expect(zone).toContainText('Drop to add your song');
+  await expect(zone).toContainText('Drop to add your music');
   await zone.dispatchEvent('dragleave', { dataTransfer: transfer });
   await expect(zone).toContainText('Drag and drop a song');
   await zone.dispatchEvent('drop', { dataTransfer: transfer });
@@ -114,6 +114,6 @@ test('refuses a recording longer than ten minutes', { tag: '@chrome' }, async ({
   wav.writeUInt16LE(8, 34);
   wav.write('data', 36);
   wav.writeUInt32LE(wav.length - 44, 40);
-  await page.getByLabel('Choose audio file').setInputFiles({ name: 'long.wav', mimeType: 'audio/wav', buffer: wav });
+  await page.getByLabel('Choose a file').setInputFiles({ name: 'long.wav', mimeType: 'audio/wav', buffer: wav });
   await expect(page.getByRole('alert')).toContainText('That recording is too long');
 });

@@ -5,7 +5,7 @@ test('makes a score with the real audio models @real', async ({ page }) => {
   test.setTimeout(15 * 60_000);
   page.on('console', (message) => message.type() === 'error' && console.log(message.text()));
   await page.goto('/?engine=real');
-  await page.getByLabel('Choose audio file').setInputFiles(process.env.SONG!);
+  await page.getByLabel('Choose a file').setInputFiles(process.env.SONG!);
   // Whichever comes first, so a failure is reported at once.
   await expect(page.getByText('Ready to export').or(page.getByRole('alert'))).toBeVisible({ timeout: 14 * 60_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);

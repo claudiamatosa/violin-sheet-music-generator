@@ -2,7 +2,7 @@ import { MODELS } from '../src/core/engine/models';
 import { chooseFile, download, openApp, reachPractice, reachReview, SAVE_FILE, saved, toSongs } from './helpers';
 import { expect, type Page, test } from './test';
 
-const importTitle = 'From audio to violin score';
+const importTitle = 'Make a violin score';
 
 test('opens the same song after a refresh', async ({ page }) => {
   await reachReview(page);

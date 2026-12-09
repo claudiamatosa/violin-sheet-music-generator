@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, screen } from '@testing-library/react';
+import { createEvent, fireEvent, screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { renderInApp } from '@/test/renderInApp';
 import { DropZone } from './DropZone';
@@ -10,7 +10,7 @@ const setUp = () => {
   return {
     ...renderInApp(<DropZone onFile={onFile} />),
     onFile,
-    zone: screen.getByRole('group', { name: 'Add an audio file' }),
+    zone: screen.getByRole('group', { name: 'Add a recording or sheet music' }),
   };
 };
 
@@ -21,18 +21,18 @@ const dragTo = (zone: HTMLElement, relatedTarget: Element) =>
 test('accepts a dropped song', () => {
   const { zone, onFile } = setUp();
   fireEvent.dragOver(zone);
-  expect(zone).toHaveTextContent('Drop to add your song');
+  expect(zone).toHaveTextContent('Drop to add your music');
   fireEvent.drop(zone, { dataTransfer: { files: [song] } });
   expect(onFile).toHaveBeenCalledExactlyOnceWith(song);
-  expect(zone).toHaveTextContent('Drag and drop a song');
+  expect(zone).toHaveTextContent('Drag and drop a song or sheet music');
 });
 
 test('turns down other files, then accepts a good one', async () => {
   const { user, onFile } = setUp();
-  await user.upload(screen.getByLabelText('Choose audio file'), notes);
+  await user.upload(screen.getByLabelText('Choose a file'), notes);
   expect(screen.getByRole('alert')).toHaveTextContent('We can’t use that kind of file');
   expect(onFile).not.toHaveBeenCalled();
-  await user.upload(screen.getByLabelText('Choose audio file'), song);
+  await user.upload(screen.getByLabelText('Choose a file'), song);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(onFile).toHaveBeenCalledExactlyOnceWith(song);
 });
@@ -41,9 +41,9 @@ test('only resets when the drag really leaves', () => {
   const { zone } = setUp();
   fireEvent.dragOver(zone);
   dragTo(zone, screen.getByRole('heading'));
-  expect(zone).toHaveTextContent('Drop to add your song');
+  expect(zone).toHaveTextContent('Drop to add your music');
   dragTo(zone, document.body);
-  expect(zone).toHaveTextContent('Drag and drop a song');
+  expect(zone).toHaveTextContent('Drag and drop a song or sheet music');
 });
 
 test('ignores a drop without a file', () => {
@@ -51,4 +51,20 @@ test('ignores a drop without a file', () => {
   fireEvent.drop(zone, { dataTransfer: { files: [] } });
   expect(onFile).not.toHaveBeenCalled();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('accepts sheet music as MusicXML, plain or compressed', async () => {
+  const { user, onFile } = setUp();
+  for (const name of ['Ode.musicxml', 'Ode.MXL', 'Ode.xml']) {
+    const file = new File(['x'], name);
+    await user.upload(screen.getByLabelText('Choose a file'), file);
+    expect(onFile).toHaveBeenLastCalledWith(file);
+  }
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('lists recordings and sheet music on lines of their own', () => {
+  const { zone } = setUp();
+  const hint = within(zone).getByText(/^Recordings:/);
+  expect(hint.textContent).toBe('Recordings: MP3, WAV, M4A, AAC, FLAC or OGG.\nSheet music: MusicXML.');
 });
