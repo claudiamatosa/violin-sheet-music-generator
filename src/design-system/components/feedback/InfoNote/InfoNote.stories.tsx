@@ -10,3 +10,15 @@ const meta = {
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
+
+export const WithItems: StoryObj<typeof meta> = {
+  args: {
+    title: 'Sources',
+    children: 'Made with these tools:',
+    newTab: 'opens in a new tab',
+    items: [
+      { text: 'First tool, MIT licence', href: 'https://example.com/first' },
+      { text: 'Second tool, with no link' },
+    ],
+  },
+};

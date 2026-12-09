@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { useT } from '@/i18n/useT';
 import './OutputOverview.css';
 
-export function OutputOverview() {
+/** What a new song gives, with room for notes that only some pages need. */
+export function OutputOverview({ children }: { children?: ReactNode }) {
   const t = useT();
   return (
     <aside className="overview" aria-labelledby="overview-title">
@@ -34,6 +36,7 @@ export function OutputOverview() {
       <InfoNote title={t('overview.note')} heading="h3">
         {t('overview.noteText')}
       </InfoNote>
+      {children}
     </aside>
   );
 }

@@ -48,7 +48,7 @@ export function ProcessingPanel({ details, progress, seconds = 0, log, onCancel 
         ))}
       </ol>
       <ActivityLog entries={log} />
-      <p>{t('processing.private')}</p>
+      <p>{t('processing.keepOpen')}</p>
       <Button onClick={onCancel}>{t('action.cancel')}</Button>
     </section>
   );

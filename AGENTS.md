@@ -4,7 +4,7 @@
 
 ## Figma is required
 
-The design lives in the [Counterpoint Figma file](https://www.figma.com/design/mEZY3Lw81M4LoEaHYtHRYm): its "Start here" page says what is where. Screens are on "User Flows", tokens on "Foundations", and components on three pages with the same categories as the code.
+The design lives in the [Counterpoint Figma file](https://www.figma.com/design/mEZY3Lw81M4LoEaHYtHRYm): its "Start here" page says what is where. Screens are on the "Screens" page, tokens on "Foundations", and components on three pages with the same categories as the code.
 
 You need the Figma MCP server, with edit access to that file. Before any visual change, check that its tools are available. If they aren't, stop and ask the user to install or reconnect it. In Claude Code:
 
@@ -29,7 +29,7 @@ When you do this:
 - Edit the main component on its "Components" page, not copies on the screens. Keep colours, spacing and radii linked to variables.
 - Change tokens in Figma, export them to `src/design-system/tokens/figma-tokens.json`, then run `npm run tokens`. Never edit `tokens.css`.
 - A new component gets a card on the Figma page and section of its category, saying what it is for and its name in code.
-- Screens on "User Flows" are grouped by device and flow, with codes such as C3 and labelled arrows. Put a new screen in its group, with an arrow and a prototype link to it, and keep the overview map right.
+- Screens on the "Screens" page are grouped by device and flow, with codes such as C3 and labelled arrows. Put a new screen in its group, with an arrow and a prototype link to it, and keep the overview map right.
 - Say in your summary what you changed in Figma and what still differs.
 
 ## Code

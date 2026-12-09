@@ -7,7 +7,14 @@ test('shows progress and can be cancelled', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Making your violin score' })).toBeVisible();
   const bar = page.getByRole('progressbar');
   await expect.poll(async () => Number(await bar.getAttribute('aria-valuenow'))).toBeGreaterThan(10);
-  await expect(page.getByText('Your song stays on this device.')).toBeVisible();
+  await expect(page.getByText('Keep this tab open until the score is ready.')).toBeVisible();
+  const credits = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Private and open source' }) });
+  await expect(credits).toContainText('processed on this device and never uploaded');
+  const demucs = credits.getByRole('link', { name: /^HTDemucs by Meta/ });
+  await expect(demucs).toHaveAttribute('href', 'https://github.com/facebookresearch/demucs');
+  await expect(demucs).toHaveAttribute('target', '_blank');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'From audio to violin score' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);

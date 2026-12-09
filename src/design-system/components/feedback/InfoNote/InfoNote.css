@@ -19,3 +19,30 @@
     sans-serif;
   color: var(--text-practice-emphasis);
 }
+
+.info-note__items {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.info-note__items a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .info-note__items {
+    gap: 0;
+  }
+
+  .info-note__items a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
