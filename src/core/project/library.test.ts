@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { remove } from '@/core/score/edit';
-import { sampleOpen, sampleProject } from '@/test/projects';
+import { sampleOpen, sampleProject, sheetProject } from '@/test/projects';
 import { record } from './history';
 import { browserLibrary } from './library';
 
@@ -20,8 +20,8 @@ test('keeps a song with its audio, settings and changes', async () => {
   // A new visit to the page.
   const opened = (await browserLibrary().open('a'))!;
   expect({ ...opened, original: 0, backing: 0 }).toEqual({ ...project, original: 0, backing: 0 });
-  expect(opened.original.left[0]).toBeCloseTo(0.5, 3);
-  expect(opened.backing.right[7]).toBeCloseTo(0.25, 3);
+  expect(opened.original?.left[0]).toBeCloseTo(0.5, 3);
+  expect(opened.backing?.right[7]).toBeCloseTo(0.25, 3);
 });
 
 test('lists songs with the latest first', async () => {
@@ -69,4 +69,18 @@ test('works again after a browser refuses to open its storage', async () => {
   });
   await expect(library.list()).rejects.toThrow('Blocked');
   expect(await library.list()).toEqual([]);
+});
+
+test('keeps songs from sheet music, with only the recordings they have', async () => {
+  const library = browserLibrary();
+  await library.save(sheetProject({ piano: true }, { id: 'piano' }));
+  await library.save(sheetProject({ piano: false }, { id: 'violin' }));
+  const piano = (await browserLibrary().open('piano'))!;
+  const violin = (await browserLibrary().open('violin'))!;
+  expect(piano.original).toBeUndefined();
+  expect(piano.backing?.right[7]).toBeCloseTo(0.25, 3);
+  expect(piano.sheet?.notes.length).toBeGreaterThan(0);
+  expect(violin.backing).toBeUndefined();
+  const sizes = Object.fromEntries((await library.list()).map((song) => [song.id, song.bytes]));
+  expect(sizes).toEqual({ piano: 76, violin: 0 });
 });

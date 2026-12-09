@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { sampleProject } from '@/test/projects';
+import { sampleProject, sheetProject } from '@/test/projects';
 import { readDetails } from './readDetails';
 
 const {
@@ -103,4 +103,37 @@ test.each([
   ['an unknown sign', changed('edits.Expert.present.signs', { 0: ['stop'] })],
 ])('refuses a song with %s', (_, value) => {
   expect(() => readDetails(value)).toThrow();
+});
+
+const { id: _s, original: _so, backing: _sb, ...sheetDetails } = sheetProject();
+const roundTrip = (value: unknown) => JSON.parse(JSON.stringify(value));
+
+test('keeps a sheet music song', () => {
+  expect(readDetails(roundTrip(sheetDetails))).toEqual(sheetDetails);
+});
+
+test('refuses a sheet that could break the song', () => {
+  const sheet = sheetDetails.sheet!;
+  const last = sheet.measures * sheet.beatsPerBar * 4;
+  const broken = [
+    { ...sheet, notes: [{ start: last, length: 4, midi: 60 }] },
+    {
+      ...sheet,
+      notes: [
+        { start: 0, length: 8, midi: 60 },
+        { start: 4, length: 4, midi: 62 },
+      ],
+    },
+    { ...sheet, key: { ...sheet.key, tonic: 12 } },
+    { ...sheet, beatsPerBar: 0 },
+    { ...sheet, beatsPerBar: 17 },
+    { ...sheet, measures: 3001 },
+    { ...sheet, bpm: 0 },
+  ];
+  for (const bad of broken) expect(() => readDetails(roundTrip({ ...sheetDetails, sheet: bad }))).toThrow();
+});
+
+test('refuses a song with no melody and no sheet', () => {
+  const { sheet: _, ...noSheet } = sheetDetails;
+  expect(() => readDetails(roundTrip(noSheet))).toThrow();
 });

@@ -4,9 +4,11 @@ import { DIFFICULTIES, makeScore } from '@/core/score/score';
 import type {
   Alter,
   Finger,
+  Key,
   Loudness,
   Mark,
   MeasureSign,
+  Score,
   Span,
   SungNote,
   WrittenNote,
@@ -76,7 +78,8 @@ export function readDetails(value: unknown): Details {
     bpm: number(record(song.grid).bpm, 1, 6000),
   };
   const melody = list(song.melody, MOST_NOTES, readSungNote);
-  check(melody.length > 0, 'melody');
+  const sheet = song.sheet === undefined ? undefined : readSheet(song.sheet);
+  check(melody.length > 0 || sheet !== undefined, 'melody');
 
   return {
     title: text(song.title),
@@ -90,12 +93,53 @@ export function readDetails(value: unknown): Details {
       position: number(settings.position, 0, 10 * MAX_SECONDS),
       ...(settings.followScore !== undefined && { followScore: settings.followScore === true }),
     },
+    ...(sheet && { sheet }),
     ...readEdits(song.edits, (difficulty) => {
-      const score = makeScore(melody, grid, difficulty);
+      const score = sheet ?? makeScore(melody, grid, difficulty);
       check(score.measures <= MOST_MEASURES, 'measures');
       return score.measures * barLengthOf(score);
     }),
   };
+}
+
+/** The violin part of a song from sheet music, which the app read from a file and will draw and play. */
+function readSheet(value: unknown): Score {
+  const sheet = record(value);
+  const measures = whole(sheet.measures, 1, MOST_MEASURES);
+  const beatsPerBar = whole(sheet.beatsPerBar, 1, 16);
+  const length = measures * beatsPerBar * 4;
+  const notes = list(sheet.notes, MOST_NOTES, (note) => readNote(note, length));
+  const rests =
+    sheet.rests === undefined ? undefined : list(sheet.rests, MOST_NOTES, (rest) => readPlace(rest, length));
+  checkSpacing([...notes, ...(rests ?? [])]);
+  return {
+    notes,
+    ...(rests && { rests }),
+    ...(sheet.signs !== undefined && { signs: readSigns(sheet.signs) }),
+    key: readKey(sheet.key),
+    beatsPerBar,
+    bpm: number(sheet.bpm, 1, 6000),
+    measures,
+  };
+}
+
+function readKey(value: unknown): Key {
+  const key = record(value);
+  return {
+    tonic: whole(key.tonic, 0, 11),
+    minor: oneOf([true, false], key.minor),
+    fifths: whole(key.fifths, -7, 7),
+    scale: list(key.scale, 12, (pitch) => whole(pitch, 0, 11)),
+  };
+}
+
+/** Notes and rests may touch but never overlap. */
+function checkSpacing(places: { start: number; length: number }[]) {
+  const items = [...places].sort((a, b) => a.start - b.start);
+  check(
+    items.every((item, i) => i === 0 || item.start >= endOf(items[i - 1])),
+    'overlap',
+  );
 }
 
 function readSungNote(value: unknown): SungNote {
@@ -127,11 +171,7 @@ function readHistory(value: unknown, length: number): ScoreHistory {
       ...(signs !== undefined && { signs: readSigns(signs) }),
       changes: whole(changes, 0, 1e9),
     };
-    const items = [...written.notes, ...(written.rests ?? [])].sort((a, b) => a.start - b.start);
-    check(
-      items.every((item, i) => i === 0 || item.start >= endOf(items[i - 1])),
-      'overlap',
-    );
+    checkSpacing([...written.notes, ...(written.rests ?? [])]);
     return written;
   };
   return {

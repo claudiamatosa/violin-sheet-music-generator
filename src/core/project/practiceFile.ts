@@ -10,8 +10,8 @@ import type { Project } from './types';
 export const FILE_ENDING = '.counterpoint';
 export const ACCEPTED_FILES = `${FILE_ENDING},.counterpart`;
 
-/** Version 2 added changes to the score. */
-const VERSION = 2;
+/** Version 2 added changes to the score. Version 3 added songs from sheet music, which can lack recordings. */
+const VERSION = 3;
 
 /** The most each part can take when unpacked. A small file can unpack to more than a computer's memory. */
 const WAV_BYTES = 44 + (MAX_SECONDS + 1) * SAMPLE_RATE * 4;
@@ -28,8 +28,8 @@ export function savePracticeFile(project: Project): Blob {
   const zip = zipSync(
     {
       'project.json': [strToU8(JSON.stringify({ version: VERSION, ...details })), { level: 6 }],
-      'original.wav': wav(original),
-      'backing.wav': wav(backing),
+      ...(original && { 'original.wav': wav(original) }),
+      ...(backing && { 'backing.wav': wav(backing) }),
     },
     // Recordings hardly shrink, and trying froze the page for seconds.
     { level: 0 },
@@ -44,8 +44,8 @@ export function savePracticeFile(project: Project): Blob {
 export async function openPracticeFile(file: Blob): Promise<Project> {
   if (file.size > LARGEST_FILE) throw new EngineError('not-practice');
   let details: Details;
-  let original: Stereo;
-  let backing: Stereo;
+  let original: Stereo | undefined;
+  let backing: Stereo | undefined;
   try {
     const seen = new Set<string>();
     const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
@@ -60,10 +60,12 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
     const saved = JSON.parse(strFromU8(files['project.json']));
     if (saved.version > VERSION) throw new EngineError('newer-practice');
     details = readDetails(saved);
-    original = decodeOwnWav(files['original.wav']);
-    backing = decodeOwnWav(files['backing.wav']);
+    // Songs from recordings always have both. Songs from sheet music have no original, and a backing only with a piano.
+    if (!details.sheet && !(files['original.wav'] && files['backing.wav'])) throw new Error('Recordings missing');
+    original = files['original.wav'] && decodeOwnWav(files['original.wav']);
+    backing = files['backing.wav'] && decodeOwnWav(files['backing.wav']);
   } catch (error) {
     throw error instanceof EngineError ? error : new EngineError('not-practice', String(error));
   }
-  return { ...details, id: crypto.randomUUID(), original, backing };
+  return { ...details, id: crypto.randomUUID(), ...(original && { original }), ...(backing && { backing }) };
 }

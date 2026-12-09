@@ -175,3 +175,13 @@ test('knows sheet music by its file name', () => {
   expect(['a.musicxml', 'b.MXL', 'c.xml'].map(isSheetMusic)).toEqual([true, true, true]);
   expect(['a.mp3', 'b.pdf', 'musicxml'].map(isSheetMusic)).toEqual([false, false, false]);
 });
+
+test('refuses music longer than a recording could be', () => {
+  const slow = (bpm: number, bars: number) =>
+    violin(
+      `<direction><sound tempo="${bpm}"/></direction>${note('C5', 4)}`,
+      ...Array.from({ length: bars - 1 }, () => note('C5', 4)),
+    );
+  expect(reason(() => read(slow(20, 3000)))).toBe('too-long');
+  expect(read(slow(5, 2)).score.bpm).toBe(96);
+});

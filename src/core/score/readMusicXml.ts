@@ -1,4 +1,5 @@
 import { strFromU8, unzipSync } from 'fflate';
+import { MAX_SECONDS } from '@/core/audio/decode';
 import { EngineError } from '@/core/engine/types';
 import type { Finger, Key, Loudness, Mark, MeasureSign, Score, WrittenNote } from './types';
 
@@ -33,6 +34,8 @@ const LARGEST_FILE = 20_000_000;
 const MOST_NOTES = 20_000;
 const MOST_MEASURES = 3000;
 const DEFAULT_BPM = 96;
+/** Slower than this is more likely a mistake in the file than music. */
+const SLOWEST_BPM = 20;
 
 const STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const LOUDNESSES: Loudness[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
@@ -81,6 +84,9 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
   const violin = readPart(violinPart.element);
   const piano = pianoPart && pianoPart !== violinPart ? readPart(pianoPart.element).all : [];
   if (violin.melody.length === 0) throw new EngineError('no-music');
+  // The backing is rendered for the whole song, so it is limited like a recording.
+  const { measures, beatsPerBar, bpm } = violin.score;
+  if ((measures * beatsPerBar * 60) / bpm > MAX_SECONDS) throw new EngineError('too-long');
   const title =
     document.querySelector('work > work-title')?.textContent?.trim() ||
     document.querySelector('movement-title')?.textContent?.trim() ||
@@ -237,7 +243,7 @@ function readPart(part: Element) {
     ...(Object.keys(signs).length > 0 && { signs }),
     key: keyOf(fifths, minor),
     beatsPerBar,
-    bpm: bpm && bpm > 0 && bpm <= 400 ? bpm : DEFAULT_BPM,
+    bpm: bpm && bpm >= SLOWEST_BPM && bpm <= 400 ? bpm : DEFAULT_BPM,
     measures: Math.max(1, measures.length),
   };
   return { score, all, melody };

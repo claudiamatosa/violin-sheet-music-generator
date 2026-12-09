@@ -26,9 +26,10 @@ export interface Library {
 }
 
 type Details = Omit<Project, 'original' | 'backing'> & { changedAt: number; bytes: number };
+/** Songs from sheet music have no original, and a backing only when there is a piano part. */
 interface Audio {
-  original: ArrayBuffer;
-  backing: ArrayBuffer;
+  original?: ArrayBuffer;
+  backing?: ArrayBuffer;
 }
 
 const DETAILS = 'songs';
@@ -113,7 +114,11 @@ export function browserLibrary(): Library {
         ]);
         if (!song || !sound) return undefined;
         const { changedAt: _, bytes: __, ...project } = song;
-        return { ...project, original: fromWav(sound.original), backing: fromWav(sound.backing) };
+        return {
+          ...project,
+          ...(sound.original && { original: fromWav(sound.original) }),
+          ...(sound.backing && { backing: fromWav(sound.backing) }),
+        };
       }),
 
     save: ({ original, backing, ...project }) =>
@@ -121,7 +126,11 @@ export function browserLibrary(): Library {
         const bytes = wavBytes(original) + wavBytes(backing);
         details.put({ ...project, changedAt: Date.now(), bytes } satisfies Details);
         if (await result(audio.getKey(project.id))) return;
-        await result(audio.put({ original: toWav(original), backing: toWav(backing) } satisfies Audio, project.id));
+        const sound: Audio = {
+          ...(original && { original: toWav(original) }),
+          ...(backing && { backing: toWav(backing) }),
+        };
+        await result(audio.put(sound, project.id));
         // Asks the browser not to clear songs by itself when space runs low.
         void navigator.storage?.persist?.().catch(() => {});
       }),
@@ -147,4 +156,4 @@ const result = <T>(request: IDBRequest<T>) =>
 
 const toWav = ({ left, right }: Stereo) => encodeWav(left, right, SAMPLE_RATE);
 const fromWav = (wav: ArrayBuffer) => decodeOwnWav(new Uint8Array(wav));
-const wavBytes = ({ left }: Stereo) => 44 + left.length * 4;
+const wavBytes = (recording?: Stereo) => (recording ? 44 + recording.left.length * 4 : 0);

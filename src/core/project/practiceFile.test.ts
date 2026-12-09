@@ -1,5 +1,8 @@
 // @vitest-environment node
+
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { sheetProject } from '@/test/projects';
 import { openPracticeFile, savePracticeFile } from './practiceFile';
 import type { Project } from './types';
 
@@ -28,8 +31,8 @@ test('reopens a saved song with its music, audio, changes and place', async () =
   const { original: _o, backing: _b, ...expected } = project;
   expect(rest).toEqual({ ...expected, id: expect.any(String) });
   expect(rest.id).not.toBe('original');
-  expect(backing.right[1]).toBeCloseTo(-0.25, 3);
-  expect(original.left[0]).toBeCloseTo(0.5, 3);
+  expect(backing?.right[1]).toBeCloseTo(-0.25, 3);
+  expect(original?.left[0]).toBeCloseTo(0.5, 3);
 });
 
 test('rejects a file that is not a practice file', async () => {
@@ -101,4 +104,31 @@ test('refuses a file that has the same part twice', async () => {
     reason: 'not-practice',
     message: 'Error: original.wav is there twice',
   });
+});
+
+test('saves and opens a song from sheet music, with and without a piano part', async () => {
+  for (const piano of [true, false]) {
+    const song = sheetProject({ piano });
+    const { id: _, ...opened } = await openPracticeFile(savePracticeFile(song));
+    const { id: __, backing, ...expected } = song;
+    expect({ ...opened, backing: undefined }).toEqual({ ...expected, backing: undefined });
+    expect(opened.original).toBeUndefined();
+    expect(Boolean(opened.backing)).toBe(piano);
+  }
+});
+
+test('opens version 2 files', async () => {
+  const file = new Blob([readFileSync('src/core/project/fixtures/version2.counterpoint')]);
+  const opened = await openPracticeFile(file);
+  expect(opened.title).toBe('Winter Song');
+  expect(opened.original?.left[0]).toBeCloseTo(0.5, 3);
+  expect(opened.edits?.Beginner?.present?.changes).toBe(1);
+  expect(opened.sheet).toBeUndefined();
+});
+
+test('rejects a song from a recording without its recording', async () => {
+  const { strFromU8, unzipSync, zipSync } = await import('fflate');
+  const { 'original.wav': _, ...files } = unzipSync(new Uint8Array(await savePracticeFile(project).arrayBuffer()));
+  expect(strFromU8(files['project.json'])).toContain('"version":3');
+  await expect(openPracticeFile(new Blob([zipSync(files)]))).rejects.toMatchObject({ reason: 'not-practice' });
 });
