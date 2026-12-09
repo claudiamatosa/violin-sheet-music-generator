@@ -99,14 +99,14 @@ test('redraws smaller on a narrow screen, replacing the old score', async () => 
 
 test('highlights only the note being played', async () => {
   const at = (position?: number) => <ScoreView musicXml="<xml/>" label="Full score" position={position} />;
-  const { container, rerender } = render(at(0));
+  const { container, rerender } = render(at(0 * 240));
   await resize(800);
   const highlighted = () => [...container.querySelectorAll<SVGElement>('.current-note')].map((n) => n.dataset.testid);
   expect(highlighted()).toEqual(['note-0']);
   expect(container.querySelectorAll('.note-glow')).toHaveLength(1);
-  rerender(at(5));
+  rerender(at(5 * 240));
   expect(highlighted()).toEqual([]);
-  rerender(at(12));
+  rerender(at(12 * 240));
   expect(highlighted()).toEqual(['note-8']);
   rerender(at(undefined));
   expect(highlighted()).toEqual([]);
@@ -115,7 +115,7 @@ test('highlights only the note being played', async () => {
 
 test('marks the beat only while playing', async () => {
   const view = (showBeat: boolean) => (
-    <ScoreView musicXml="<xml/>" label="Full score" position={5} showBeat={showBeat} />
+    <ScoreView musicXml="<xml/>" label="Full score" position={5 * 240} showBeat={showBeat} />
   );
   const { rerender } = render(view(false));
   await resize(800);
@@ -134,14 +134,14 @@ test.each([
       <ScoreView musicXml="<xml/>" label="Full score" position={position} />
     </div>
   );
-  const { rerender } = render(at(5));
+  const { rerender } = render(at(5 * 240));
   await resize(800);
   const scrollBy = vi.fn();
   Object.assign(screen.getByTestId('viewport'), {
     scrollBy,
     getBoundingClientRect: () => ({ top: 0, bottom: 300, height: 300 }),
   });
-  rerender(at(8));
+  rerender(at(8 * 240));
   expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ top: 400, behavior });
 });
 

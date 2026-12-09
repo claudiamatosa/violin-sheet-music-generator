@@ -17,10 +17,10 @@ test('explains the keyboard when nothing is selected', () => {
 });
 
 test('describes the selected note, and changes it', async () => {
-  const { press, changed, onPlayFrom } = setUp(4);
+  const { press, changed, onPlayFrom } = setUp(960);
   expect(screen.getByRole('region', { name: 'Selected note' })).toHaveTextContent('Measure 1 · Beat 2');
   await press('Play from here');
-  expect(onPlayFrom).toHaveBeenCalledWith(4);
+  expect(onPlayFrom).toHaveBeenCalledWith(960);
   await press('Higher');
   expect(changed()!.notes[1].midi).toBe(71);
 });

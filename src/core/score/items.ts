@@ -1,32 +1,54 @@
+import { barLength, barStart, clickLength, measureAt, meterAt, totalLength } from './bars';
 import type { Score, ScoreItem, WrittenNote } from './types';
 
-/** Lengths one note or rest can be written as, in sixteenths. */
+/** Lengths one note or rest can be written as, in ticks, longest first. */
 export const VALUES: [length: number, type: string, dotted: boolean][] = [
-  [16, 'whole', false],
-  [12, 'half', true],
-  [8, 'half', false],
-  [6, 'quarter', true],
-  [4, 'quarter', false],
-  [3, 'eighth', true],
-  [2, 'eighth', false],
-  [1, '16th', false],
+  [3840, 'whole', false],
+  [2880, 'half', true],
+  [1920, 'half', false],
+  [1440, 'quarter', true],
+  [960, 'quarter', false],
+  [720, 'eighth', true],
+  [480, 'eighth', false],
+  [360, '16th', true],
+  [240, '16th', false],
+  [180, '32nd', true],
+  [120, '32nd', false],
+  [60, '64th', false],
 ];
+
+/** Lengths the editor offers, from a whole note to a sixteenth. Shorter notes are only read from files. */
+export const EDIT_VALUES = VALUES.filter(([value]) => [3840, 2880, 1920, 1440, 960, 720, 480, 240].includes(value));
 
 export const isNote = (item: ScoreItem): item is WrittenNote => 'midi' in item;
 
 export const endOf = ({ start, length }: { start: number; length: number }) => start + length;
 
-export const barLengthOf = ({ beatsPerBar }: Pick<Score, 'beatsPerBar'>) => beatsPerBar * 4;
-
-/** Breaks a stretch at bar lines, and wherever needed to keep the beats easy to see. */
-export function split(start: number, end: number, barLength: number) {
+/**
+ * Breaks a stretch at bar lines, and wherever needed to keep the beats easy to see. Leaves out time inside tuplets,
+ * where every rest is listed.
+ */
+export function split(start: number, end: number, score: Pick<Score, 'meters' | 'measures' | 'tuplets'>) {
   const pieces: { start: number; length: number }[] = [];
+  const tuplets = score.tuplets ?? [];
   for (let at = start; at < end; ) {
-    const left = Math.min(end - at, barLength - (at % barLength));
-    const toBeat = (4 - (at % 4)) % 4;
-    const [length] = VALUES.find(
-      ([value]) => value <= left && (toBeat === 0 || value <= toBeat || (at % 2 === 0 && value === 4)),
-    )!;
+    const inside = tuplets.find((t) => t.start <= at && at < t.end);
+    if (inside) {
+      at = inside.end;
+      continue;
+    }
+    const measure = measureAt(score, at);
+    const meter = meterAt(score, measure);
+    const bar = barStart(score, measure);
+    const nextTuplet = Math.min(...tuplets.filter((t) => t.start > at).map((t) => t.start), Infinity);
+    const left = Math.min(end, bar + barLength(meter), nextTuplet) - at;
+    const beat = clickLength(meter);
+    const into = (at - bar) % beat;
+    const toBeat = into === 0 ? 0 : beat - into;
+    const found = VALUES.find(
+      ([value]) => value <= left && (toBeat === 0 || value <= toBeat || (into % (beat / 2) === 0 && value === beat)),
+    );
+    const length = found ? found[0] : left;
     pieces.push({ start: at, length });
     at += length;
   }
@@ -35,14 +57,13 @@ export function split(start: number, end: number, barLength: number) {
 
 /** Everything written in the score, in order and without gaps. */
 export function itemsOf(score: Score): ScoreItem[] {
-  const barLength = barLengthOf(score);
   const items: ScoreItem[] = [];
   let position = 0;
   for (const item of [...score.notes, ...(score.rests ?? [])].sort((a, b) => a.start - b.start)) {
-    items.push(...split(position, item.start, barLength), item);
+    items.push(...split(position, item.start, score), item);
     position = endOf(item);
   }
-  return [...items, ...split(position, Math.max(1, score.measures) * barLength, barLength)];
+  return [...items, ...split(position, totalLength({ ...score, measures: Math.max(1, score.measures) }), score)];
 }
 
 export const itemAt = (score: Score, position: number) =>

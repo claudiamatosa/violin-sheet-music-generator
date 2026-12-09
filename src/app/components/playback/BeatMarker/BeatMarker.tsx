@@ -1,14 +1,15 @@
 import { type Anchor, xOf } from '@/app/components/score/ScoreView/geometry';
 import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScore';
+import { TICKS_PER_QUARTER } from '@/core/score/ticks';
 import './BeatMarker.css';
 
-/** A beat, in sixteenths. */
-const BEAT = 4;
+/** A beat, in ticks. */
+const BEAT = TICKS_PER_QUARTER;
 /** How far the band reaches past the middle of the first note, in staff line gaps. */
 const MARGIN = 1;
 
 interface BeatMarkerProps {
-  /** Written position being played, in sixteenths. */
+  /** Written position being played, in ticks. */
   position: number;
   measures: DrawnMeasure[];
   anchors: Anchor[];

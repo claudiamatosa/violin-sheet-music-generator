@@ -30,7 +30,13 @@ export function ScoreExports() {
     <>
       <div className="score-exports">
         <p>
-          <strong>{t('score.clef', { key: keyName(t, score.key), beats: score.beatsPerBar })}</strong>
+          <strong>
+            {t('score.clef', {
+              key: keyName(t, score.key),
+              beats: score.meters[0].beats,
+              beatType: score.meters[0].beatType,
+            })}
+          </strong>
           <span>{t(fromSheet ? 'score.asWritten' : 'score.line')}</span>
         </p>
         <Button

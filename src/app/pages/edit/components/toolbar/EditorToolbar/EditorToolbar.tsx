@@ -1,6 +1,7 @@
 import type { ScoreEditor } from '@/app/pages/edit/useScoreEditor';
 import { useOpenProject } from '@/core/project/projectStore';
 import { canTie, dotted } from '@/core/score/edit';
+import { VALUES } from '@/core/score/items';
 import { spell } from '@/core/score/spelling';
 import type { Alter } from '@/core/score/types';
 import { EditorTool } from '@/design-system/components/editor/EditorTool/EditorTool';
@@ -8,11 +9,11 @@ import { useT } from '@/i18n/useT';
 import './EditorToolbar.css';
 
 const LENGTHS = [
-  [16, 'whole', 'rest-whole'],
-  [8, 'half', 'rest-half'],
-  [4, 'quarter', 'rest'],
-  [2, 'eighth', 'rest-eighth'],
-  [1, 'sixteenth', 'rest-sixteenth'],
+  [3840, 'whole', 'rest-whole'],
+  [1920, 'half', 'rest-half'],
+  [960, 'quarter', 'rest'],
+  [480, 'eighth', 'rest-eighth'],
+  [240, 'sixteenth', 'rest-sixteenth'],
 ] as const;
 const ACCIDENTALS = [
   [-1, 'flat'],
@@ -25,8 +26,8 @@ export function EditorToolbar({ editor }: { editor: ScoreEditor }) {
   const { score, canUndo, canRedo } = useOpenProject();
   const { item, note, draft } = editor;
   const length = (draft ?? item)?.length;
-  const hasDot = length !== undefined && length % 3 === 0;
-  const plainLength = hasDot ? (length * 2) / 3 : length;
+  const hasDot = Boolean(VALUES.find(([value]) => value === length)?.[2]);
+  const plainLength = hasDot && length !== undefined ? (length * 2) / 3 : length;
   /** Lengths look like what they will change. */
   const isRest = draft ? draft.kind === 'rest' : Boolean(item && !note);
   const canAlter = note || draft?.kind === 'note';

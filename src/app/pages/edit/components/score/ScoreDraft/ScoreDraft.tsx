@@ -7,6 +7,7 @@ import { type Draft, draftPitch, MIDDLE_LINE } from '@/app/pages/edit/useScoreEd
 import { useOpenProject } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
 import './ScoreDraft.css';
+import { SIXTEENTH } from '@/core/score/ticks';
 
 /** Room around the symbol for stems, flags and accidentals, in staff line gaps. */
 const ROOM = 5;
@@ -40,9 +41,9 @@ export function ScoreDraft({ draft, measures, anchors }: ScoreDraftProps) {
         aria-hidden="true"
       >
         {isRest ? (
-          <DraftRest length={draft.length} />
+          <DraftRest length={draft.length / SIXTEENTH} />
         ) : (
-          <DraftNote length={draft.length} alter={draft.alter} height={draft.place - MIDDLE_LINE} />
+          <DraftNote length={draft.length / SIXTEENTH} alter={draft.alter} height={draft.place - MIDDLE_LINE} />
         )}
       </svg>
       <strong className="editable-score__label" style={{ left, top: Math.min(top, measure.top) }} role="status">

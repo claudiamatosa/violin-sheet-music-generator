@@ -4,7 +4,7 @@ import { renderMetronome, renderViolin } from '@/core/audio/render';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { usePlayback } from '@/core/audio/usePlayback';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
-import { barLengthOf } from '@/core/score/items';
+import { barStart, clickLength, measureAt, meterAt } from '@/core/score/bars';
 import { useT } from '@/i18n/useT';
 
 /** Enough for a practice violin and clicks, at half the memory. */
@@ -69,11 +69,11 @@ export function useScorePlayback() {
     if (remembered !== savedPosition) changeSettings({ position: remembered });
   }, [remembered]);
 
-  const barLength = barLengthOf(score);
+  const measure = measureAt(score, written);
   const placeText = t('practice.place', {
-    measure: Math.min(score.measures, Math.floor(written / barLength) + 1),
+    measure: measure + 1,
     total: score.measures,
-    beat: Math.floor((written % barLength) / 4) + 1,
+    beat: Math.floor((written - barStart(score, measure)) / clickLength(meterAt(score, measure))) + 1,
   });
   return { playback, written, place: placeText, playFrom: (at: number) => playback.playFrom(timeOf(at)) };
 }

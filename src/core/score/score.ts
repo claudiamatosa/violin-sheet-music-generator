@@ -1,5 +1,7 @@
+import { measureAt } from './bars';
 import { writeRhythm } from './rhythm';
 import { LOWEST } from './spelling';
+import { SIXTEENTH } from './ticks';
 import type { BeatGrid, Difficulty, Key, Score, SungNote } from './types';
 
 const MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
@@ -43,20 +45,27 @@ export function makeScore(melody: SungNote[], grid: BeatGrid, level: Difficulty)
     written.map((n) => n.midi),
     HIGHEST[level],
   );
-  const notes = written.map((n) => ({ ...n, midi: toViolin(n.midi) }));
-  const last = notes.at(-1)!;
+  // The rhythm is worked out in sixteenths, the finest a sung note is written in, then counted in ticks.
+  const notes = written.map((n) => ({
+    ...n,
+    start: n.start * SIXTEENTH,
+    length: n.length * SIXTEENTH,
+    midi: toViolin(n.midi),
+  }));
+  const last = written.at(-1)!;
   return {
     notes,
     key,
-    beatsPerBar: grid.beatsPerBar,
+    meters: [{ measure: 0, beats: grid.beatsPerBar, beatType: 4 }],
     bpm: grid.bpm,
     measures: Math.ceil((last.start + last.length) / (grid.beatsPerBar * 4)),
   };
 }
 
 /** The first stretch where most bars have something to play. Bars count from 1. */
-export function previewBars({ notes, beatsPerBar, measures }: Score, count: number) {
-  const played = [...new Set(notes.map((n) => Math.floor(n.start / (beatsPerBar * 4)) + 1))];
+export function previewBars(score: Score, count: number) {
+  const { notes, measures } = score;
+  const played = [...new Set(notes.map((n) => measureAt(score, n.start) + 1))];
   const isBusy = (first: number) => played.filter((bar) => bar >= first && bar < first + count).length > count / 2;
   const first = played.find(isBusy) ?? played[0] ?? 1;
   return { first, last: Math.min(measures, first + count - 1) };

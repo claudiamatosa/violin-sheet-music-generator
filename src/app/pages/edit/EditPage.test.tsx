@@ -3,27 +3,30 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { DrawnScore } from '@/app/components/score/ScoreView/useDrawnScore';
 import type { OpenProject, ProjectStore } from '@/core/project/projectStore';
 import { itemAt, itemsOf } from '@/core/score/items';
-import type { Score, WrittenNote } from '@/core/score/types';
+import { SIXTEENTH as S } from '@/core/score/ticks';
+import type { Score, ScoreItem, WrittenNote } from '@/core/score/types';
 import { fakeAudio } from '@/test/fakeAudio';
 import { sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { EditPage } from './EditPage';
 
-// Drawing needs a real browser. Here every sixteenth is 10 pixels wide, all on one staff.
+// Drawing needs a real browser. Here every sixteenth is 10 pixels wide, all on one staff. This test counts in
+// sixteenths, and its helpers convert to and from the ticks the app uses.
 const drawn = vi.hoisted(() => ({ current: { items: [], measures: [] } as DrawnScore }));
 vi.mock('@/app/components/score/ScoreView/useDrawnScore', () => ({
   useDrawnScore: () => ({ host: { current: null }, drawn: drawn.current }),
 }));
 const TOP = 100;
 const GAP = 10;
-const xAt = (position: number) => position * 10 + 5;
+/** Where a position in sixteenths is drawn. */
+const xAt = (sixteenths: number) => sixteenths * 10 + 5;
 
 function draw(score: Score): DrawnScore {
   const svg = document.body.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
   return {
     measures: Array.from({ length: score.measures }, (_, i) => ({
-      start: i * 16,
-      end: i * 16 + 16,
+      start: i * 16 * S,
+      end: (i * 16 + 16) * S,
       left: i * 160,
       right: i * 160 + 160,
       inner: i * 160,
@@ -32,7 +35,7 @@ function draw(score: Score): DrawnScore {
     })),
     items: itemsOf(score).map((item) => {
       const element = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'));
-      const box = { left: xAt(item.start) - 5, width: 10, top: TOP, bottom: TOP + 30 };
+      const box = { left: xAt(item.start / S) - 5, width: 10, top: TOP, bottom: TOP + 30 };
       Object.assign(element, {
         getBBox: () => ({ x: 0, y: 0, width: 10, height: 30 }),
         getScreenCTM: () => ({ a: 1 }),
@@ -62,15 +65,37 @@ function setUp(change: (score: Score) => Score = (score) => score, over: Partial
     },
     changed: score,
     edits: () => changeScore.mock.calls.length,
-    noteAt: (start: number) => itemAt(score(), start) as WrittenNote,
+    noteAt: (start: number) => inSixteenths(itemAt(score(), start * S)) as WrittenNote,
   };
 }
 const at = (x: number, y: number, more = {}) => ({ clientX: x, clientY: y, button: 0, pointerId: 1, ...more });
 const panel = () => screen.getByRole('region', { name: /Selected|No note/ });
 const withNote = (start: number, changes: Partial<WrittenNote>) => (score: Score) => ({
   ...score,
-  notes: score.notes.map((n) => (n.start === start ? { ...n, ...changes } : n)),
+  notes: score.notes.map((n) =>
+    n.start === start * S
+      ? {
+          ...n,
+          ...changes,
+          ...(changes.spans && {
+            spans: Object.fromEntries(Object.entries(changes.spans).map(([span, end]) => [span, end * S])),
+          }),
+        }
+      : n,
+  ),
 });
+/** An item as this test counts, in sixteenths. */
+function inSixteenths(item: ScoreItem | undefined) {
+  if (!item) return item;
+  const { start, length } = item;
+  const spans = 'spans' in item && item.spans;
+  return {
+    ...item,
+    start: start / S,
+    length: length / S,
+    ...(spans && { spans: Object.fromEntries(Object.entries(spans).map(([span, end]) => [span, end / S])) }),
+  };
+}
 
 beforeEach(() => void fakeAudio());
 afterEach(() => {

@@ -1,5 +1,7 @@
-import { barLengthOf, endOf, isNote, itemsOf, split, VALUES } from './items';
+import { measureAt } from './bars';
+import { endOf, isNote, itemsOf, split, VALUES } from './items';
 import { spell } from './spelling';
+import { TICKS_PER_QUARTER } from './ticks';
 import type { Jump, Mark, MeasureSign, Score, ScoreItem, WrittenNote } from './types';
 
 /** Where each mark goes in MusicXML. Those that end a note go on its last piece. */
@@ -37,7 +39,6 @@ interface Line {
 }
 
 export function toMusicXml(score: Score, title: string, part: string) {
-  const barLength = barLengthOf(score);
   const bars: string[][] = Array.from({ length: Math.max(1, score.measures) }, () => []);
   const lines = linesOf(score.notes);
 
@@ -45,11 +46,11 @@ export function toMusicXml(score: Score, title: string, part: string) {
   for (const item of itemsOf(score)) {
     const note = isNote(item) ? item : undefined;
     const line = lines.get(item.start);
-    const pieces = split(item.start, endOf(item), barLength);
+    const pieces = split(item.start, endOf(item), score);
     pieces.forEach((piece, i) => {
       const isFirst = i === 0;
       const isLast = i === pieces.length - 1;
-      const bar = bars[Math.floor(piece.start / barLength)];
+      const bar = bars[measureAt(score, piece.start)];
       if (isFirst && note) bar.push(directionsBefore(note), line?.before ?? '');
       const ties = [(!isFirst || tiedFrom) && 'stop', (!isLast || note?.tied) && 'start'].filter(Boolean) as string[];
       const notations =
@@ -64,8 +65,8 @@ export function toMusicXml(score: Score, title: string, part: string) {
   }
 
   const attributes =
-    `<attributes><divisions>4</divisions><key><fifths>${score.key.fifths}</fifths></key>` +
-    `<time><beats>${score.beatsPerBar}</beats><beat-type>4</beat-type></time>` +
+    `<attributes><divisions>${TICKS_PER_QUARTER}</divisions><key><fifths>${score.key.fifths}</fifths></key>` +
+    `<time><beats>${score.meters[0].beats}</beats><beat-type>${score.meters[0].beatType}</beat-type></time>` +
     '<clef><sign>G</sign><line>2</line></clef></attributes>' +
     '<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit>' +
     `<per-minute>${Math.round(score.bpm)}</per-minute></metronome></direction-type></direction>`;

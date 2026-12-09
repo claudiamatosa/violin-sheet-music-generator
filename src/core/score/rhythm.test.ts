@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { secondsAt, sixteenthAt, writeRhythm } from './rhythm';
+import { secondsAt, tickAt, writeRhythm } from './rhythm';
+import { SIXTEENTH as S } from './ticks';
 
 const grid = { beats: Array.from({ length: 64 }, (_, i) => i * 0.5), beatsPerBar: 4, bpm: 120 };
 const sung = (starts: number[], length = 0.45) =>
@@ -64,8 +65,8 @@ test('keeps the longer note when two land on the same beat', () => {
 
 test('converts between written positions and seconds when the tempo drifts', () => {
   const drifting = { beats: [0, 0.5, 1.1, 1.8], beatsPerBar: 4, bpm: 100 };
-  expect(secondsAt(drifting, 6)).toBeCloseTo(0.8);
-  expect(sixteenthAt(drifting, 0.8)).toBeCloseTo(6);
+  expect(secondsAt(drifting, 6 * S)).toBeCloseTo(0.8);
+  expect(tickAt(drifting, 0.8)).toBeCloseTo(6 * S);
 });
 
 test('starts rests on a beat for beginners', () => {

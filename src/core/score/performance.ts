@@ -1,6 +1,8 @@
-import { barLengthOf, endOf, itemsOf, soundingNotes } from './items';
+import { barStart, totalLength } from './bars';
+import { endOf, itemsOf, soundingNotes } from './items';
 import { playOrder } from './playOrder';
-import { secondsAt, sixteenthAt } from './rhythm';
+import { secondsAt, tickAt } from './rhythm';
+import { SIXTEENTH, TICKS_PER_QUARTER } from './ticks';
 import type { BeatGrid, Score } from './types';
 
 /** A note as it sounds, in seconds. */
@@ -35,8 +37,8 @@ export interface Performance {
 }
 
 /** A hold lasts as long again, up to two beats. A break is one beat of silence. */
-const LONGEST_HOLD = 8;
-const BREAK = 4;
+const LONGEST_HOLD = 8 * SIXTEENTH;
+const BREAK = 4 * SIXTEENTH;
 
 interface Part extends Cut {
   /** Written positions. A pause stays where it is. */
@@ -89,7 +91,7 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
     duration: length,
     writtenAt: (seconds) => {
       const part = parts.findLast((p) => p.at <= seconds) ?? parts[0];
-      const position = sixteenthAt(grid, part.from + seconds - part.at);
+      const position = tickAt(grid, part.from + seconds - part.at);
       // During a pause, stay on the note being held.
       return Math.min(position, part.end - 0.01);
     },
@@ -104,7 +106,7 @@ const whole = (grid: BeatGrid, duration: number): Part => ({
   from: 0,
   to: duration,
   at: 0,
-  start: sixteenthAt(grid, 0),
+  start: tickAt(grid, 0),
   end: Infinity,
 });
 
@@ -118,8 +120,7 @@ function pausesOf(score: Score) {
 
 /** Lays stretches of the recording end to end, cutting at every jump and pause. */
 function arrange(score: Score, grid: BeatGrid, duration: number) {
-  const barLength = barLengthOf(score);
-  const beat = 60 / grid.bpm / 4;
+  const beat = 60 / grid.bpm / TICKS_PER_QUARTER;
   const pauses: Pause[] = pausesOf(score).map((p) => ({ at: p.at, hold: p.hold * beat, silence: p.silence * beat }));
   const order = playOrder(score);
   const parts: Part[] = [];
@@ -131,12 +132,12 @@ function arrange(score: Score, grid: BeatGrid, duration: number) {
   };
 
   // Anything before the first measure is still heard once.
-  if (order[0] === 0) add(sixteenthAt(grid, 0), 0, 0, Math.max(0, secondsAt(grid, 0)));
+  if (order[0] === 0) add(tickAt(grid, 0), 0, 0, Math.max(0, secondsAt(grid, 0)));
   for (let i = 0; i < order.length; ) {
     let last = i;
     while (order[last + 1] === order[last] + 1) last++;
-    const end = (order[last] + 1) * barLength;
-    let start = order[i] * barLength;
+    const end = barStart(score, order[last] + 1);
+    let start = barStart(score, order[i]);
     for (const pause of [...pauses.filter((p) => p.at > start && p.at <= end), undefined]) {
       const stop = pause?.at ?? end;
       add(start, stop, Math.max(0, secondsAt(grid, start)), Math.min(duration, secondsAt(grid, stop)));
@@ -146,7 +147,7 @@ function arrange(score: Score, grid: BeatGrid, duration: number) {
     i = last + 1;
   }
   // The recording may ring on after the last measure.
-  const finish = score.measures * barLength;
+  const finish = totalLength(score);
   if (order.at(-1) === score.measures - 1) add(finish, Infinity, secondsAt(grid, finish), duration);
   return { parts, pauses, length };
 }

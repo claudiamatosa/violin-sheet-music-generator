@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { totalLength } from '@/core/score/bars';
 import { sampleProject, sheetProject } from '@/test/projects';
 import { readDetails } from './readDetails';
 
@@ -16,18 +17,18 @@ const {
         notes: [
           {
             start: 0,
-            length: 4,
+            length: 960,
             midi: 64,
             alter: -1,
             tied: true,
             marks: ['hold', 'up-bow'],
             finger: 0,
             loudness: 'mf',
-            spans: { slur: 4 },
+            spans: { slur: 960 },
           },
-          { start: 4, length: 4, midi: 64 },
+          { start: 960, length: 960, midi: 64 },
         ],
-        rests: [{ start: 8, length: 8, marks: ['break'] }],
+        rests: [{ start: 1920, length: 1920, marks: ['break'] }],
         signs: { 0: ['repeat-end', 'fine'] },
         changes: 3,
       },
@@ -91,14 +92,14 @@ test.each([
   ['a history that is too long', changed('edits.Expert.past', new Array(1001).fill(null))],
   ['a note between positions', changed(`${NOTE}.start`, 0.5)],
   ['a note of no length', changed(`${NOTE}.length`, 0)],
-  ['a note after the last measure', changed(`${NOTE}.start`, 10_000)],
-  ['notes on top of each other', changed('edits.Expert.present.notes.1.start', 2)],
-  ['a rest on top of a note', changed('edits.Expert.present.rests.0.start', 6)],
+  ['a note after the last measure', changed(`${NOTE}.start`, 10_000 * 240)],
+  ['notes on top of each other', changed('edits.Expert.present.notes.1.start', 2 * 240)],
+  ['a rest on top of a note', changed('edits.Expert.present.rests.0.start', 6 * 240)],
   ['code in place of a loudness', changed(`${NOTE}.loudness`, 'f/><script>')],
   ['an unknown mark', changed(`${NOTE}.marks`, ['<b>'])],
   ['an unknown finger', changed(`${NOTE}.finger`, 9)],
   ['an unknown line', changed(`${NOTE}.spans`, { '"><script>': 4 })],
-  ['a line that ends nowhere', changed(`${NOTE}.spans`, { slur: 1e9 })],
+  ['a line that ends nowhere', changed(`${NOTE}.spans`, { slur: 1e12 })],
   ['signs on no measure', changed('edits.Expert.present.signs', { x: ['fine'] })],
   ['an unknown sign', changed('edits.Expert.present.signs', { 0: ['stop'] })],
 ])('refuses a song with %s', (_, value) => {
@@ -114,19 +115,20 @@ test('keeps a sheet music song', () => {
 
 test('refuses a sheet that could break the song', () => {
   const sheet = sheetDetails.sheet!;
-  const last = sheet.measures * sheet.beatsPerBar * 4;
+  const last = totalLength(sheet);
   const broken = [
-    { ...sheet, notes: [{ start: last, length: 4, midi: 60 }] },
+    { ...sheet, notes: [{ start: last, length: 960, midi: 60 }] },
     {
       ...sheet,
       notes: [
-        { start: 0, length: 8, midi: 60 },
-        { start: 4, length: 4, midi: 62 },
+        { start: 0, length: 1920, midi: 60 },
+        { start: 960, length: 960, midi: 62 },
       ],
     },
     { ...sheet, key: { ...sheet.key, tonic: 12 } },
-    { ...sheet, beatsPerBar: 0 },
-    { ...sheet, beatsPerBar: 17 },
+    { ...sheet, meters: [{ measure: 0, beats: 0, beatType: 4 }] },
+    { ...sheet, meters: [{ measure: 0, beats: 4, beatType: 3 }] },
+    { ...sheet, meters: [{ measure: 1, beats: 4, beatType: 4 }] },
     { ...sheet, measures: 3001 },
     { ...sheet, bpm: 0 },
   ];

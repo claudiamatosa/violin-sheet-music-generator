@@ -10,7 +10,7 @@ test.each([
   ['Hold', { marks: ['hold'] }],
   ['Third finger', { finger: 3 }],
   ['Loud', { loudness: 'f' }],
-  ['Slur', { spans: { slur: 4 } }],
+  ['Slur', { spans: { slur: 960 } }],
 ])('adds %s to the selected note', async (name, expected) => {
   const { press, changed } = renderWithEditor((editor) => <SymbolPalette editor={editor} />, { selected: 0 });
   await press(name);
@@ -19,7 +19,7 @@ test.each([
 
 test('offers a rest only what it can have', () => {
   const { score } = sampleOpen();
-  const withRest = { ...score, notes: score.notes.slice(1), rests: [{ start: 0, length: 4 }] };
+  const withRest = { ...score, notes: score.notes.slice(1), rests: [{ start: 0, length: 960 }] };
   renderWithEditor((editor) => <SymbolPalette editor={editor} />, { selected: 0, score: withRest });
   expect(['Hold', 'Break', 'Breath', 'Loud', 'Slur'].map(isDisabled)).toEqual([false, false, true, true, true]);
 });

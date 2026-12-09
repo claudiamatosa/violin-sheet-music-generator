@@ -32,7 +32,7 @@ test('changes the selected note from the keyboard', () => {
   key('ArrowUp');
   expect(changed()!.notes[0].midi).toBe(69);
   key('Delete');
-  expect(changed()!.rests).toEqual([{ start: 0, length: 4 }]);
+  expect(changed()!.rests).toEqual([{ start: 0, length: 960 }]);
 });
 
 test('leaves the browser’s own shortcuts alone', () => {

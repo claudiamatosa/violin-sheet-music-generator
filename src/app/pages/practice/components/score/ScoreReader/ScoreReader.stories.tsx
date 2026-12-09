@@ -7,7 +7,7 @@ export default { title: 'Pages/Practice/Score/ScoreReader', parameters: { ...IN_
 export const Default: StoryObj = {
   render: () => (
     <InSong>
-      <ScoreReader position={4} playing />
+      <ScoreReader position={960} playing />
     </InSong>
   ),
 };

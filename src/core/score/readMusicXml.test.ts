@@ -2,8 +2,10 @@ import { zipSync } from 'fflate';
 import { describe, expect, test } from 'vitest';
 import { EngineError } from '@/core/engine/types';
 import { ATTRIBUTES, bytes, musicXml, mxl, note, odeToJoy } from '@/test/musicXml';
-import { barLengthOf, endOf } from './items';
+import { barLength } from './bars';
+import { endOf } from './items';
 import { isSheetMusic, readMusicXml } from './readMusicXml';
+import { SIXTEENTH as S } from './ticks';
 
 const read = (xml: string, name = 'song.musicxml') => readMusicXml(bytes(xml), name);
 const violin = (...measures: string[]) => musicXml({ parts: [{ name: 'Violin', measures }] });
@@ -21,11 +23,11 @@ describe('Ode to Joy', () => {
 
   test('reads the violin part', () => {
     expect(title).toBe('Ode to Joy');
-    expect(score).toMatchObject({ measures: 16, beatsPerBar: 4, bpm: 96 });
+    expect(score).toMatchObject({ measures: 16, meters: [{ measure: 0, beats: 4, beatType: 4 }], bpm: 96 });
     expect(score.key).toMatchObject({ fifths: 2, tonic: 2, minor: false });
     expect(score.notes).toHaveLength(62);
-    expect(score.notes[0]).toEqual({ start: 0, length: 4, midi: 78 });
-    expect(score.notes.find((n) => n.start === 48)).toMatchObject({ length: 6, midi: 78 });
+    expect(score.notes[0]).toEqual({ start: 0, length: 4 * S, midi: 78 });
+    expect(score.notes.find((n) => n.start === 48 * S)).toMatchObject({ length: 6 * S, midi: 78 });
   });
 
   test('reads every piano note', () => {
@@ -45,12 +47,12 @@ test('keeps the top note of chords and the first voice', () => {
     ),
   );
   expect(score.notes).toEqual([
-    { start: 0, length: 8, midi: 76 },
-    { start: 8, length: 8, midi: 74 },
+    { start: 0, length: 8 * S, midi: 76 },
+    { start: 8 * S, length: 8 * S, midi: 74 },
   ]);
 });
 
-test('rounds triplets without overlaps', () => {
+test('keeps triplets exactly', () => {
   const attributes = ATTRIBUTES.replace('<divisions>1</divisions>', '<divisions>3</divisions>');
   const { score } = readMusicXml(
     bytes(
@@ -62,12 +64,12 @@ test('rounds triplets without overlaps', () => {
     ),
     'triplets.musicxml',
   );
-  const [a, b, c, d] = score.notes;
-  expect([a, b, c].every((n) => n.length >= 1)).toBe(true);
-  expect(endOf(a)).toBeLessThanOrEqual(b.start);
-  expect(endOf(b)).toBeLessThanOrEqual(c.start);
-  expect(endOf(c)).toBeLessThanOrEqual(d.start);
-  expect(d).toMatchObject({ start: 4, length: 12 });
+  expect(score.notes.map((n) => [n.start, n.length])).toEqual([
+    [0, 320],
+    [320, 320],
+    [640, 320],
+    [960, 12 * S],
+  ]);
 });
 
 test('pads a pickup measure', () => {
@@ -76,7 +78,7 @@ test('pads a pickup measure', () => {
     '<measure number="0" implicit="yes">',
   );
   const { score } = read(xml);
-  expect(score.notes.map((n) => n.start)).toEqual([12, 16]);
+  expect(score.notes.map((n) => n.start)).toEqual([12 * S, 16 * S]);
   expect(score.measures).toBe(2);
 });
 
@@ -89,9 +91,9 @@ test('counts 6/8 as three quarter notes', () => {
     bytes(musicXml({ parts: [{ name: 'Violin', attributes, measures: [note('C5', 3), note('D5', 3)] }] })),
     'six.musicxml',
   );
-  expect(score.beatsPerBar).toBe(3);
-  expect(barLengthOf(score)).toBe(12);
-  expect(score.notes[1].start).toBe(12);
+  expect(score.meters).toEqual([{ measure: 0, beats: 6, beatType: 8 }]);
+  expect(barLength(score.meters[0])).toBe(12 * S);
+  expect(score.notes[1].start).toBe(12 * S);
 });
 
 test('keeps ties, fingering, dynamics and articulations', () => {
@@ -158,7 +160,7 @@ test('reads the tempo, or uses 96', () => {
 
 test('opens compressed .mxl files', () => {
   const { score } = readMusicXml(mxl(violin(note('C5', 4)), 'inside/score.xml'), 'song.mxl');
-  expect(score.notes).toEqual([{ start: 0, length: 16, midi: 72 }]);
+  expect(score.notes).toEqual([{ start: 0, length: 16 * S, midi: 72 }]);
 });
 
 test('fails with no-music when there are no notes', () => {
@@ -198,17 +200,23 @@ describe('files the app cannot use as they are', () => {
       `<beats>${beats}</beats><beat-type>${type}</beat-type>`,
     );
 
-  test('says when the time signature changes, or cannot be counted in quarter notes', () => {
+  test('says when the time signature changes', () => {
     const change = `<attributes><time><beats>2</beats><beat-type>4</beat-type></time></attributes>${note('C5', 2)}`;
     expect(reason(() => read(violin(note('C5', 4), change)))).toBe('time-signature');
-    expect(reason(() => bars(time(9, 8), note('C5', 4)))).toBe('time-signature');
-    expect(reason(() => bars(time(3, 8), note('C5', 1)))).toBe('time-signature');
+  });
+
+  test('reads time signatures in eighth notes', () => {
+    expect(bars(time(9, 8), note('C5', 4) + note('D5', 0.5)).score.meters).toEqual([
+      { measure: 0, beats: 9, beatType: 8 },
+    ]);
+    expect(bars(time(3, 8), note('C5', 1) + note('D5', 0.5)).score.notes.map((n) => n.length)).toEqual([960, 480]);
+    expect(reason(() => bars(time(3, 5), note('C5', 1)))).toBe('time-signature');
   });
 
   test('keeps every note inside the score, even from an overfull last bar', () => {
     const { score } = read(violin(note('C5', 4), note('D5', 4) + note('E5', 4)));
     expect(score.measures).toBe(2);
-    expect(score.notes.every((n) => endOf(n) <= 32)).toBe(true);
+    expect(score.notes.every((n) => endOf(n) <= 32 * S)).toBe(true);
     expect(score.notes.map((n) => n.midi)).toEqual([72, 74]);
   });
 
@@ -232,14 +240,13 @@ describe('files the app cannot use as they are', () => {
     expect(nine.score.key.fifths).toBe(7);
   });
 
-  test('counts the notes too short to write, instead of losing them without a word', () => {
+  test('keeps notes shorter than a sixteenth', () => {
     const attributes = ATTRIBUTES.replace('<divisions>1</divisions>', '<divisions>8</divisions>');
     const thirtySeconds =
       ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'].map((p) => note(p, 1)).join('') + note('C5', 24);
     const music = bars(attributes, thirtySeconds);
-    expect(music.score.notes.length + music.shortNotes).toBe(9);
-    expect(music.shortNotes).toBe(4);
-    expect(read(violin(note('C5', 4))).shortNotes).toBe(0);
+    expect(music.score.notes.map((n) => n.length)).toEqual([120, 120, 120, 120, 120, 120, 120, 120, 2880]);
+    expect(music.shortNotes).toBe(0);
   });
 
   test('opens only the score an .mxl names', () => {

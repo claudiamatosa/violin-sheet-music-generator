@@ -1,4 +1,5 @@
-import { barLengthOf, endOf, isNote, VALUES } from './items';
+import { measureAt, totalLength } from './bars';
+import { EDIT_VALUES, endOf, isNote } from './items';
 import type {
   Alter,
   Finger,
@@ -39,7 +40,7 @@ export const REST_MARKS: ReadonlySet<Mark> = new Set<Mark>(['hold', 'break']);
 
 /** Writes an item into the score, taking its time from whatever was there. `old` is what it replaces. */
 export function place(score: Score, item: ScoreItem, old?: ScoreItem): Edit {
-  const total = score.measures * barLengthOf(score);
+  const total = totalLength(score);
   const start = Math.max(0, Math.min(total - 1, item.start));
   const placed = { ...item, start, length: Math.min(item.length, total - start) };
   const end = endOf(placed);
@@ -71,7 +72,7 @@ export function place(score: Score, item: ScoreItem, old?: ScoreItem): Edit {
 export const setLength = (score: Score, item: ScoreItem, length: number) => place(score, { ...item, length }, item);
 
 export function moveTo(score: Score, item: ScoreItem, start: number) {
-  const latest = score.measures * barLengthOf(score) - item.length;
+  const latest = totalLength(score) - item.length;
   return place(score, { ...item, start: Math.max(0, Math.min(latest, start)) }, item);
 }
 
@@ -129,7 +130,7 @@ export function moveSpanEnd(score: Score, note: WrittenNote, span: Span, by: 1 |
   return next && next.start > note.start ? endSpanAt(score, note, span, next.start) : unchanged(score, note);
 }
 
-export const measureOf = (score: Score, { start }: ScoreItem) => Math.floor(start / barLengthOf(score));
+export const measureOf = (score: Score, { start }: ScoreItem) => measureAt(score, start);
 
 /** Adds or removes a symbol on the measure an item is in. */
 export function toggleSign(score: Score, item: ScoreItem, sign: MeasureSign): Edit {
@@ -143,15 +144,16 @@ export function toggleSign(score: Score, item: ScoreItem, sign: MeasureSign): Ed
 
 /** The next longer or shorter length that can be written as one note. */
 export function nextLength(length: number, by: 1 | -1) {
-  const lengths = VALUES.map(([value]) => value);
+  const lengths = EDIT_VALUES.map(([value]) => value);
   return by > 0 ? lengths.findLast((l) => l > length) : lengths.find((l) => l < length);
 }
 
 /** The same note with its dot added or taken away, if it can have one. */
 export function dotted(length: number) {
-  if (!VALUES.some(([value]) => value === length)) return undefined;
-  const other = length % 3 === 0 ? (length * 2) / 3 : length * 1.5;
-  return VALUES.some(([value]) => value === other) ? other : undefined;
+  const found = EDIT_VALUES.find(([value]) => value === length);
+  if (!found) return undefined;
+  const other = found[2] ? (length * 2) / 3 : length * 1.5;
+  return EDIT_VALUES.some(([value]) => value === other) ? other : undefined;
 }
 
 const unchanged = (score: Score, { start }: ScoreItem): Edit => ({ score, at: start, removed: 0, shortened: 0 });

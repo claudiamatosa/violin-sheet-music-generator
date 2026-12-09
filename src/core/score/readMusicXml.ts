@@ -1,7 +1,11 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { MAX_SECONDS } from '@/core/audio/decode';
 import { EngineError } from '@/core/engine/types';
-import type { Finger, Key, Loudness, Mark, MeasureSign, Score, WrittenNote } from './types';
+import { totalLength } from './bars';
+import { TICKS_PER_QUARTER, WHOLE } from './ticks';
+import type { Finger, Key, Loudness, Mark, MeasureSign, Meter, Score, WrittenNote } from './types';
+
+const BEAT_TYPES: Meter['beatType'][] = [1, 2, 4, 8, 16, 32];
 
 /** A note from the sheet music, in sixteenths from the first bar line. */
 export interface PlacedNote {
@@ -96,8 +100,8 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
   const piano = pianoPart && pianoPart !== violinPart ? readPart(pianoPart.element).all : [];
   if (violin.melody.length === 0) throw new EngineError('no-music');
   // The backing is rendered for the whole song, so it is limited like a recording.
-  const { measures, beatsPerBar, bpm } = violin.score;
-  if ((measures * beatsPerBar * 60) / bpm > MAX_SECONDS) throw new EngineError('too-long');
+  if ((totalLength(violin.score) * 60) / (violin.score.bpm * TICKS_PER_QUARTER) > MAX_SECONDS)
+    throw new EngineError('too-long');
   const title =
     document.querySelector('work > work-title')?.textContent?.trim() ||
     document.querySelector('movement-title')?.textContent?.trim() ||
@@ -171,7 +175,7 @@ function readPart(part: Element) {
     let cursor = 0;
     let longest = 0;
     let lastStart = 0;
-    const firstBarLength = () => (beats * 16) / beatType;
+    const firstBarLength = () => (beats * WHOLE) / beatType;
     for (const child of measure.children) {
       switch (child.nodeName) {
         case 'attributes': {
@@ -230,11 +234,11 @@ function readPart(part: Element) {
           if (step === undefined || !Number.isFinite(octave)) break;
           const midi = 12 * (octave + 1) + step + Math.round(Number(pitch.querySelector('alter')?.textContent) || 0);
           if (!(midi >= 0 && midi <= 127)) break;
-          const toSixteenths = (d: number) => barStart + (d * 4) / divisions;
+          const toTicks = (d: number) => barStart + (d * TICKS_PER_QUARTER) / divisions;
           const finger = Number(child.querySelector('technical > fingering')?.textContent);
           events.push({
-            start: toSixteenths(start),
-            end: toSixteenths(start + duration),
+            start: toTicks(start),
+            end: toTicks(start + duration),
             midi,
             voice: child.querySelector(':scope > voice')?.textContent ?? '1',
             staff: child.querySelector(':scope > staff')?.textContent ?? '1',
@@ -253,7 +257,7 @@ function readPart(part: Element) {
       }
     }
     // A short first measure is a pickup: its notes end at the first bar line.
-    const length = (longest * 4) / divisions;
+    const length = (longest * TICKS_PER_QUARTER) / divisions;
     if (index === 0 && measure.getAttribute('implicit') === 'yes' && length < firstBarLength()) {
       const pad = firstBarLength() - length;
       for (const e of events) {
@@ -264,10 +268,10 @@ function readPart(part: Element) {
     barStart += firstBarLength();
   });
 
-  const barLength = (beats * 16) / beatType;
-  const beatsPerBar = barLength / 4;
-  // Beats are counted in quarter notes, so 3/8 or 9/8 cannot be written yet.
-  if (!Number.isInteger(beatsPerBar) || beatsPerBar < 1 || beatsPerBar > 16) throw new EngineError('time-signature');
+  // Beat types other than whole, half, quarter, eighth, 16th or 32nd notes cannot be written.
+  if (!BEAT_TYPES.includes(beatType as Meter['beatType']) || !Number.isInteger(beats) || beats < 1 || beats > 32)
+    throw new EngineError('time-signature');
+  const barLength = (beats * WHOLE) / beatType;
   const count = Math.max(1, measures.length);
   // An overfull last bar would put notes after the end of the score.
   const end = count * barLength;
@@ -281,7 +285,7 @@ function readPart(part: Element) {
     notes: melody,
     ...(Object.keys(signs).length > 0 && { signs }),
     key: keyOf(fifths, minor),
-    beatsPerBar,
+    meters: [{ measure: 0, beats, beatType: beatType as Meter['beatType'] }],
     bpm: bpm && bpm >= SLOWEST_BPM && bpm <= 400 ? bpm : DEFAULT_BPM,
     measures: count,
   };

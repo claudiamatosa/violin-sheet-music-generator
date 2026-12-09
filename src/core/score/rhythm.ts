@@ -1,3 +1,4 @@
+import { SIXTEENTH, TICKS_PER_QUARTER } from './ticks';
 import type { BeatGrid, Difficulty, SungNote, WrittenNote } from './types';
 
 interface Style {
@@ -23,13 +24,17 @@ const STYLES: Record<Difficulty, Style> = {
 /** How strongly the spacing between notes matters, next to where each one falls. */
 const SPACING_WEIGHT = 0.3;
 
-export function secondsAt({ beats }: BeatGrid, sixteenth: number) {
-  const beat = sixteenth / 4;
+/** When a written position, in ticks, is heard. The grid has a beat for every quarter note. */
+export function secondsAt({ beats }: BeatGrid, tick: number) {
+  const beat = tick / TICKS_PER_QUARTER;
   const i = Math.min(beats.length - 2, Math.max(0, Math.floor(beat)));
   return beats[i] + (beat - i) * (beats[i + 1] - beats[i]);
 }
 
-export function sixteenthAt({ beats }: BeatGrid, seconds: number) {
+/** The written position heard at a time, in ticks. */
+export const tickAt = (grid: BeatGrid, seconds: number) => sixteenthAt(grid, seconds) * SIXTEENTH;
+
+function sixteenthAt({ beats }: BeatGrid, seconds: number) {
   let low = 0;
   let high = beats.length - 2;
   while (low < high) {

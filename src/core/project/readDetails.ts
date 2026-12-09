@@ -1,5 +1,6 @@
 import { MAX_SECONDS } from '@/core/audio/decode';
-import { barLengthOf, endOf } from '@/core/score/items';
+import { totalLength } from '@/core/score/bars';
+import { endOf } from '@/core/score/items';
 import { DIFFICULTIES, makeScore } from '@/core/score/score';
 import type {
   Alter,
@@ -8,6 +9,7 @@ import type {
   Loudness,
   Mark,
   MeasureSign,
+  Meter,
   Score,
   Span,
   SungNote,
@@ -98,7 +100,7 @@ export function readDetails(value: unknown): Details {
     ...readEdits(song.edits, (difficulty) => {
       const score = sheet ?? makeScore(melody, grid, difficulty);
       check(score.measures <= MOST_MEASURES, 'measures');
-      return score.measures * barLengthOf(score);
+      return totalLength(score);
     }),
   };
 }
@@ -107,8 +109,8 @@ export function readDetails(value: unknown): Details {
 export function readSheet(value: unknown): Score {
   const sheet = record(value);
   const measures = whole(sheet.measures, 1, MOST_MEASURES);
-  const beatsPerBar = whole(sheet.beatsPerBar, 1, 16);
-  const length = measures * beatsPerBar * 4;
+  const meters = readMeters(sheet.meters, measures);
+  const length = totalLength({ meters, measures });
   const notes = list(sheet.notes, MOST_NOTES, (note) => readNote(note, length));
   const rests =
     sheet.rests === undefined ? undefined : list(sheet.rests, MOST_NOTES, (rest) => readPlace(rest, length));
@@ -118,10 +120,30 @@ export function readSheet(value: unknown): Score {
     ...(rests && { rests }),
     ...(sheet.signs !== undefined && { signs: readSigns(sheet.signs) }),
     key: readKey(sheet.key),
-    beatsPerBar,
+    meters,
     bpm: number(sheet.bpm, 1, 6000),
     measures,
   };
+}
+
+const BEAT_TYPES = [1, 2, 4, 8, 16, 32] as const;
+
+/** Time signatures, sorted, the first at the first measure. */
+function readMeters(value: unknown, measures: number): Meter[] {
+  const meters = list(value, MOST_MEASURES, (item) => {
+    const meter = record(item);
+    return {
+      measure: whole(meter.measure, 0, measures - 1),
+      beats: whole(meter.beats, 1, 32),
+      beatType: oneOf(BEAT_TYPES, meter.beatType),
+    };
+  });
+  check(meters[0]?.measure === 0, 'first meter');
+  check(
+    meters.every((m, i) => i === 0 || m.measure > meters[i - 1].measure),
+    'meter order',
+  );
+  return meters;
 }
 
 function readKey(value: unknown): Key {

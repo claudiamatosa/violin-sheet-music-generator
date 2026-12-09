@@ -17,7 +17,7 @@ test('shows and changes the length of the selected note', async () => {
   const { press, changed } = setUp(0);
   expect(tool('Quarter note')).toHaveAttribute('aria-pressed', 'true');
   await press('Half note');
-  expect(changed()!.notes[0].length).toBe(8);
+  expect(changed()!.notes[0].length).toBe(1920);
 });
 
 test('is always in one mode, and shows rests while adding them', async () => {

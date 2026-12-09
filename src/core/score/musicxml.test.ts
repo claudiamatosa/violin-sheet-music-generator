@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest';
 import { toMusicXml } from './musicxml';
+import { SIXTEENTH as S } from './ticks';
 import type { Score } from './types';
 
 const score = (notes: Score['notes'], extra: Partial<Score> = {}): Score => ({
   notes,
   key: { tonic: 0, minor: false, fifths: 0, scale: [0, 2, 4, 5, 7, 9, 11] },
-  beatsPerBar: 4,
+  meters: [{ measure: 0, beats: 4, beatType: 4 }],
   bpm: 96,
   measures: 1,
   ...extra,
@@ -18,19 +19,19 @@ test('fills every bar exactly', () => {
   const doc = parse(
     score(
       [
-        { start: 2, length: 7, midi: 67 },
-        { start: 13, length: 8, midi: 69 },
+        { start: 2 * S, length: 7 * S, midi: 67 },
+        { start: 13 * S, length: 8 * S, midi: 69 },
       ],
       { measures: 2 },
     ),
   );
   const bars = [...doc.querySelectorAll('measure')];
   expect(bars).toHaveLength(2);
-  for (const bar of bars) expect(durations(bar)).toBe(16);
+  for (const bar of bars) expect(durations(bar)).toBe(16 * S);
 });
 
 test('ties a note across the bar line', () => {
-  const doc = parse(score([{ start: 12, length: 8, midi: 67 }], { measures: 2 }));
+  const doc = parse(score([{ start: 12 * S, length: 8 * S, midi: 67 }], { measures: 2 }));
   const pitched = [...doc.querySelectorAll('note')].filter((n) => n.querySelector('pitch'));
   expect(pitched).toHaveLength(2);
   expect(pitched[0].querySelector('tie')?.getAttribute('type')).toBe('start');
@@ -38,14 +39,16 @@ test('ties a note across the bar line', () => {
 });
 
 test('writes three beats in a bar', () => {
-  const doc = parse(score([{ start: 0, length: 12, midi: 67 }], { beatsPerBar: 3 }));
+  const doc = parse(
+    score([{ start: 0, length: 12 * S, midi: 67 }], { meters: [{ measure: 0, beats: 3, beatType: 4 }] }),
+  );
   expect(doc.querySelector('beats')?.textContent).toBe('3');
-  expect(durations(doc.querySelector('measure')!)).toBe(12);
+  expect(durations(doc.querySelector('measure')!)).toBe(12 * S);
 });
 
 test('spells black notes with flats in flat keys', () => {
   const doc = parse(
-    score([{ start: 0, length: 16, midi: 70 }], { key: { tonic: 5, minor: false, fifths: -1, scale: [] } }),
+    score([{ start: 0, length: 16 * S, midi: 70 }], { key: { tonic: 5, minor: false, fifths: -1, scale: [] } }),
   );
   expect(doc.querySelector('step')?.textContent).toBe('B');
   expect(doc.querySelector('alter')?.textContent).toBe('-1');
@@ -62,13 +65,13 @@ test('writes the symbols on a note', () => {
     score([
       {
         start: 0,
-        length: 4,
+        length: 4 * S,
         midi: 67,
         marks: ['hold', 'breath', 'staccato', 'tenuto', 'accent', 'up-bow', 'trill', 'pizz'],
         finger: 3,
         loudness: 'mf',
       },
-      { start: 4, length: 4, midi: 67, marks: ['break', 'down-bow', 'arco'], finger: 0 },
+      { start: 4 * S, length: 4 * S, midi: 67, marks: ['break', 'down-bow', 'arco'], finger: 0 },
     ]),
   );
   for (const name of ['fermata', 'breath-mark', 'staccato', 'tenuto', 'accent', 'up-bow', 'trill-mark'])
@@ -81,7 +84,7 @@ test('writes the symbols on a note', () => {
 });
 
 test('puts a hold at the end of a note that crosses the bar line, and its bowing at the start', () => {
-  const doc = parse(score([{ start: 12, length: 8, midi: 67, marks: ['hold', 'up-bow'] }], { measures: 2 }));
+  const doc = parse(score([{ start: 12 * S, length: 8 * S, midi: 67, marks: ['hold', 'up-bow'] }], { measures: 2 }));
   const pieces = [...doc.querySelectorAll('note')].filter((n) => n.querySelector('pitch'));
   expect(pieces.map((p) => [Boolean(p.querySelector('up-bow')), Boolean(p.querySelector('fermata'))])).toEqual([
     [true, false],
@@ -90,17 +93,17 @@ test('puts a hold at the end of a note that crosses the bar line, and its bowing
 });
 
 test('keeps placed rests and their holds', () => {
-  const doc = parse(score([], { rests: [{ start: 0, length: 4, marks: ['hold'] }] }));
+  const doc = parse(score([], { rests: [{ start: 0, length: 4 * S, marks: ['hold'] }] }));
   expect(first(doc).querySelector('rest')).not.toBeNull();
-  expect(first(doc).querySelector('duration')?.textContent).toBe('4');
+  expect(first(doc).querySelector('duration')?.textContent).toBe(String(4 * S));
   expect(first(doc).querySelector('fermata')).not.toBeNull();
 });
 
 test('ties neighbouring notes on request', () => {
   const doc = parse(
     score([
-      { start: 0, length: 4, midi: 67, tied: true },
-      { start: 4, length: 4, midi: 67 },
+      { start: 0, length: 4 * S, midi: 67, tied: true },
+      { start: 4 * S, length: 4 * S, midi: 67 },
     ]),
   );
   expect([...doc.querySelectorAll('tied')].map((t) => t.getAttribute('type'))).toEqual(['start', 'stop']);
@@ -109,10 +112,10 @@ test('ties neighbouring notes on request', () => {
 test('numbers slurs that overlap, and ends hairpins after their last note', () => {
   const doc = parse(
     score([
-      { start: 0, length: 4, midi: 67, spans: { slur: 8, crescendo: 4 } },
-      { start: 4, length: 4, midi: 69, spans: { slur: 12 } },
-      { start: 8, length: 4, midi: 71 },
-      { start: 12, length: 4, midi: 72 },
+      { start: 0, length: 4 * S, midi: 67, spans: { slur: 8 * S, crescendo: 4 * S } },
+      { start: 4 * S, length: 4 * S, midi: 69, spans: { slur: 12 * S } },
+      { start: 8 * S, length: 4 * S, midi: 71 },
+      { start: 12 * S, length: 4 * S, midi: 72 },
     ]),
   );
   const slurs = [...doc.querySelectorAll('slur')].map((s) => `${s.getAttribute('type')} ${s.getAttribute('number')}`);
@@ -124,7 +127,7 @@ test('numbers slurs that overlap, and ends hairpins after their last note', () =
 });
 
 test('spells a note the way it was changed', () => {
-  const doc = parse(score([{ start: 0, length: 16, midi: 70, alter: -1 }]));
+  const doc = parse(score([{ start: 0, length: 16 * S, midi: 70, alter: -1 }]));
   expect(doc.querySelector('step')?.textContent).toBe('B');
 });
 
@@ -151,7 +154,7 @@ test('writes repeats, endings and bar lines', () => {
 });
 
 test('writes signs before a measure and jumps after it', () => {
-  const doc = parse(score([{ start: 0, length: 16, midi: 67 }], { signs: { 0: ['segno', 'ds-al-coda'] } }));
+  const doc = parse(score([{ start: 0, length: 16 * S, midi: 67 }], { signs: { 0: ['segno', 'ds-al-coda'] } }));
   const order = [...doc.querySelector('measure')!.children].map(
     (e) => e.querySelector('segno, words')?.outerHTML.replace(/ xmlns="[^"]*"/, '') ?? e.tagName,
   );

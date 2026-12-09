@@ -7,7 +7,7 @@ import { RepeatPalette } from './RepeatPalette';
 test('adds signs to the whole measure of the selected note', async () => {
   const { press, changed } = renderWithEditor(
     (editor) => editor.item && <RepeatPalette editor={editor} item={editor.item} />,
-    { selected: 20 },
+    { selected: 20 * 240 },
   );
   expect(screen.getByText(/measure 2/)).toBeInTheDocument();
   await press('End repeat');

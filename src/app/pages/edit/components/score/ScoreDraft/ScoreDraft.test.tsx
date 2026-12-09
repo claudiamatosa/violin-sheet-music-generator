@@ -5,10 +5,14 @@ import { sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { ScoreDraft } from './ScoreDraft';
 
-const measures = [{ start: 0, end: 16, left: 0, right: 160, inner: 0, top: 100, gap: 10 }];
+const measures = [{ start: 0, end: 3840, left: 0, right: 160, inner: 0, top: 100, gap: 10 }];
 const show = (draft: Partial<Draft>) =>
   renderInApp(
-    <ScoreDraft draft={{ kind: 'note', start: 4, length: 4, place: 34, ...draft }} measures={measures} anchors={[]} />,
+    <ScoreDraft
+      draft={{ kind: 'note', start: 960, length: 960, place: 34, ...draft }}
+      measures={measures}
+      anchors={[]}
+    />,
     { open: sampleOpen() },
   ).container;
 
@@ -25,5 +29,5 @@ test('keeps rests on the middle line, wherever the pointer is', () => {
 });
 
 test('shows nothing outside the score', () => {
-  expect(show({ start: 99 })).toBeEmptyDOMElement();
+  expect(show({ start: 99 * 240 })).toBeEmptyDOMElement();
 });

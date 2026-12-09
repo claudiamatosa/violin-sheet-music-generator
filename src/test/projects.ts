@@ -3,6 +3,7 @@ import type { Project } from '@/core/project/types';
 import { toMusicXml } from '@/core/score/musicxml';
 import { leavesRecording, perform } from '@/core/score/performance';
 import { makeScore } from '@/core/score/score';
+import type { Score } from '@/core/score/types';
 
 /** Eight bars of quarter notes at 120 beats a minute. */
 export const sampleProject = (over: Partial<Project> = {}): Project => ({
@@ -75,3 +76,16 @@ export function countingOpen(over: Partial<Project> = {}) {
     },
   };
 }
+
+/** An empty score: two bars of 4/4, then two of 3/8. */
+export const mixedMeters = (over: Partial<Score> = {}): Score => ({
+  notes: [],
+  meters: [
+    { measure: 0, beats: 4, beatType: 4 },
+    { measure: 2, beats: 3, beatType: 8 },
+  ],
+  key: { tonic: 0, minor: false, fifths: 0, scale: [0, 2, 4, 5, 7, 9, 11] },
+  bpm: 120,
+  measures: 4,
+  ...over,
+});

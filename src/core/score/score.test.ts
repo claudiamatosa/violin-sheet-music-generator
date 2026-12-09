@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { findKey, makeScore, previewBars } from './score';
+import type { BeatGrid, Difficulty, Score, SungNote } from './types';
 
 const notes = (pitches: number[]) => pitches.map((midi, i) => ({ start: i * 0.5, end: i * 0.5 + 0.5, midi }));
 const grid = { beats: Array.from({ length: 64 }, (_, i) => i * 0.5), beatsPerBar: 4, bpm: 120 };
@@ -51,3 +53,21 @@ test('is not fooled by one stray note before the singing starts', () => {
   const longGrid = { ...grid, beats: Array.from({ length: 120 }, (_, i) => i * 0.5) };
   expect(previewBars(makeScore([stray, ...verse], longGrid, 'Beginner'), 8).first).toBe(13);
 });
+
+test('recording songs keep their score, in ticks', () => {
+  const golden = JSON.parse(readFileSync('src/core/score/fixtures/recordingScores.json', 'utf8'));
+  for (const [name, { song, score }] of Object.entries<{
+    song: { melody: SungNote[]; grid: BeatGrid };
+    score: OldScore;
+  }>(golden)) {
+    const level = name.split('/')[1] as Difficulty;
+    const { beatsPerBar, ...rest } = score;
+    expect(makeScore(song.melody, song.grid, level), name).toEqual({
+      ...rest,
+      notes: score.notes.map((n) => ({ ...n, start: n.start * 240, length: n.length * 240 })),
+      meters: [{ measure: 0, beats: beatsPerBar, beatType: 4 }],
+    });
+  }
+});
+
+type OldScore = Omit<Score, 'meters'> & { beatsPerBar: number };

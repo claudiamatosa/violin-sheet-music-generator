@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
+import { totalLength } from '@/core/score/bars';
 import {
   dotted,
   type Edit,
@@ -18,9 +19,10 @@ import {
   toggleSpan,
   toggleTie,
 } from '@/core/score/edit';
-import { barLengthOf, isNote, itemAt, itemsOf } from '@/core/score/items';
+import { isNote, itemAt, itemsOf } from '@/core/score/items';
 import { leavesRecording } from '@/core/score/performance';
 import { isPlayable, pitchAt, shiftPitch, spell, staffPlace } from '@/core/score/spelling';
+import { SIXTEENTH } from '@/core/score/ticks';
 import type { Alter, Finger, Loudness, Mark, MeasureSign, ScoreItem, Span } from '@/core/score/types';
 import { useT } from '@/i18n/useT';
 
@@ -41,7 +43,9 @@ const BAR_LINES: ReadonlySet<MeasureSign> = new Set<MeasureSign>(['double-bar', 
 export const MIDDLE_LINE = 4 * 7 + 6;
 
 /** The smallest move that makes sense for something this long. */
-export const stepFor = ({ start, length }: { start: number; length: number }) => (length % 2 || start % 2 ? 1 : 2);
+/** Keys move notes by an eighth, or by a sixteenth where the note needs it. */
+export const stepFor = ({ start, length }: { start: number; length: number }) =>
+  length % (2 * SIXTEENTH) || start % (2 * SIXTEENTH) ? SIXTEENTH : 2 * SIXTEENTH;
 
 export function draftPitch({ place, alter }: Draft, fifths: number) {
   const inKey = pitchAt(place, fifths);
@@ -176,14 +180,14 @@ export function useScoreEditor() {
       setDraft({
         kind,
         start: draft?.start ?? item?.start ?? score.notes[0]?.start ?? 0,
-        length: draft?.length ?? (item && dotted(item.length) ? item.length : 4),
+        length: draft?.length ?? (item && dotted(item.length) ? item.length : 4 * SIXTEENTH),
         place: draft?.place ?? (note ? staffPlace(note.midi, fifths, note.alter) : MIDDLE_LINE),
       });
     },
     moveDraft: (to: Partial<Pick<Draft, 'start' | 'place'>>) => {
       if (!draft) return;
       const next = { ...draft, ...to };
-      const total = score.measures * barLengthOf(score);
+      const total = totalLength(score);
       if (next.start < 0 || next.start >= total || !isPlayable(draftPitch(next, fifths).midi)) return;
       if (next.start !== draft.start || next.place !== draft.place) setDraft(next);
     },
@@ -193,7 +197,7 @@ export function useScoreEditor() {
       const { kind, start, length } = draft;
       const edit = place(score, kind === 'rest' ? { start, length } : { start, length, ...draftPitch(draft, fifths) });
       const next = start + length;
-      if (moveOn && next < score.measures * barLengthOf(score)) setDraft({ ...draft, start: next });
+      if (moveOn && next < totalLength(score)) setDraft({ ...draft, start: next });
       apply(edit, cost(edit) ?? (kind === 'rest' ? t('message.restAdded') : undefined));
     },
     stopAdding: () => {

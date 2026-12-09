@@ -54,13 +54,17 @@ test('plays repeats and endings as written, and remembers the notes left out', (
 
 test('refuses music the app could not open again once saved', () => {
   const music = readMusicXml(odeToJoy(true), source.fileName);
-  const outside = { ...music, score: { ...music.score, notes: [{ start: 9999, length: 4, midi: 60 }] } };
+  const outside = { ...music, score: { ...music.score, notes: [{ start: 9999 * 240, length: 960, midi: 60 }] } };
   expect(() => sheetSong(outside, source)).toThrow(expect.objectContaining({ reason: 'unreadable' }));
 });
 
 test('refuses a piano part with more sound than anyone could play', () => {
   const music = readMusicXml(odeToJoy(), source.fileName);
-  const held = Array.from({ length: 4000 }, (_, i) => ({ start: (i % 16) * 4, length: 160, midi: 40 + (i % 40) }));
+  const held = Array.from({ length: 4000 }, (_, i) => ({
+    start: (i % 16) * 960,
+    length: 160 * 240,
+    midi: 40 + (i % 40),
+  }));
   expect(() => sheetSong({ ...music, piano: held }, source)).toThrow(expect.objectContaining({ reason: 'too-long' }));
 });
 

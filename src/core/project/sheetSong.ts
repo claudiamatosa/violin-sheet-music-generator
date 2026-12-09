@@ -1,8 +1,10 @@
 import { pianoSounds, renderPiano } from '@/core/audio/render';
 import { SAMPLE_RATE } from '@/core/audio/types';
 import { EngineError } from '@/core/engine/types';
+import { firstBeatsPerBar, totalLength } from '@/core/score/bars';
 import type { SheetMusic } from '@/core/score/readMusicXml';
 import { secondsAt } from '@/core/score/rhythm';
+import { TICKS_PER_QUARTER } from '@/core/score/ticks';
 import type { BeatGrid, Score } from '@/core/score/types';
 import { readSheet } from './readDetails';
 import type { Project } from './types';
@@ -13,8 +15,13 @@ const RING = 2;
 const MOST_PIANO = 6000;
 
 /** Beats at a steady tempo, one more than the score needs so its last bar line has a time. */
-export function evenGrid({ measures, beatsPerBar, bpm }: Score): BeatGrid {
-  return { beats: Array.from({ length: measures * beatsPerBar + 1 }, (_, i) => (i * 60) / bpm), beatsPerBar, bpm };
+export function evenGrid(score: Score): BeatGrid {
+  const quarters = totalLength(score) / TICKS_PER_QUARTER;
+  return {
+    beats: Array.from({ length: Math.ceil(quarters) + 1 }, (_, i) => (i * 60) / score.bpm),
+    beatsPerBar: firstBeatsPerBar(score),
+    bpm: score.bpm,
+  };
 }
 
 /** A song from sheet music: the violin part as written, and the piano part as its backing. */

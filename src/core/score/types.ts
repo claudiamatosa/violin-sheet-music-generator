@@ -28,7 +28,15 @@ export type Span = 'slur' | 'crescendo' | 'diminuendo';
 /** Flat, natural or sharp. */
 export type Alter = -1 | 0 | 1;
 
-/** A written note. Positions and lengths are in sixteenths from the first bar line. */
+/** A note played quickly just before a written note, taking its time from the note before. */
+export interface Grace {
+  midi: number;
+  alter?: Alter;
+  /** Played as short as possible: an acciaccatura, drawn with a slash. */
+  slash?: boolean;
+}
+
+/** A written note. Positions and lengths are in ticks (see ticks.ts) from the first bar line. */
 export interface WrittenNote {
   start: number;
   length: number;
@@ -42,6 +50,8 @@ export interface WrittenNote {
   loudness?: Loudness;
   /** For each symbol that begins here, the start of the last note it covers. */
   spans?: Partial<Record<Span, number>>;
+  /** Grace notes before this one, in the order they are played. */
+  graces?: Grace[];
 }
 
 /** A rest someone placed. Other silences are written as rests without being listed. */
@@ -84,6 +94,21 @@ export interface Key {
   scale: number[];
 }
 
+/** A time signature, from a measure on. Measures count from 0. */
+export interface Meter {
+  measure: number;
+  beats: number;
+  beatType: 1 | 2 | 4 | 8 | 16 | 32;
+}
+
+/** Notes and rests that share out time differently, such as 3 in the time of 2. Never crosses a bar line. */
+export interface Tuplet {
+  start: number;
+  end: number;
+  actual: number;
+  normal: number;
+}
+
 export type Difficulty = 'Beginner' | 'Intermediate' | 'Expert';
 
 export interface Score {
@@ -92,7 +117,10 @@ export interface Score {
   /** By measure, counted from 0. */
   signs?: Record<number, MeasureSign[]>;
   key: Key;
-  beatsPerBar: number;
+  /** Sorted, the first at measure 0. */
+  meters: Meter[];
+  tuplets?: Tuplet[];
+  /** Quarter notes a minute. */
   bpm: number;
   measures: number;
 }

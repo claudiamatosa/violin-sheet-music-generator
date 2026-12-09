@@ -4,9 +4,9 @@ import { expectedHeight } from './expectedHeight';
 
 /** Eight bars with the same number of notes in each. */
 const bars = (notes: number): Score => ({
-  notes: Array.from({ length: 8 * notes }, (_, i) => ({ start: (i * 16) / notes, length: 16 / notes, midi: 67 })),
+  notes: Array.from({ length: 8 * notes }, (_, i) => ({ start: (i * 3840) / notes, length: 3840 / notes, midi: 67 })),
   key: { tonic: 0, minor: false, fifths: 0, scale: [] },
-  beatsPerBar: 4,
+  meters: [{ measure: 0, beats: 4, beatType: 4 }],
   bpm: 120,
   measures: 8,
 });

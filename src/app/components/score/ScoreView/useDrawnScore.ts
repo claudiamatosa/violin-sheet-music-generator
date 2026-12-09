@@ -1,10 +1,11 @@
 import type { GraphicalNote, OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { WHOLE } from '@/core/score/ticks';
 import { drawable } from './drawable';
 import { sizeFor } from './expectedHeight';
 
 export interface DrawnItem {
-  /** Written position in sixteenths. */
+  /** Written position in ticks. */
   start: number;
   end: number;
   isRest: boolean;
@@ -147,11 +148,11 @@ function readDrawing(osmd: OpenSheetMusicDisplay): DrawnScore {
     const joined = source.multipleRestMeasures || 1;
     // The first of several joined bars stands for all of them.
     if (source.isReducedToMultiRest && !source.multipleRestMeasures) continue;
-    const start = Math.round(source.AbsoluteTimestamp.RealValue * 16);
+    const start = Math.round(source.AbsoluteTimestamp.RealValue * WHOLE);
     const left = shape.AbsolutePosition.x * gap;
     score.measures.push({
       start,
-      end: start + joined * Math.round(source.Duration.RealValue * 16),
+      end: start + joined * Math.round(source.Duration.RealValue * WHOLE),
       left,
       right: left + shape.Size.width * gap,
       inner: left + measure.beginInstructionsWidth * gap,
@@ -163,8 +164,8 @@ function readDrawing(osmd: OpenSheetMusicDisplay): DrawnScore {
         for (const note of voice.notes as (GraphicalNote & { getSVGGElement?(): SVGGElement | null })[]) {
           const element = note.getSVGGElement?.();
           if (!element) continue;
-          const at = Math.round(note.sourceNote.getAbsoluteTimestamp().RealValue * 16);
-          const end = at + Math.round(note.sourceNote.Length.RealValue * 16);
+          const at = Math.round(note.sourceNote.getAbsoluteTimestamp().RealValue * WHOLE);
+          const end = at + Math.round(note.sourceNote.Length.RealValue * WHOLE);
           score.items.push({ start: at, end, isRest: note.sourceNote.isRest(), element });
         }
       }

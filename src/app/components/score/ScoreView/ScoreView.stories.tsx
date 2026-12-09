@@ -7,9 +7,9 @@ export default { title: 'App/Score/ScoreView' } satisfies Meta;
 
 const musicXml = toMusicXml(
   {
-    notes: [67, 69, 71, 72, 74, 72, 71, 69].map((midi, i) => ({ start: i * 4, length: 4, midi })),
+    notes: [67, 69, 71, 72, 74, 72, 71, 69].map((midi, i) => ({ start: i * 960, length: 960, midi })),
     key: { tonic: 7, minor: false, fifths: 1, scale: [] },
-    beatsPerBar: 4,
+    meters: [{ measure: 0, beats: 4, beatType: 4 }],
     bpm: 96,
     measures: 2,
   },
@@ -20,7 +20,7 @@ const musicXml = toMusicXml(
 export const FollowingANote: StoryObj = {
   render: () => (
     <ScorePaper title="Example" part="Violin solo" details={['Example', 'mm. 1–2']}>
-      <ScoreView musicXml={musicXml} label="Example score" position={9} />
+      <ScoreView musicXml={musicXml} label="Example score" position={9 * 240} />
     </ScorePaper>
   ),
 };
