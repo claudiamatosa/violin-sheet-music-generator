@@ -8,8 +8,8 @@ The beginner violinist persona (Maya, on the Figma "Personas" page) practises fr
 
 This change builds the MusicXML path. PDFs and pictures need homr-web, the browser port of homr, and come later through the same path: homr-web will turn a page into MusicXML.
 
-- **Goals:** one drop zone that takes a recording or a MusicXML file (`.musicxml`, `.xml`, `.mxl`); a song that keeps the score exactly as written; review (C8), no piano part (C9) and metronome practice (H4) as designed in Figma; a "No music found" error.
-- **Non-goals:** PDFs and pictures (I1 to I3 in Figma), tempo changes in practice, reading lyrics, chord symbols or more than one violin part.
+- **Goals:** one drop zone that takes a recording or a MusicXML file (`.musicxml`, `.xml`, `.mxl`); a song that keeps the score exactly as written; review (E8), no piano part (E9) and metronome practice (J4) as designed in Figma; a "No music found" error.
+- **Non-goals:** PDFs and pictures (D1 to D3 in Figma), tempo changes in practice, reading lyrics, chord symbols or more than one violin part.
 - **Anti-goals:** re-rounding rhythms or simplifying notes that a teacher wrote on purpose.
 
 ## Approaches
@@ -51,18 +51,20 @@ Songs from recordings are unchanged.
 
 ### Screens (as in Figma)
 
-- **Import (B1):** the new title, intro, badge and drop zone text, from Figma; the formats line centred, with sheet music on its own line. The drop zone takes recordings and MusicXML. The sidebar step is "Import". Until PDFs work, the formats line lists only the sheet-music formats the app can read, so it differs from Figma there.
+In Figma, B "New song" is the shared choice of file (B1), C "Make a score" the recording path, D "Read sheet music" the PDF path, E review, F to I editing and J practice.
+
+- **New song (B1):** the new title, intro, badge and drop zone text, from Figma; the formats line centred, with sheet music on its own line. The drop zone takes recordings and MusicXML. The sidebar step is "Import". Until PDFs work, the formats line lists only the sheet-music formats the app can read, so it differs from Figma there.
 - **A MusicXML file** opens straight on review, with no processing page.
-- **Review (C8):** no difficulty choice; the intro "Check the violin part against the page, then practise or export it."; the backing panel has no "Original mix" switch, and says the backing is the piano part; "As read" in place of "As generated"; "Violin part, as written" under the score.
-- **No piano part (C9):** the second panel is "Metronome", saying there is no piano part, with only "Metronome only" to export.
-- **Practice (H4):** no difficulty badge; accompaniment choices leave out "Original mix", and the backing choices when there is no piano part. A song opens with "Backing + metronome", or "Metronome only" with no piano part.
+- **Review (E8):** no difficulty choice; the intro "Check the violin part against the page, then practise or export it."; the backing panel has no "Original mix" switch, and says the backing is the piano part; "As read" in place of "As generated"; "Violin part, as written" under the score.
+- **No piano part (E9):** the second panel is "Metronome", saying there is no piano part, with only "Metronome only" to export.
+- **Practice (J4):** no difficulty badge; accompaniment choices leave out "Original mix", and the backing choices when there is no piano part. A song opens with "Backing + metronome", or "Metronome only" with no piano part.
 - **Edit:** no difficulty choice for these songs.
 - **Errors:** "We couldn't find any music" (`failure.no-music`), with "Choose another file".
 
 ## Testing
 
 - Unit tests for the reader (parts, chords, pickups, triplets, ties, keys, repeats, `.mxl`, refusals), the piano sound, `readDetails` (good and bad `sheet`), `.counterpoint` version 2 and 3, the library without recordings, and every changed component.
-- End-to-end: import the "Ode to Joy" fixture for violin and piano, check review, practice and export; import a violin-only file and check C9; import a broken file and check the error. `e2e/quality.spec.ts` gains the new screens.
+- End-to-end: import the "Ode to Joy" fixture for violin and piano, check review, practice and export; import a violin-only file and check E9; import a broken file and check the error. `e2e/quality.spec.ts` gains the new screens.
 
 ## Left to the builder
 
