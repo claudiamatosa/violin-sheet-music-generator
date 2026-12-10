@@ -3,6 +3,7 @@ import { MAX_SECONDS } from '@/core/audio/decode';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { decodeOwnWav, encodeWav } from '@/core/audio/wav';
 import { EngineError } from '@/core/engine/types';
+import { inTicks } from './inTicks';
 import { type Details, readDetails } from './readDetails';
 import type { Project } from './types';
 
@@ -11,7 +12,7 @@ export const FILE_ENDING = '.counterpoint';
 export const ACCEPTED_FILES = `${FILE_ENDING},.counterpart`;
 
 /** Version 2 added changes to the score. Version 3 added songs from sheet music, which can lack recordings. */
-const VERSION = 3;
+const VERSION = 4;
 
 /** The most each part can take when unpacked. A small file can unpack to more than a computer's memory. */
 const WAV_BYTES = 44 + (MAX_SECONDS + 1) * SAMPLE_RATE * 4;
@@ -27,7 +28,7 @@ export function savePracticeFile(project: Project): Blob {
   const wav = ({ left, right }: Stereo) => new Uint8Array(encodeWav(left, right, SAMPLE_RATE));
   const zip = zipSync(
     {
-      'project.json': [strToU8(JSON.stringify({ version: VERSION, ...details })), { level: 6 }],
+      'project.json': [strToU8(JSON.stringify({ version: VERSION, ticks: true, ...details })), { level: 6 }],
       ...(original && { 'original.wav': wav(original) }),
       ...(backing && { 'backing.wav': wav(backing) }),
     },
@@ -59,7 +60,8 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
     });
     const saved = JSON.parse(strFromU8(files['project.json']));
     if (saved.version > VERSION) throw new EngineError('newer-practice');
-    details = readDetails(saved);
+    // Files before version 4 count in sixteenths.
+    details = readDetails(saved.ticks === true ? saved : inTicks(saved));
     // Songs from recordings always have both. Songs from sheet music have no original, and a backing only with a piano.
     if (!details.sheet && !(files['original.wav'] && files['backing.wav'])) throw new Error('Recordings missing');
     original = files['original.wav'] && decodeOwnWav(files['original.wav']);

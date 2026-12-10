@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest';
 import { SAMPLE_RATE } from '@/core/audio/types';
+import { totalLength } from '@/core/score/bars';
 import { readMusicXml } from '@/core/score/readMusicXml';
 import { odeToJoy } from '@/test/musicXml';
+import { mixedMeters } from '@/test/projects';
 import { evenGrid, sheetSong } from './sheetSong';
 
 const source = { title: 'ode-to-joy', fileName: 'ode-to-joy.musicxml' };
@@ -72,4 +74,11 @@ test('renders a busy five-minute accompaniment quickly', () => {
   const started = performance.now();
   sheetSong({ ...music, score, piano: piano.filter((n) => n.start < 120 * 16) }, source);
   expect(performance.now() - started).toBeLessThan(1500);
+});
+
+test('puts a beat on every quarter note across bars of any length', () => {
+  const score = mixedMeters();
+  const grid = evenGrid(score);
+  expect(grid.beats).toHaveLength(totalLength(score) / 960 + 1);
+  expect(grid.beatsPerBar).toBe(4);
 });

@@ -135,6 +135,36 @@ test('refuses a sheet that could break the song', () => {
   for (const bad of broken) expect(() => readDetails(roundTrip({ ...sheetDetails, sheet: bad }))).toThrow();
 });
 
+test('keeps tuplets and grace notes', () => {
+  const sheet = sheetDetails.sheet!;
+  const notes = [
+    { start: 0, length: 320, midi: 67, graces: [{ midi: 69, alter: 1, slash: true }] },
+    { start: 320, length: 320, midi: 69 },
+    { start: 640, length: 320, midi: 71 },
+  ];
+  const tuplets = [{ start: 0, end: 960, actual: 3, normal: 2 }];
+  const song = { ...sheetDetails, sheet: { ...sheet, notes, tuplets } };
+  expect(readDetails(roundTrip(song)).sheet).toEqual(song.sheet);
+  const edits = { Beginner: { past: [], present: { notes, tuplets, changes: 1 }, future: [] } };
+  expect(readDetails(roundTrip({ ...song, edits })).edits).toEqual(edits);
+});
+
+test('refuses tuplets and grace notes that could break the song', () => {
+  const sheet = sheetDetails.sheet!;
+  const tuplet = { start: 0, end: 960, actual: 3, normal: 2 };
+  const broken = [
+    { ...sheet, tuplets: [{ ...tuplet, end: 0 }] },
+    { ...sheet, tuplets: [{ ...tuplet, actual: 0 }] },
+    { ...sheet, tuplets: [{ ...tuplet, normal: 17 }] },
+    { ...sheet, tuplets: [{ ...tuplet, end: 4800 }] },
+    { ...sheet, tuplets: [tuplet, { ...tuplet, start: 480, end: 1440 }] },
+    { ...sheet, notes: [{ start: 0, length: 960, midi: 60, graces: [{ midi: 128 }] }] },
+    { ...sheet, notes: [{ start: 0, length: 960, midi: 60, graces: Array(9).fill({ midi: 60 }) }] },
+    { ...sheet, notes: [{ start: 0, length: 960, midi: 60, graces: [{ midi: 60, alter: 2 }] }] },
+  ];
+  for (const bad of broken) expect(() => readDetails(roundTrip({ ...sheetDetails, sheet: bad }))).toThrow();
+});
+
 test('refuses a song with no melody and no sheet', () => {
   const { sheet: _, ...noSheet } = sheetDetails;
   expect(() => readDetails(roundTrip(noSheet))).toThrow();

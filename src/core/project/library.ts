@@ -1,6 +1,7 @@
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { decodeOwnWav, encodeWav } from '@/core/audio/wav';
 import { changeCount } from './history';
+import { inTicks } from './inTicks';
 import type { Project } from './types';
 
 export interface SavedSong {
@@ -26,6 +27,8 @@ export interface Library {
 }
 
 type Details = Omit<Project, 'original' | 'backing'> & { changedAt: number; bytes: number };
+/** Songs saved since scores count in ticks have `ticks`. */
+type Saved = Details & { ticks?: true };
 /** Songs from sheet music have no original, and a backing only when there is a piano part. */
 interface Audio {
   original?: ArrayBuffer;
@@ -109,11 +112,12 @@ export function browserLibrary(): Library {
     open: (id) =>
       transact('readonly', async (details, audio) => {
         const [song, sound] = await Promise.all([
-          result<Details | undefined>(details.get(id)),
+          result<Saved | undefined>(details.get(id)),
           result<Audio | undefined>(audio.get(id)),
         ]);
         if (!song || !sound) return undefined;
-        const { changedAt: _, bytes: __, ...project } = song;
+        // Songs saved before scores counted in ticks count in sixteenths. They are saved in ticks on their next change.
+        const { changedAt: _, bytes: __, ticks: ___, ...project } = (song.ticks ? song : inTicks(song)) as Saved;
         return {
           ...project,
           ...(sound.original && { original: fromWav(sound.original) }),
@@ -124,7 +128,7 @@ export function browserLibrary(): Library {
     save: ({ original, backing, ...project }) =>
       transact('readwrite', async (details, audio) => {
         const bytes = wavBytes(original) + wavBytes(backing);
-        details.put({ ...project, changedAt: Date.now(), bytes } satisfies Details);
+        details.put({ ...project, changedAt: Date.now(), bytes, ticks: true } satisfies Saved);
         if (await result(audio.getKey(project.id))) return;
         const sound: Audio = {
           ...(original && { original: toWav(original) }),

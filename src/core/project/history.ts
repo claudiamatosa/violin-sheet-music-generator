@@ -1,6 +1,6 @@
 import type { Score } from '@/core/score/types';
 
-interface ScoreVersion extends Pick<Score, 'notes' | 'rests' | 'signs'> {
+interface ScoreVersion extends Pick<Score, 'notes' | 'rests' | 'signs' | 'tuplets'> {
   /** How many changes led here from the generated score. */
   changes: number;
 }
@@ -19,8 +19,8 @@ export const changeCount = (history?: ScoreHistory) => history?.present?.changes
 
 export function applyHistory(generated: Score, history?: ScoreHistory): Score {
   if (!history?.present) return generated;
-  const { notes, rests, signs } = history.present;
-  return { ...generated, notes, rests, signs };
+  const { notes, rests, signs, tuplets } = history.present;
+  return { ...generated, notes, rests, signs, tuplets };
 }
 
 const step = (history: ScoreHistory, present: ScoreVersion | null): ScoreHistory => ({
@@ -29,8 +29,8 @@ const step = (history: ScoreHistory, present: ScoreVersion | null): ScoreHistory
   future: [],
 });
 
-export const record = (history = NO_HISTORY, { notes, rests, signs }: Score) =>
-  step(history, { notes, rests, signs, changes: changeCount(history) + 1 });
+export const record = (history = NO_HISTORY, { notes, rests, signs, tuplets }: Score) =>
+  step(history, { notes, rests, signs, ...(tuplets && { tuplets }), changes: changeCount(history) + 1 });
 
 export const reset = (history = NO_HISTORY) => (history.present ? step(history, null) : history);
 

@@ -84,3 +84,36 @@ test('keeps songs from sheet music, with only the recordings they have', async (
   const sizes = Object.fromEntries((await library.list()).map((song) => [song.id, song.bytes]));
   expect(sizes).toEqual({ piano: 76, violin: 0 });
 });
+
+test('converts songs saved before scores counted in ticks', async () => {
+  const library = browserLibrary();
+  await library.save(sheetProject({}, { id: 'old' }));
+  const store = await new Promise<IDBDatabase>((resolve) => {
+    const request = indexedDB.open('counterpart', 1);
+    request.onsuccess = () => resolve(request.result);
+  });
+  const song = await new Promise<Record<string, unknown> & { sheet: { notes: { start: number; length: number }[] } }>(
+    (resolve) => {
+      const request = store.transaction('songs').objectStore('songs').get('old');
+      request.onsuccess = () => resolve(request.result);
+    },
+  );
+  expect(song.ticks).toBe(true);
+  const { ticks: _, ...older } = song;
+  const { meters: __, ...sheet } = older.sheet as typeof song.sheet & { meters: unknown };
+  const inSixteenths = {
+    ...older,
+    sheet: {
+      ...sheet,
+      beatsPerBar: 4,
+      notes: song.sheet.notes.map((n) => ({ ...n, start: n.start / 240, length: n.length / 240 })),
+    },
+  };
+  await new Promise((resolve) => {
+    const transaction = store.transaction('songs', 'readwrite');
+    transaction.objectStore('songs').put(inSixteenths);
+    transaction.oncomplete = resolve;
+  });
+  store.close();
+  expect((await browserLibrary().open('old'))?.sheet).toEqual(sheetProject().sheet);
+});

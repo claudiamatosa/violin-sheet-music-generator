@@ -1,10 +1,11 @@
 import { MAX_SECONDS } from '@/core/audio/decode';
-import { totalLength } from '@/core/score/bars';
+import { measureAt, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import { DIFFICULTIES, makeScore } from '@/core/score/score';
 import type {
   Alter,
   Finger,
+  Grace,
   Key,
   Loudness,
   Mark,
@@ -13,6 +14,7 @@ import type {
   Score,
   Span,
   SungNote,
+  Tuplet,
   WrittenNote,
   WrittenRest,
 } from '@/core/score/types';
@@ -24,6 +26,8 @@ export type Details = Omit<Project, 'id' | 'original' | 'backing'>;
 const MOST_NOTES = 20_000;
 const MOST_MEASURES = 3000;
 const MOST_STEPS = 1000;
+/** Grace notes before one note. */
+const MOST_GRACES = 8;
 const LONGEST_NAME = 500;
 /** The shortest time between beats, in seconds. The work a score takes depends on how many fit in the song. */
 const SHORTEST_BEAT = 0.01;
@@ -99,7 +103,7 @@ export function readDetails(value: unknown): Details {
     ...readEdits(song.edits, (difficulty) => {
       const score = sheet ?? makeScore(melody, grid, difficulty);
       check(score.measures <= MOST_MEASURES, 'measures');
-      return totalLength(score);
+      return score;
     }),
   };
 }
@@ -114,9 +118,11 @@ export function readSheet(value: unknown): Score {
   const rests =
     sheet.rests === undefined ? undefined : list(sheet.rests, MOST_NOTES, (rest) => readPlace(rest, length));
   checkSpacing([...notes, ...(rests ?? [])]);
+  const tuplets = sheet.tuplets === undefined ? undefined : readTuplets(sheet.tuplets, { meters, measures });
   return {
     notes,
     ...(rests && { rests }),
+    ...(tuplets && { tuplets }),
     ...(sheet.signs !== undefined && { signs: readSigns(sheet.signs) }),
     key: readKey(sheet.key),
     meters,
@@ -145,6 +151,23 @@ function readMeters(value: unknown, measures: number): Meter[] {
   return meters;
 }
 
+/** Tuplets in order, each inside one bar, with a sensible ratio. */
+function readTuplets(value: unknown, bars: Pick<Score, 'meters' | 'measures'>): Tuplet[] {
+  const length = totalLength(bars);
+  const tuplets = list(value, MOST_NOTES, (item) => {
+    const tuplet = record(item);
+    const start = whole(tuplet.start, 0, length - 1);
+    const end = whole(tuplet.end, start + 1, length);
+    check(measureAt(bars, start) === measureAt(bars, end - 1), 'tuplet across a bar line');
+    return { start, end, actual: whole(tuplet.actual, 1, 16), normal: whole(tuplet.normal, 1, 16) };
+  });
+  check(
+    tuplets.every((t, i) => i === 0 || t.start >= tuplets[i - 1].end),
+    'tuplet order',
+  );
+  return tuplets;
+}
+
 function readKey(value: unknown): Key {
   const key = record(value);
   return {
@@ -170,25 +193,30 @@ function readSungNote(value: unknown): SungNote {
   return { start, end: number(note.end, start, MAX_SECONDS + 60), midi: whole(note.midi, 0, 127) };
 }
 
-function readEdits(value: unknown, lengthAt: (difficulty: (typeof DIFFICULTIES)[number]) => number) {
+function readEdits(
+  value: unknown,
+  barsAt: (difficulty: (typeof DIFFICULTIES)[number]) => Pick<Score, 'meters' | 'measures'>,
+) {
   // Every difficulty can be chosen later, so each must give a score of a reasonable size.
-  const lengths = new Map(DIFFICULTIES.map((difficulty) => [difficulty, lengthAt(difficulty)]));
+  const bars = new Map(DIFFICULTIES.map((difficulty) => [difficulty, barsAt(difficulty)]));
   if (value === undefined) return {};
   const edits: Details['edits'] = {};
   for (const [key, history] of Object.entries(record(value))) {
     const difficulty = oneOf(DIFFICULTIES, key);
-    edits[difficulty] = readHistory(history, lengths.get(difficulty)!);
+    edits[difficulty] = readHistory(history, bars.get(difficulty)!);
   }
   return { edits };
 }
 
-function readHistory(value: unknown, length: number): ScoreHistory {
+function readHistory(value: unknown, bars: Pick<Score, 'meters' | 'measures'>): ScoreHistory {
+  const length = totalLength(bars);
   const history = record(value);
   const readVersion = (version: unknown) => {
     if (version === null) return null;
-    const { notes, rests, signs, changes } = record(version);
+    const { notes, rests, signs, tuplets, changes } = record(version);
     const written = {
       notes: list(notes, MOST_NOTES, (note) => readNote(note, length)),
+      ...(tuplets !== undefined && { tuplets: readTuplets(tuplets, bars) }),
       ...(rests !== undefined && { rests: list(rests, MOST_NOTES, (rest) => readPlace(rest, length)) }),
       ...(signs !== undefined && { signs: readSigns(signs) }),
       changes: whole(changes, 0, 1e9),
@@ -214,10 +242,11 @@ function readPlace(value: unknown, length: number): WrittenRest {
 }
 
 function readNote(value: unknown, length: number): WrittenNote {
-  const { midi, alter, tied, finger, loudness, spans } = record(value);
+  const { midi, alter, tied, finger, loudness, spans, graces } = record(value);
   return {
     ...readPlace(value, length),
     midi: whole(midi, 0, 127),
+    ...(graces !== undefined && { graces: list(graces, MOST_GRACES, readGrace) }),
     ...(alter !== undefined && { alter: oneOf(ALTERS, alter) }),
     ...(tied !== undefined && { tied: tied === true }),
     ...(finger !== undefined && { finger: oneOf(FINGERS, finger) }),
@@ -227,6 +256,15 @@ function readNote(value: unknown, length: number): WrittenNote {
         Object.entries(record(spans)).map(([span, end]) => [oneOf(SPANS, span), whole(end, 0, length)]),
       ),
     }),
+  };
+}
+
+function readGrace(value: unknown): Grace {
+  const { midi, alter, slash } = record(value);
+  return {
+    midi: whole(midi, 0, 127),
+    ...(alter !== undefined && { alter: oneOf(ALTERS, alter) }),
+    ...(slash !== undefined && { slash: slash === true }),
   };
 }
 

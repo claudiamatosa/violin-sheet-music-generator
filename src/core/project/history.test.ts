@@ -53,3 +53,10 @@ test('remembers repeats as well as notes', () => {
   expect(applyHistory(generated, history).signs).toEqual(repeated.signs);
   expect(applyHistory(generated, undo(history)).signs).toBeUndefined();
 });
+
+test('remembers tuplets', () => {
+  const { score } = sampleOpen();
+  const triplet = { ...score, tuplets: [{ start: 0, end: 960, actual: 3, normal: 2 }] };
+  expect(applyHistory(score, record(undefined, triplet)).tuplets).toEqual(triplet.tuplets);
+  expect(applyHistory(triplet, record(undefined, score)).tuplets).toBeUndefined();
+});
