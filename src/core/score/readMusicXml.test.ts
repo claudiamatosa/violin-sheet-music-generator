@@ -295,6 +295,7 @@ describe('exact rhythms', () => {
     );
     expect(score.tuplets).toEqual([{ start: 0, end: 960, actual: 3, normal: 2 }]);
     expect(score.notes.map((n) => n.length)).toEqual([320, 320, 320, 2880]);
+    expect(score.notes[0]).toEqual({ start: 0, length: 320, midi: 72 });
   });
 
   test('lists rests inside a tuplet', () => {

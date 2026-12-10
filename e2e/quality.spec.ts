@@ -87,6 +87,16 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('button', { name: 'Reset score' }).click();
     await page.getByRole('dialog').waitFor();
   },
+  'note in a triplet': async (page) => {
+    await openApp(page);
+    await chooseFile(page, 'exact-rhythm.musicxml');
+    await page.getByRole('heading', { level: 1, name: 'Triplet Waltz' }).waitFor();
+    if (test.info().project.name === 'phone') return;
+    await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit score' }).click();
+    await page.locator('.vf-note').first().waitFor();
+    await page.getByRole('application').press('ArrowRight');
+    await page.getByRole('button', { name: 'Remove triplet' }).waitFor();
+  },
   editor: async (page) => {
     if (test.info().project.name !== 'phone') return chooseFirstNote(page);
     await reachReview(page);

@@ -314,7 +314,7 @@ function readPart(part: Element) {
   const line = topLine(inside);
   const tuplets = tupletsOf(line, bars);
   const inTuplet = (item: { start: number }) => tuplets.some((t) => t.start <= item.start && item.start < t.end);
-  const notes = line.flatMap(({ midi, ...item }) => (midi === undefined ? [] : [{ ...item, midi }]));
+  const notes = line.flatMap(({ midi, ratio: _, ...item }) => (midi === undefined ? [] : [{ ...item, midi }]));
   // Rests inside a tuplet are listed: the gaps there cannot be worked out.
   const rests = line.flatMap(({ midi, start, length }) =>
     midi === undefined && inTuplet({ start }) ? [{ start, length }] : [],
