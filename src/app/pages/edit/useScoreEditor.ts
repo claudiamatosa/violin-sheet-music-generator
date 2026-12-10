@@ -10,6 +10,7 @@ import {
   moveTo,
   place,
   remove,
+  removeTuplet,
   setFinger,
   setLength,
   setLoudness,
@@ -18,6 +19,7 @@ import {
   toggleSign,
   toggleSpan,
   toggleTie,
+  tupletAt,
 } from '@/core/score/edit';
 import { isNote, itemAt, itemsOf } from '@/core/score/items';
 import { leavesRecording } from '@/core/score/performance';
@@ -66,6 +68,8 @@ export function useScoreEditor() {
   const [offersBacking, setOffersBacking] = useState(false);
   const item = draft || position === undefined ? undefined : itemAt(score, position);
   const note = item && isNote(item) ? item : undefined;
+  /** The tuplet the selected item is in: its place and length stay as written. */
+  const tuplet = item && tupletAt(score, item.start);
 
   /** What an edit cost the notes around it. */
   const cost = ({ removed, shortened }: Edit) => {
@@ -88,6 +92,7 @@ export function useScoreEditor() {
   return {
     item,
     note,
+    tuplet,
     draft,
     message,
     offersBacking: Boolean(message) && offersBacking,
@@ -119,6 +124,11 @@ export function useScoreEditor() {
       if (!item) return;
       const edit = moveTo(score, item, item.start + by * stepFor(item));
       if (edit.at !== item.start) apply(edit);
+    },
+
+    /** Turns the tuplet of the selected item into plain notes, as long as they are drawn. */
+    removeTuplet: () => {
+      if (tuplet) apply(removeTuplet(score, tuplet));
     },
 
     setLength: (length: number) => {

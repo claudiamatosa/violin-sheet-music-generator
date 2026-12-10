@@ -23,23 +23,24 @@ vi.mock('opensheetmusicdisplay', () => ({
       if (sheets.broken) throw new Error('Cannot draw this');
       this.xml = xml;
     };
-    /** Draws a quarter note, a quarter rest and a half note. */
+    /** Draws a quarter note, a quarter rest, a grace note and a half note. */
     render() {
       const svg = this.sheet.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
-      const note = (start: number, length: number, rest = false) => {
+      const note = (start: number, length: number, rest = false, grace = false) => {
         const element = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'));
-        element.dataset.testid = `note-${start * 16}`;
+        element.dataset.testid = grace ? 'grace' : `note-${start * 16}`;
         Object.assign(element, { getBBox: () => ({ x: 10, y: 10, width: 10, height: 10 }) });
         element.getBoundingClientRect = () =>
           ({ top: start * 1000, bottom: start * 1000 + 10, left: start * 100, width: 10 }) as DOMRect;
         const sourceNote = {
           isRest: () => rest,
+          IsGraceNote: grace,
           getAbsoluteTimestamp: () => ({ RealValue: start }),
           Length: { RealValue: length },
         };
         return { sourceNote, getSVGGElement: () => element };
       };
-      const notes = [note(0, 1 / 4), note(1 / 4, 1 / 4, true), note(1 / 2, 1 / 2)];
+      const notes = [note(0, 1 / 4), note(1 / 4, 1 / 4, true), note(1 / 2, 1 / 8, false, true), note(1 / 2, 1 / 2)];
       this.GraphicSheet.MeasureList = [
         [
           {
@@ -107,6 +108,9 @@ test('highlights only the note being played', async () => {
   rerender(at(5 * 240));
   expect(highlighted()).toEqual([]);
   rerender(at(12 * 240));
+  expect(highlighted()).toEqual(['note-8']);
+  // A grace note is drawn at the time of its note, but is not that note.
+  rerender(at(8 * 240));
   expect(highlighted()).toEqual(['note-8']);
   rerender(at(undefined));
   expect(highlighted()).toEqual([]);

@@ -89,3 +89,22 @@ export const mixedMeters = (over: Partial<Score> = {}): Score => ({
   measures: 4,
   ...over,
 });
+
+/**
+ * The sample song with a triplet of eighths on beat 3 of measure 2, the last of them with an acciaccatura, as in
+ * the F9 screen.
+ */
+export function withTriplet(open = sampleOpen()): OpenProject {
+  const { score } = open;
+  const start = 3840 + 1920;
+  const triplet = [72, 74, 76].map((midi, i) => ({
+    start: start + i * 320,
+    length: 320,
+    midi,
+    ...(i === 2 && { graces: [{ midi: 77, slash: true }] }),
+  }));
+  const notes = [...score.notes.filter((n) => n.start < start || n.start >= start + 960), ...triplet].sort(
+    (a, b) => a.start - b.start,
+  );
+  return { ...open, score: { ...score, notes, tuplets: [{ start, end: start + 960, actual: 3, normal: 2 }] } };
+}

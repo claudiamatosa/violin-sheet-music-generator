@@ -374,5 +374,10 @@
   "restLength.360": "Dotted sixteenth rest",
   "restLength.180": "Dotted thirty-second rest",
   "restLength.120": "Thirty-second rest",
-  "restLength.60": "Sixty-fourth rest"
+  "restLength.60": "Sixty-fourth rest",
+  "panel.placeInTuplet": "Measure {measure, number} · Beat {beat, number} · In a {name}",
+  "panel.tupletHint": "This {kind, select, note {note} other {rest}} is part of a {name}, so its length stays as written. If the {name} was read wrongly, remove it.",
+  "panel.removeTuplet": "Remove {name}",
+  "panel.graces": "With {count, plural, one {# grace note} other {# grace notes}}",
+  "tuplet.name": "{actual, select, 2 {duplet} 3 {triplet} 4 {quadruplet} 5 {quintuplet} 6 {sextuplet} 7 {septuplet} other {tuplet}}"
 }

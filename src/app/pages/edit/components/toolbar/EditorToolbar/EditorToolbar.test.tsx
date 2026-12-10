@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
+import { withTriplet } from '@/test/projects';
 import { renderWithEditor } from '@/test/renderWithEditor';
 import { EditorToolbar } from './EditorToolbar';
 
@@ -28,4 +29,12 @@ test('is always in one mode, and shows rests while adding them', async () => {
     expect(modes.getByRole('button', { pressed: true })).toHaveAccessibleName(mode);
     expect(Boolean(screen.queryByRole('button', { name: 'Quarter rest' }))).toBe(mode === 'Add rest');
   }
+});
+
+test('keeps the lengths of a note in a triplet as written', () => {
+  renderWithEditor((editor) => <EditorToolbar editor={editor} />, { selected: 5760, ...withTriplet() });
+  for (const name of ['Whole note', 'Half note', 'Quarter note', 'Eighth note', 'Sixteenth note', 'Dotted'])
+    expect(tool(name)).toBeDisabled();
+  expect(tool('Sharp')).toBeEnabled();
+  expect(tool('Delete')).toBeEnabled();
 });

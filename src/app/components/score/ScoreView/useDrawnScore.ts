@@ -163,7 +163,8 @@ function readDrawing(osmd: OpenSheetMusicDisplay): DrawnScore {
       for (const voice of entry.graphicalVoiceEntries) {
         for (const note of voice.notes as (GraphicalNote & { getSVGGElement?(): SVGGElement | null })[]) {
           const element = note.getSVGGElement?.();
-          if (!element) continue;
+          // Grace notes are drawn at the time of the note they lead into, and are part of it.
+          if (!element || note.sourceNote.IsGraceNote) continue;
           const at = Math.round(note.sourceNote.getAbsoluteTimestamp().RealValue * WHOLE);
           const end = at + Math.round(note.sourceNote.Length.RealValue * WHOLE);
           score.items.push({ start: at, end, isRest: note.sourceNote.isRest(), element });

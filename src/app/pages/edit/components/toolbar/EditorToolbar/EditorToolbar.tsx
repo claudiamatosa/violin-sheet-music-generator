@@ -25,6 +25,8 @@ export function EditorToolbar({ editor }: { editor: ScoreEditor }) {
   const t = useT();
   const { score, canUndo, canRedo } = useOpenProject();
   const { item, note, draft } = editor;
+  // A note in a tuplet keeps its length, so the tuplet still adds up.
+  const fixed = !draft && Boolean(editor.tuplet);
   const length = (draft ?? item)?.length;
   const hasDot = Boolean(VALUES.find(([value]) => value === length)?.[2]);
   const plainLength = hasDot && length !== undefined ? (length * 2) / 3 : length;
@@ -63,7 +65,7 @@ export function EditorToolbar({ editor }: { editor: ScoreEditor }) {
             icon={isRest ? restIcon : icon}
             label={t(`${isRest ? 'restLength' : 'length'}.${value}`)}
             selected={plainLength === value}
-            disabled={!length}
+            disabled={!length || fixed}
             onClick={() => editor.setLength(value)}
           />
         ))}
@@ -71,7 +73,7 @@ export function EditorToolbar({ editor }: { editor: ScoreEditor }) {
           icon={isRest ? 'rest-dotted' : 'dotted'}
           label={t('edit.dotted')}
           selected={hasDot}
-          disabled={!length || !dotted(length)}
+          disabled={!length || fixed || !dotted(length)}
           onClick={editor.toggleDot}
         />
       </fieldset>

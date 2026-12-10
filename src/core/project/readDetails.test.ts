@@ -154,7 +154,7 @@ test('refuses tuplets and grace notes that could break the song', () => {
   const tuplet = { start: 0, end: 960, actual: 3, normal: 2 };
   const broken = [
     { ...sheet, tuplets: [{ ...tuplet, end: 0 }] },
-    { ...sheet, tuplets: [{ ...tuplet, actual: 0 }] },
+    { ...sheet, tuplets: [{ ...tuplet, actual: 1 }] },
     { ...sheet, tuplets: [{ ...tuplet, normal: 17 }] },
     { ...sheet, tuplets: [{ ...tuplet, end: 4800 }] },
     { ...sheet, tuplets: [tuplet, { ...tuplet, start: 480, end: 1440 }] },

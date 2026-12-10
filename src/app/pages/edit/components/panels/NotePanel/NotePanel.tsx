@@ -23,7 +23,7 @@ export function NotePanel({ editor, onPlayFrom }: NotePanelProps) {
   const t = useT();
   const text = useItemText();
   const [tab, setTab] = useState<'details' | 'symbols' | 'repeats'>('details');
-  const { item, note } = editor;
+  const { item, note, tuplet } = editor;
   if (!item)
     return (
       <section className="panel note-panel" aria-labelledby="note-panel-title">
@@ -39,11 +39,16 @@ export function NotePanel({ editor, onPlayFrom }: NotePanelProps) {
   const longer = nextLength(item.length, 1);
   const shorter = nextLength(item.length, -1);
   const spans = Object.entries(note?.spans ?? {}) as [Span, number][];
+  const tupletName = tuplet && text.tupletName(tuplet.actual);
+  const graces = note?.graces?.length ?? 0;
   return (
     <section className="panel note-panel" aria-labelledby="note-panel-title">
       <header>
         <h2 id="note-panel-title">{title}</h2>
-        <p>{text.place(item.start)}</p>
+        <p>
+          {text.place(item.start)}
+          {graces > 0 && ` · ${t('panel.graces', { count: graces })}`}
+        </p>
       </header>
       <Tabs
         label={title}
@@ -69,8 +74,18 @@ export function NotePanel({ editor, onPlayFrom }: NotePanelProps) {
             <EditorStepper
               label={t('panel.starts')}
               value={text.beat(item.start)}
-              less={{ icon: 'left', label: t('panel.earlier'), onClick: () => editor.moveInTime(-1) }}
-              more={{ icon: 'right', label: t('panel.later'), onClick: () => editor.moveInTime(1) }}
+              less={{
+                icon: 'left',
+                label: t('panel.earlier'),
+                disabled: Boolean(tuplet),
+                onClick: () => editor.moveInTime(-1),
+              }}
+              more={{
+                icon: 'right',
+                label: t('panel.later'),
+                disabled: Boolean(tuplet),
+                onClick: () => editor.moveInTime(1),
+              }}
             />
             <EditorStepper
               label={t('edit.length')}
@@ -78,22 +93,30 @@ export function NotePanel({ editor, onPlayFrom }: NotePanelProps) {
               less={{
                 icon: 'left',
                 label: t('panel.shorter'),
-                disabled: !shorter,
+                disabled: Boolean(tuplet) || !shorter,
                 onClick: () => shorter && editor.setLength(shorter),
               }}
               more={{
                 icon: 'right',
                 label: t('panel.longer'),
-                disabled: !longer,
+                disabled: Boolean(tuplet) || !longer,
                 onClick: () => longer && editor.setLength(longer),
               }}
             />
+            {tupletName && (
+              <p className="note-panel__hint">
+                {t('panel.tupletHint', { name: tupletName, kind: note ? 'note' : 'rest' })}
+              </p>
+            )}
             <div className="actions">
               <Button onClick={() => onPlayFrom(item.start)}>{t('panel.playFrom')}</Button>
               {note ? (
                 <Button onClick={editor.remove}>{t('edit.delete')}</Button>
               ) : (
                 <Button onClick={() => editor.startAdding('note')}>{t('edit.addNote')}</Button>
+              )}
+              {tupletName && (
+                <Button onClick={editor.removeTuplet}>{t('panel.removeTuplet', { name: tupletName })}</Button>
               )}
             </div>
           </>

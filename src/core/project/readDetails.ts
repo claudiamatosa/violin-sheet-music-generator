@@ -159,7 +159,7 @@ function readTuplets(value: unknown, bars: Pick<Score, 'meters' | 'measures'>): 
     const start = whole(tuplet.start, 0, length - 1);
     const end = whole(tuplet.end, start + 1, length);
     check(measureAt(bars, start) === measureAt(bars, end - 1), 'tuplet across a bar line');
-    return { start, end, actual: whole(tuplet.actual, 1, 16), normal: whole(tuplet.normal, 1, 16) };
+    return { start, end, actual: whole(tuplet.actual, 2, 16), normal: whole(tuplet.normal, 1, 16) };
   });
   check(
     tuplets.every((t, i) => i === 0 || t.start >= tuplets[i - 1].end),
