@@ -19,7 +19,8 @@ export function evenGrid(score: Score): BeatGrid {
   const quarters = totalLength(score) / TICKS_PER_QUARTER;
   return {
     beats: Array.from({ length: Math.ceil(quarters) + 1 }, (_, i) => (i * 60) / score.bpm),
-    beatsPerBar: firstBeatsPerBar(score),
+    // Saved songs have a whole number of beats to a bar, 1 to 16. The clicks come from the time signatures.
+    beatsPerBar: Math.max(1, Math.min(16, Math.round(firstBeatsPerBar(score)))),
     bpm: score.bpm,
   };
 }

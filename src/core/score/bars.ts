@@ -44,3 +44,28 @@ export const clickLength = (meter: Pick<Meter, 'beats' | 'beatType'>) =>
 
 /** Quarter notes in a bar of the first time signature, where one number has to stand for the whole score. */
 export const firstBeatsPerBar = (score: Meters) => barLength(score.meters[0]) / TICKS_PER_QUARTER;
+
+/**
+ * For finding the bars of many positions: works out where each bar starts once, then finds each position by halves.
+ * The same as measureAt.
+ */
+export function barFinder(score: Pick<Score, 'meters' | 'measures'>) {
+  const starts = new Array<number>(score.measures);
+  let at = 0;
+  let meter = 0;
+  for (let measure = 0; measure < score.measures; measure++) {
+    while (score.meters[meter + 1]?.measure <= measure) meter++;
+    starts[measure] = at;
+    at += barLength(score.meters[meter]);
+  }
+  return (position: number) => {
+    let low = 0;
+    let high = score.measures - 1;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (starts[middle] <= position) low = middle;
+      else high = middle - 1;
+    }
+    return low;
+  };
+}

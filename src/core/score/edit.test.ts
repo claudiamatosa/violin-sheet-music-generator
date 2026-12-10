@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import {
   canTie,
   dotted,
@@ -223,14 +223,6 @@ test('notes in a tuplet keep their place and length', () => {
   expect(setPitch(triplet, note, { midi: 70, alter: -1 }).score.tuplets).toEqual(triplet.tuplets);
 });
 
-test('a change that cuts into a tuplet takes all of it', () => {
-  const edit = place(triplet, { start: 320, length: 960, midi: 74 });
-  expect(edit.score.tuplets ?? []).toEqual([]);
-  expect(edit.score.notes.filter((n) => n.start < 960).map((n) => [n.start, n.midi])).toEqual([[320, 74]]);
-  expect(edit).toMatchObject({ removed: 3, shortened: 1 });
-  expect(isFull(edit.score)).toBe(32 * S);
-});
-
 test('deleting a note in a tuplet leaves a rest in it', () => {
   const { score: after } = remove(triplet, inTriplet(triplet, 320));
   expect(after.tuplets).toEqual(triplet.tuplets);
@@ -259,4 +251,55 @@ test('grace notes stay with their note', () => {
   const graces = [{ midi: 74, slash: true }];
   expect(note(setPitch(graced, note(graced, 4 * S), { midi: 70, alter: 0 }).score, 4 * S).graces).toEqual(graces);
   expect(note(moveTo(graced, note(graced, 4 * S), 6 * S).score, 6 * S).graces).toEqual(graces);
+});
+
+test('removing a triplet keeps ties and slurs on the same notes', () => {
+  const notes = [
+    { start: 0, length: 960, midi: 67, spans: { slur: 1280 } },
+    { start: 960, length: 320, midi: 69, tied: true },
+    { start: 1280, length: 320, midi: 69, spans: { slur: 1600 } },
+    { start: 1600, length: 320, midi: 71 },
+    { start: 1920, length: 1920, midi: 72 },
+  ];
+  const slurred: Score = { ...score, notes, tuplets: [{ start: 960, end: 1920, actual: 3, normal: 2 }] };
+  const edit = removeTuplet(slurred, slurred.tuplets![0]);
+  expect(edit.score.notes.slice(0, 5)).toEqual([
+    { start: 0, length: 960, midi: 67, spans: { slur: 1440 } },
+    { start: 960, length: 480, midi: 69, tied: true },
+    { start: 1440, length: 480, midi: 69, spans: { slur: 1920 } },
+    { start: 1920, length: 480, midi: 71 },
+    { start: 2400, length: 1440, midi: 72 },
+  ]);
+  expect(edit).toMatchObject({ removed: 0, shortened: 1 });
+});
+
+describe('adding and moving notes into a tuplet', () => {
+  const withRest: Score = {
+    ...triplet,
+    notes: triplet.notes.filter((n) => n.start !== 320),
+    rests: [{ start: 320, length: 320 }],
+  };
+
+  test('a new note takes exactly the place of the rest it lands on', () => {
+    for (const length of [240, 960]) {
+      const edit = place(withRest, { start: 320, length, midi: 74 });
+      expect(edit.score.tuplets).toEqual(triplet.tuplets);
+      expect(edit.score.notes.slice(0, 3).map((n) => [n.start, n.length, n.midi])).toEqual([
+        [0, 320, 67],
+        [320, 320, 74],
+        [640, 320, 71],
+      ]);
+      expect(edit.score.rests ?? []).toEqual([]);
+      expect(edit).toMatchObject({ removed: 0, shortened: 0 });
+    }
+  });
+
+  test('a note moved into a tuplet takes all of its time, from its start', () => {
+    const moving = note(triplet, 8 * S);
+    const edit = moveTo(triplet, moving, 400);
+    expect(edit.score.tuplets ?? []).toEqual([]);
+    expect(edit.score.notes[0]).toMatchObject({ start: 0, length: 4 * S, midi: moving.midi });
+    expect(edit).toMatchObject({ removed: 3 });
+    expect(isFull(edit.score)).toBe(32 * S);
+  });
 });

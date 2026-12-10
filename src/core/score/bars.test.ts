@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { mixedMeters } from '@/test/projects';
-import { barLength, barStart, clickLength, measureAt, meterAt, totalLength } from './bars';
+import { barFinder, barLength, barStart, clickLength, measureAt, meterAt, totalLength } from './bars';
 import { SIXTEENTH, TICKS_PER_QUARTER, WHOLE } from './ticks';
 
 test('counts in ticks', () => {
@@ -31,4 +31,10 @@ test('finds bars quickly, even when every bar changes time signature', () => {
   expect(performance.now() - started).toBeLessThan(500);
   expect(measureAt(score, end - 1)).toBe(2999);
   expect(measureAt(score, barStart(score, 1234))).toBe(1234);
+});
+
+test('finds bars by halves the same way', () => {
+  const score = mixedMeters();
+  const find = barFinder(score);
+  for (let p = -10; p < totalLength(score) + 2000; p += 60) expect(find(p), String(p)).toBe(measureAt(score, p));
 });

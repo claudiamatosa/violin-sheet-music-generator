@@ -179,17 +179,26 @@ function withGraces(notes: WrittenNote[]): { start: number; length: number; midi
   const out: { start: number; length: number; midi: number }[] = [];
   for (const note of notes) {
     const graces = note.graces ?? [];
+    let { start, length } = note;
     if (graces.length) {
       const before = out.at(-1);
       const touching = before && endOf(before) === note.start;
       const each = graces[0].slash ? GRACE / 2 : GRACE;
-      const room = touching ? before.length / 3 : note.start;
-      const length = Math.min(each, room / graces.length);
-      const from = note.start - length * graces.length;
+      const silence = note.start - (before ? endOf(before) : 0);
+      // From the note before, or the silence before; with neither, as at the start, from the note itself.
+      const fromNote = !touching && silence <= 0;
+      const room = touching ? before.length / 3 : fromNote ? note.length / 3 : silence;
+      const graceLength = Math.min(each, room / graces.length);
+      const from = fromNote ? note.start : note.start - graceLength * graces.length;
       if (touching) before.length = from - before.start;
-      for (const [i, grace] of graces.entries()) out.push({ start: from + i * length, length, midi: grace.midi });
+      for (const [i, grace] of graces.entries())
+        out.push({ start: from + i * graceLength, length: graceLength, midi: grace.midi });
+      if (fromNote) {
+        start += graceLength * graces.length;
+        length -= graceLength * graces.length;
+      }
     }
-    out.push({ start: note.start, length: note.length, midi: note.midi });
+    out.push({ start, length, midi: note.midi });
   }
   return out;
 }

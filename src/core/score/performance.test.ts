@@ -143,3 +143,12 @@ interface Golden {
   straight: Pick<Performance, 'notes' | 'clicks' | 'cuts' | 'duration'>;
   followed: Pick<Performance, 'notes' | 'clicks' | 'cuts' | 'duration'>;
 }
+
+test('grace notes before the first note take their time from it', () => {
+  const notes = [{ start: 0, length: 960, midi: 62, graces: [{ midi: 64 }] }];
+  const s = mixedMeters({ notes, meters: [{ measure: 0, beats: 4, beatType: 4 }], measures: 1 });
+  expect(perform(s, even(s), 2, true).notes.map((n) => [n.midi, n.start, n.end])).toEqual([
+    [64, 0, 0.0625],
+    [62, 0.0625, 0.5],
+  ]);
+});

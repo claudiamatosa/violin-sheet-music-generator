@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { sheetProject } from '@/test/projects';
 import { openPracticeFile, savePracticeFile } from './practiceFile';
+import { sheetSong } from './sheetSong';
 import type { Project } from './types';
 
 const project: Project = {
@@ -150,4 +151,19 @@ test('rejects a song from a recording without its recording', async () => {
   const { 'original.wav': _, ...files } = unzipSync(new Uint8Array(await savePracticeFile(project).arrayBuffer()));
   expect(strFromU8(files['project.json'])).toContain('"version":4');
   await expect(openPracticeFile(new Blob([zipSync(files)]))).rejects.toMatchObject({ reason: 'not-practice' });
+});
+
+test('saves and reopens songs in any time signature', async () => {
+  for (const [beats, beatType] of [
+    [3, 8],
+    [9, 8],
+    [7, 8],
+    [3, 16],
+    [17, 4],
+  ] as const) {
+    const sheet = { ...sheetProject().sheet!, meters: [{ measure: 0, beats, beatType }], notes: [] };
+    const song = sheetSong({ score: sheet, piano: [] }, { title: 'Odd', fileName: 'odd.musicxml' });
+    const opened = await openPracticeFile(savePracticeFile({ ...song, id: 'odd' }));
+    expect(opened.sheet?.meters, `${beats}/${beatType}`).toEqual(sheet.meters);
+  }
 });

@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { MAX_SECONDS } from '@/core/audio/decode';
 import { EngineError } from '@/core/engine/types';
-import { measureAt, totalLength } from './bars';
+import { barFinder, totalLength } from './bars';
 import { endOf } from './items';
 import { TICKS_PER_QUARTER, WHOLE } from './ticks';
 import type { Finger, Grace, Key, Loudness, Mark, MeasureSign, Meter, Score, Tuplet, WrittenNote } from './types';
@@ -36,6 +36,8 @@ export const isSheetMusic = (name: string) => EXTENSIONS.test(name);
 
 /** A file can be small and still hold more music than a person would play. */
 const LARGEST_FILE = 20_000_000;
+/** Grace notes before one note, as a saved song allows. */
+const MOST_GRACES = 8;
 const MOST_NOTES = 20_000;
 const MOST_MEASURES = 3000;
 const DEFAULT_BPM = 96;
@@ -144,6 +146,8 @@ interface Event {
   midi?: number;
   /** For notes in a tuplet: how many share the time of how many. */
   ratio?: [actual: number, normal: number];
+  /** Starts a tuplet bracket. */
+  bracket?: true;
   graces?: Grace[];
   voice: string;
   staff: string;
@@ -209,8 +213,9 @@ function readPart(part: Element) {
               beats > 32
             )
               throw new EngineError('time-signature');
+            // A later time signature in the same measure replaces the earlier one.
+            if (meters.at(-1)?.measure === index) meters.pop();
             const last = meters.at(-1);
-            if (last?.measure === index) meters.pop();
             if (!last || last.beats !== beats || last.beatType !== beatType)
               meters.push({ measure: index, beats, beatType: beatType as Meter['beatType'] });
           }
@@ -245,10 +250,14 @@ function readPart(part: Element) {
           if (grace) {
             // Played before the next note in the same voice, taking no written time.
             if (midi !== undefined)
-              waiting.set(`${staff}/${voice}`, [
-                ...(waiting.get(`${staff}/${voice}`) ?? []),
-                { midi, ...(grace.getAttribute('slash') === 'yes' && { slash: true }) },
-              ]);
+              // A song keeps at most eight before one note: the last eight of a longer run.
+              waiting.set(
+                `${staff}/${voice}`,
+                [
+                  ...(waiting.get(`${staff}/${voice}`) ?? []),
+                  { midi, ...(grace.getAttribute('slash') === 'yes' && { slash: true }) },
+                ].slice(-MOST_GRACES),
+              );
             break;
           }
           const duration = amount(child.querySelector(':scope > duration'));
@@ -270,6 +279,7 @@ function readPart(part: Element) {
             end: toTicks(start + duration),
             midi,
             ...(ratio && { ratio }),
+            ...(ratio && child.querySelector('notations > tuplet[type="start"]') && { bracket: true as const }),
             ...(graces && { graces }),
             voice,
             staff,
@@ -314,7 +324,9 @@ function readPart(part: Element) {
   const line = topLine(inside);
   const tuplets = tupletsOf(line, bars);
   const inTuplet = (item: { start: number }) => tuplets.some((t) => t.start <= item.start && item.start < t.end);
-  const notes = line.flatMap(({ midi, ratio: _, ...item }) => (midi === undefined ? [] : [{ ...item, midi }]));
+  const notes = line.flatMap(({ midi, ratio: _, bracket: __, ...item }) =>
+    midi === undefined ? [] : [{ ...item, midi }],
+  );
   // Rests inside a tuplet are listed: the gaps there cannot be worked out.
   const rests = line.flatMap(({ midi, start, length }) =>
     midi === undefined && inTuplet({ start }) ? [{ start, length }] : [],
@@ -348,20 +360,38 @@ function ratioOf(modification: Element): [number, number] | undefined {
   return fits(actual) && fits(normal) && actual !== normal ? [actual, normal] : undefined;
 }
 
-type LineItem = Omit<WrittenNote, 'midi'> & { midi?: number; ratio?: [number, number] };
+type LineItem = Omit<WrittenNote, 'midi'> & { midi?: number; ratio?: [number, number]; bracket?: true };
 
-/** Notes in a row that share one ratio make a tuplet, ending at each bar line. */
+/**
+ * Notes in a row that share one ratio make a tuplet. A new one starts at each bracket, at each bar line, and, without
+ * brackets, once a tuplet is full: three triplet eighths take the time of two eighths.
+ */
 function tupletsOf(line: LineItem[], bars: Pick<Score, 'meters' | 'measures'>): Tuplet[] {
   const tuplets: Tuplet[] = [];
+  const measureAt = barFinder(bars);
+  /** The shortest note of the last tuplet, as drawn. */
+  let shortest = Infinity;
   for (const item of line) {
     const last = tuplets.at(-1);
     const [actual, normal] = item.ratio ?? [];
     if (!actual || !normal) continue;
-    const sameBar = last && measureAt(bars, last.start) === measureAt(bars, item.start);
-    if (measureAt(bars, item.start) !== measureAt(bars, endOf(item) - 1)) throw unreadable('tuplet across a bar line');
-    if (last && last.end === item.start && last.actual === actual && last.normal === normal && sameBar)
+    if (measureAt(item.start) !== measureAt(endOf(item) - 1)) throw unreadable('tuplet across a bar line');
+    const drawn = (item.length * actual) / normal;
+    const goesOn =
+      last &&
+      !item.bracket &&
+      last.end === item.start &&
+      last.actual === actual &&
+      last.normal === normal &&
+      measureAt(last.start) === measureAt(item.start) &&
+      last.end - last.start < normal * Math.min(shortest, drawn);
+    if (goesOn) {
       last.end = endOf(item);
-    else tuplets.push({ start: item.start, end: endOf(item), actual, normal });
+      shortest = Math.min(shortest, drawn);
+    } else {
+      tuplets.push({ start: item.start, end: endOf(item), actual, normal });
+      shortest = drawn;
+    }
   }
   return tuplets;
 }
@@ -375,6 +405,11 @@ function topLine(events: Event[]): LineItem[] {
     const now = tops.get(e.start);
     if (!now || (e.midi !== undefined && (now.midi === undefined || now.midi < e.midi))) tops.set(e.start, e);
   }
+  // Grace notes come before the whole chord, so they go on the note that is kept.
+  for (const e of line) {
+    const top = tops.get(e.start);
+    if (e.graces && top && !top.graces) tops.set(e.start, { ...top, graces: e.graces });
+  }
   const items = [...tops.values()].sort((a, b) => a.start - b.start);
   const written: LineItem[] = [];
   items.forEach((e, i) => {
@@ -385,6 +420,7 @@ function topLine(events: Event[]): LineItem[] {
       length: end - e.start,
       ...(e.midi !== undefined && { midi: e.midi }),
       ...(e.ratio && { ratio: e.ratio }),
+      ...(e.bracket && { bracket: e.bracket }),
       ...(e.graces && { graces: e.graces }),
       ...(e.tied && { tied: true }),
       ...(e.marks.length > 0 && { marks: e.marks }),

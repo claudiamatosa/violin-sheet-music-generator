@@ -48,7 +48,8 @@ export function split(start: number, end: number, score: Pick<Score, 'meters' | 
     const found = VALUES.find(
       ([value]) => value <= left && (toBeat === 0 || value <= toBeat || (into % (beat / 2) === 0 && value === beat)),
     );
-    const length = found ? found[0] : left;
+    // Past the beat rule, the longest value that fits; only time shorter than any value is left as it is.
+    const length = (found ?? VALUES.find(([value]) => value <= left))?.[0] ?? left;
     pieces.push({ start: at, length });
     at += length;
   }

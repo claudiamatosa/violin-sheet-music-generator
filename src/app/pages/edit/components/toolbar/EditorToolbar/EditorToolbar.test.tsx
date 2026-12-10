@@ -37,4 +37,16 @@ test('keeps the lengths of a note in a triplet as written', () => {
     expect(tool(name)).toBeDisabled();
   expect(tool('Sharp')).toBeEnabled();
   expect(tool('Delete')).toBeEnabled();
+  // A triplet eighth is drawn as an eighth.
+  expect(tool('Eighth note')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('keeps the lengths of a note being added into a triplet', async () => {
+  const { press } = renderWithEditor((editor) => <EditorToolbar editor={editor} />, {
+    selected: 5760,
+    ...withTriplet(),
+  });
+  await press('Add note');
+  expect(tool('Quarter note')).toBeDisabled();
+  expect(tool('Dotted')).toBeDisabled();
 });

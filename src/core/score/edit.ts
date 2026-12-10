@@ -49,12 +49,21 @@ export const isFixed = (score: Score, item: ScoreItem) => Boolean(tupletAt(score
 /** Writes an item into the score, taking its time from whatever was there. `old` is what it replaces. */
 export function place(score: Score, item: ScoreItem, old?: ScoreItem): Edit {
   const total = totalLength(score);
-  const start = Math.max(0, Math.min(total - 1, item.start));
-  const placed = { ...item, start, length: Math.min(item.length, total - start) };
+  const fitted = fitTuplet(score, { ...item, start: Math.max(0, Math.min(total - 1, item.start)) }, old);
+  const { start } = fitted;
+  const placed = { ...fitted, length: Math.min(fitted.length, total - start) };
   const end = endOf(placed);
   // A tuplet is cut into only as a whole: the change takes all of its time, as if it were one note.
   const tuplets = score.tuplets ?? [];
-  const within = tuplets.find((t) => t.start <= start && end <= t.end);
+  // Only an item that takes the place of one in the tuplet stays inside it.
+  const slots = [...score.notes, ...(score.rests ?? [])];
+  const within = tuplets.find(
+    (t) =>
+      t.start <= start &&
+      end <= t.end &&
+      ((old && t.start <= old.start && old.start < t.end) ||
+        slots.some((other) => other.start === start && other.length === placed.length)),
+  );
   const cut = tuplets.filter((t) => t !== within && t.start < end && t.end > start);
   const isCut = (other: ScoreItem) => cut.some((t) => t.start <= other.start && other.start < t.end);
   /** Where notes that slurs may point to have gone. */
@@ -94,34 +103,65 @@ export function place(score: Score, item: ScoreItem, old?: ScoreItem): Edit {
 }
 
 /**
+ * Inside a tuplet, a new note or rest takes exactly the place of the one it lands on, so the tuplet still adds up. One
+ * that comes from outside the tuplet takes all of its time, from its start.
+ */
+function fitTuplet<T extends ScoreItem>(score: Score, item: T, old?: ScoreItem): T {
+  const tuplet = tupletAt(score, item.start);
+  if (!tuplet || (old && tupletAt(score, old.start) === tuplet)) return item;
+  const slot = [...score.notes, ...(score.rests ?? [])].find(
+    (other) => tuplet.start <= other.start && other.start <= item.start && item.start < endOf(other),
+  );
+  if (!old && slot) return { ...item, start: slot.start, length: slot.length };
+  return { ...item, start: tuplet.start };
+}
+
+/**
  * Turns a tuplet back into plain notes, each as long as it is drawn: three triplet eighths become three eighths. For a
  * tuplet that was read wrongly. The bar makes room as when a note gets longer.
  */
 export function removeTuplet(score: Score, tuplet: Tuplet): Edit {
+  const drawn = (ticks: number) => Math.round((ticks * tuplet.actual) / tuplet.normal);
   const inside = (item: ScoreItem) => tuplet.start <= item.start && item.start < tuplet.end;
-  const items = [...score.notes.filter(inside), ...(score.rests ?? []).filter(inside)].sort(
-    (a, b) => a.start - b.start,
-  );
-  const others = (score.tuplets ?? []).filter((t) => t !== tuplet);
-  const { tuplets: _, ...rest } = score;
-  let next: Score = {
-    ...rest,
-    notes: score.notes.filter((n) => !inside(n)),
-    rests: (score.rests ?? []).filter((r) => !inside(r)),
-    ...(others.length > 0 && { tuplets: others }),
-  };
-  let at = tuplet.start;
+  const end = Math.min(totalLength(score), tuplet.start + drawn(tuplet.end - tuplet.start));
+  // Other tuplets in the time the notes now take go as a whole, as in place.
+  const cut = (score.tuplets ?? []).filter((t) => t !== tuplet && t.start < end && t.end > tuplet.end);
+  const isCut = (item: ScoreItem) => cut.some((t) => t.start <= item.start && item.start < t.end);
+  /** Where notes that slurs may point to have gone. */
+  const moved = new Map<number, number>();
   let removed = 0;
   let shortened = 0;
-  for (const item of items) {
-    const length = Math.round((item.length * tuplet.actual) / tuplet.normal);
-    const edit = place(next, { ...item, start: at, length });
-    next = edit.score;
-    removed += edit.removed;
-    shortened += edit.shortened;
-    at += length;
-  }
-  return { score: next, at: tuplet.start, removed, shortened };
+
+  const rewrite = <T extends ScoreItem>(item: T): T[] => {
+    if (inside(item)) {
+      const start = tuplet.start + drawn(item.start - tuplet.start);
+      if (start >= end) {
+        removed += Number(isNote(item));
+        return [];
+      }
+      if (isNote(item)) moved.set(item.start, start);
+      return [{ ...item, start, length: Math.min(drawn(item.length), end - start) }];
+    }
+    if (isCut(item) || (item.start >= tuplet.end && endOf(item) <= end)) {
+      removed += Number(isNote(item));
+      return [];
+    }
+    if (item.start < tuplet.end || item.start >= end) return [item];
+    // Starts in the time the notes now take, and lasts past it.
+    shortened += Number(isNote(item));
+    moved.set(item.start, end);
+    return [{ ...item, start: end, length: endOf(item) - end }];
+  };
+  const notes = score.notes.flatMap(rewrite);
+  const rests = (score.rests ?? []).flatMap(rewrite);
+  const kept = (score.tuplets ?? []).filter((t) => t !== tuplet && !cut.includes(t));
+  const { tuplets: _, ...rest } = score;
+  return {
+    score: { ...rest, notes: tidy(notes, moved), rests: sorted(rests), ...(kept.length > 0 && { tuplets: kept }) },
+    at: tuplet.start,
+    removed,
+    shortened,
+  };
 }
 
 export const setLength = (score: Score, item: ScoreItem, length: number) =>

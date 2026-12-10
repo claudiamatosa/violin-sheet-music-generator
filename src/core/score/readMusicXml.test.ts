@@ -298,6 +298,36 @@ describe('exact rhythms', () => {
     expect(score.notes[0]).toEqual({ start: 0, length: 320, midi: 72 });
   });
 
+  test('keeps triplets in a row apart', () => {
+    const bracket = (type: string) => `<notations><tuplet type="${type}"/></notations>`;
+    const group = (pitches: string[], brackets: boolean) =>
+      pitches
+        .map((p, i) =>
+          note(
+            p,
+            1,
+            tm(3, 2) + (brackets && i === 0 ? bracket('start') : '') + (brackets && i === 2 ? bracket('stop') : ''),
+          ),
+        )
+        .join('');
+    for (const brackets of [true, false]) {
+      const { score } = inThirds(
+        group(['C5', 'D5', 'E5'], brackets) + group(['F5', 'G5', 'A5'], brackets) + note('B5', 6),
+      );
+      expect(score.tuplets, String(brackets)).toEqual([
+        { start: 0, end: 960, actual: 3, normal: 2 },
+        { start: 960, end: 1920, actual: 3, normal: 2 },
+      ]);
+    }
+    const mixed = inThirds(
+      note('C5', 2, tm(3, 2)) + note('D5', 1, tm(3, 2)) + group(['E5', 'F5', 'G5'], false) + note('A5', 6),
+    );
+    expect(mixed.score.tuplets?.map((t) => [t.start, t.end])).toEqual([
+      [0, 960],
+      [960, 1920],
+    ]);
+  });
+
   test('lists rests inside a tuplet', () => {
     const { score } = inThirds(
       note('C5', 1, tm(3, 2)) + note(null, 1, tm(3, 2)) + note('E5', 1, tm(3, 2)) + note('F5', 9),
@@ -324,6 +354,20 @@ describe('exact rhythms', () => {
     ]);
   });
 
+  test('puts grace notes before a double stop on its top note', () => {
+    const chord = note('G4', 4) + note('D5', 4).replace('<note>', '<note><chord/>');
+    expect(read(violin(grace('B5') + chord)).score.notes).toEqual([
+      { start: 0, length: 16 * S, midi: 74, graces: [{ midi: 83 }] },
+    ]);
+  });
+
+  test('keeps the last eight grace notes of a long run', () => {
+    const run = ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6', 'D6', 'E6'].map((p) => grace(p)).join('');
+    expect(read(violin(run + note('C5', 4))).score.notes[0].graces?.map((g) => g.midi)).toEqual(
+      [74, 76, 77, 79, 81, 83, 84, 86, 88].slice(-8),
+    );
+  });
+
   test('reads every change of time signature', () => {
     const change = (beats: number, type: number) =>
       `<attributes><time><beats>${beats}</beats><beat-type>${type}</beat-type></time></attributes>`;
@@ -336,6 +380,15 @@ describe('exact rhythms', () => {
       { measure: 3, beats: 4, beatType: 4 },
     ]);
     expect(score.notes.map((n) => n.start)).toEqual([0, 3840, 5280, 6720]);
+  });
+
+  test('keeps a time signature given twice in one measure', () => {
+    const three = '<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>';
+    const { score } = read(violin(note('C5', 4), three + three + note('D5', 3)));
+    expect(score.meters).toEqual([
+      { measure: 0, beats: 4, beatType: 4 },
+      { measure: 1, beats: 3, beatType: 4 },
+    ]);
   });
 
   test('keeps the first key when the key changes', () => {

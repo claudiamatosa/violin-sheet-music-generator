@@ -174,3 +174,18 @@ test('drops the count of left-out notes from songs saved before rhythms were exa
   const { id: _, original: __, backing: ___, ...details } = sheetProject();
   expect(readDetails(roundTrip({ ...details, shortNotes: 2 }))).not.toHaveProperty('shortNotes');
 });
+
+test('checks many tuplets quickly, even when every bar changes time signature', () => {
+  const sheet = sheetDetails.sheet!;
+  const meters = Array.from({ length: 3000 }, (_, i) => ({ measure: i, beats: 2 + (i % 2), beatType: 4 as const }));
+  const bars = { ...sheet, meters, measures: 3000, notes: [] };
+  const end = totalLength(bars);
+  // Near the end, where finding the bar takes longest.
+  const tuplets = Array.from({ length: 20_000 }, (_, i) => {
+    const start = end - 240 * (20_000 - i);
+    return { start, end: start + 1, actual: 3, normal: 2 };
+  });
+  const started = performance.now();
+  readDetails(roundTrip({ ...sheetDetails, sheet: { ...bars, tuplets } }));
+  expect(performance.now() - started).toBeLessThan(300);
+});

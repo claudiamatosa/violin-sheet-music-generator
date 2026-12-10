@@ -1,5 +1,5 @@
 import { MAX_SECONDS } from '@/core/audio/decode';
-import { measureAt, totalLength } from '@/core/score/bars';
+import { barFinder, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import { DIFFICULTIES, makeScore } from '@/core/score/score';
 import type {
@@ -154,11 +154,12 @@ function readMeters(value: unknown, measures: number): Meter[] {
 /** Tuplets in order, each inside one bar, with a sensible ratio. */
 function readTuplets(value: unknown, bars: Pick<Score, 'meters' | 'measures'>): Tuplet[] {
   const length = totalLength(bars);
+  const measureAt = barFinder(bars);
   const tuplets = list(value, MOST_NOTES, (item) => {
     const tuplet = record(item);
     const start = whole(tuplet.start, 0, length - 1);
     const end = whole(tuplet.end, start + 1, length);
-    check(measureAt(bars, start) === measureAt(bars, end - 1), 'tuplet across a bar line');
+    check(measureAt(start) === measureAt(end - 1), 'tuplet across a bar line');
     return { start, end, actual: whole(tuplet.actual, 2, 16), normal: whole(tuplet.normal, 1, 16) };
   });
   check(

@@ -1,6 +1,6 @@
 import type { ScoreEditor } from '@/app/pages/edit/useScoreEditor';
 import { useOpenProject } from '@/core/project/projectStore';
-import { canTie, dotted } from '@/core/score/edit';
+import { canTie, dotted, tupletAt } from '@/core/score/edit';
 import { VALUES } from '@/core/score/items';
 import { spell } from '@/core/score/spelling';
 import type { Alter } from '@/core/score/types';
@@ -25,9 +25,13 @@ export function EditorToolbar({ editor }: { editor: ScoreEditor }) {
   const t = useT();
   const { score, canUndo, canRedo } = useOpenProject();
   const { item, note, draft } = editor;
-  // A note in a tuplet keeps its length, so the tuplet still adds up.
-  const fixed = !draft && Boolean(editor.tuplet);
-  const length = (draft ?? item)?.length;
+  const at = (draft ?? item)?.start;
+  const tuplet = at === undefined ? undefined : tupletAt(score, at);
+  // A note in a tuplet keeps its length, so the tuplet still adds up. A new one takes the length of what it replaces.
+  const fixed = Boolean(tuplet);
+  const real = (draft ?? item)?.length;
+  // In a tuplet, the length as it is drawn: a triplet eighth is an eighth.
+  const length = tuplet && real ? Math.round((real * tuplet.actual) / tuplet.normal) : real;
   const hasDot = Boolean(VALUES.find(([value]) => value === length)?.[2]);
   const plainLength = hasDot && length !== undefined ? (length * 2) / 3 : length;
   /** Lengths look like what they will change. */

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { mixedMeters } from '@/test/projects';
-import { itemAt, itemsOf, soundingNotes, split } from './items';
+import { itemAt, itemsOf, soundingNotes, split, VALUES } from './items';
 import { SIXTEENTH as S } from './ticks';
 import type { Score } from './types';
 
@@ -66,4 +66,10 @@ test('fills gaps bar by bar when the time signature changes', () => {
 test('never fills inside a tuplet', () => {
   const score = mixedMeters({ tuplets: [{ start: 0, end: 960, actual: 3, normal: 2 }] });
   expect(split(0, 3840, score).every((p) => p.start >= 960 || p.start + p.length <= 0)).toBe(true);
+});
+
+test('fills odd gaps with lengths that can be drawn, where there are any', () => {
+  const pieces = split(920, 1220, mixedMeters());
+  expect(pieces.every(({ length }) => VALUES.some(([value]) => value === length) || length < 60)).toBe(true);
+  expect(pieces.reduce((sum, p) => sum + p.length, 0)).toBe(300);
 });
