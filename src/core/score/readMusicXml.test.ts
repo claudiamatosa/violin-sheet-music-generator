@@ -4,6 +4,7 @@ import { EngineError } from '@/core/engine/types';
 import { ATTRIBUTES, bytes, musicXml, mxl, note, odeToJoy } from '@/test/musicXml';
 import { barLength } from './bars';
 import { endOf } from './items';
+import { toMusicXml } from './musicxml';
 import { isSheetMusic, readMusicXml } from './readMusicXml';
 import { SIXTEENTH as S } from './ticks';
 
@@ -200,8 +201,25 @@ describe('files the app cannot use as they are', () => {
       `<beats>${beats}</beats><beat-type>${type}</beat-type>`,
     );
 
-  test('says when the time signature changes', () => {
-    const change = `<attributes><time><beats>2</beats><beat-type>4</beat-type></time></attributes>${note('C5', 2)}`;
+  test('reads 5/8, 6/8 and 7/8 bars at their own length', () => {
+    for (const beats of [5, 6, 7]) {
+      const { score } = bars(time(beats, 8), note('C5', beats / 2), note('D5', beats / 2));
+      expect(score.meters).toEqual([{ measure: 0, beats, beatType: 8 }]);
+      expect(score.notes.map((n) => [n.start, n.length])).toEqual([
+        [0, beats * 480],
+        [beats * 480, beats * 480],
+      ]);
+    }
+  });
+
+  test('reads 64th notes exactly', () => {
+    const attributes = ATTRIBUTES.replace('<divisions>1</divisions>', '<divisions>16</divisions>');
+    const { score } = bars(attributes, note('C5', 1) + note('D5', 1) + note('E5', 62));
+    expect(score.notes.map((n) => n.length)).toEqual([60, 60, 3720]);
+  });
+
+  test('says when a later time signature cannot be written', () => {
+    const change = `<attributes><time><beats>2</beats><beat-type>5</beat-type></time></attributes>${note('C5', 2)}`;
     expect(reason(() => read(violin(note('C5', 4), change)))).toBe('time-signature');
   });
 
@@ -246,7 +264,6 @@ describe('files the app cannot use as they are', () => {
       ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'].map((p) => note(p, 1)).join('') + note('C5', 24);
     const music = bars(attributes, thirtySeconds);
     expect(music.score.notes.map((n) => n.length)).toEqual([120, 120, 120, 120, 120, 120, 120, 120, 2880]);
-    expect(music.shortNotes).toBe(0);
   });
 
   test('opens only the score an .mxl names', () => {
@@ -258,5 +275,82 @@ describe('files the app cannot use as they are', () => {
     expect(readMusicXml(good.buffer as ArrayBuffer, 'x.mxl').score.notes).toHaveLength(1);
     const missing = zipSync({ 'META-INF/container.xml': container('gone.xml'), ...files });
     expect(reason(() => readMusicXml(missing.buffer as ArrayBuffer, 'x.mxl'))).toBe('unreadable');
+  });
+});
+
+describe('exact rhythms', () => {
+  const tm = (actual: number, normal: number) =>
+    `<time-modification><actual-notes>${actual}</actual-notes><normal-notes>${normal}</normal-notes></time-modification>`;
+  const thirds = ATTRIBUTES.replace('<divisions>1</divisions>', '<divisions>3</divisions>');
+  const inThirds = (...measures: string[]) =>
+    readMusicXml(bytes(musicXml({ parts: [{ name: 'Violin', attributes: thirds, measures }] })), 'x.musicxml');
+  const grace = (pitch: string, slash = false) =>
+    note(pitch, 0)
+      .replace('<duration>0</duration>', '')
+      .replace('<note>', `<note><grace${slash ? ' slash="yes"' : ''}/>`);
+
+  test('reads triplets as a tuplet', () => {
+    const { score } = inThirds(
+      note('C5', 1, tm(3, 2)) + note('D5', 1, tm(3, 2)) + note('E5', 1, tm(3, 2)) + note('F5', 9),
+    );
+    expect(score.tuplets).toEqual([{ start: 0, end: 960, actual: 3, normal: 2 }]);
+    expect(score.notes.map((n) => n.length)).toEqual([320, 320, 320, 2880]);
+  });
+
+  test('lists rests inside a tuplet', () => {
+    const { score } = inThirds(
+      note('C5', 1, tm(3, 2)) + note(null, 1, tm(3, 2)) + note('E5', 1, tm(3, 2)) + note('F5', 9),
+    );
+    expect(score.rests).toEqual([{ start: 320, length: 320 }]);
+    expect(score.tuplets).toEqual([{ start: 0, end: 960, actual: 3, normal: 2 }]);
+  });
+
+  test('reads quintuplets', () => {
+    const fifths = ATTRIBUTES.replace('<divisions>1</divisions>', '<divisions>5</divisions>');
+    const five = ['C5', 'D5', 'E5', 'F5', 'G5'].map((p) => note(p, 1, tm(5, 4))).join('') + note('A5', 15);
+    const { score } = readMusicXml(
+      bytes(musicXml({ parts: [{ name: 'Violin', attributes: fifths, measures: [five] }] })),
+      'q.musicxml',
+    );
+    expect(score.tuplets).toEqual([{ start: 0, end: 960, actual: 5, normal: 4 }]);
+    expect(score.notes.slice(0, 5).map((n) => n.length)).toEqual([192, 192, 192, 192, 192]);
+  });
+
+  test('attaches grace notes to the note after them', () => {
+    const { score } = read(violin(grace('D5') + grace('E5', true) + note('C5', 4)));
+    expect(score.notes).toEqual([
+      { start: 0, length: 16 * S, midi: 72, graces: [{ midi: 74 }, { midi: 76, slash: true }] },
+    ]);
+  });
+
+  test('reads every change of time signature', () => {
+    const change = (beats: number, type: number) =>
+      `<attributes><time><beats>${beats}</beats><beat-type>${type}</beat-type></time></attributes>`;
+    const { score } = read(
+      violin(note('C5', 4), change(3, 8) + note('D5', 1.5), note('E5', 1.5), change(4, 4) + note('F5', 4)),
+    );
+    expect(score.meters).toEqual([
+      { measure: 0, beats: 4, beatType: 4 },
+      { measure: 1, beats: 3, beatType: 8 },
+      { measure: 3, beats: 4, beatType: 4 },
+    ]);
+    expect(score.notes.map((n) => n.start)).toEqual([0, 3840, 5280, 6720]);
+  });
+
+  test('keeps the first key when the key changes', () => {
+    const { score } = read(
+      violin(note('C5', 4), `<attributes><key><fifths>3</fifths></key></attributes>${note('D5', 4)}`),
+    );
+    expect(score.key.fifths).toBe(0);
+  });
+
+  test('round trip keeps tuplets, graces and meters', () => {
+    const first = inThirds(
+      note('C5', 1, tm(3, 2)) + note('D5', 1, tm(3, 2)) + note('E5', 1, tm(3, 2)) + grace('G5', true) + note('F5', 9),
+      `<attributes><time><beats>3</beats><beat-type>8</beat-type></time></attributes>${note('G5', 4.5)}`,
+    ).score;
+    const again = readMusicXml(bytes(toMusicXml(first, 'Song', 'Violin')), 'again.musicxml').score;
+    // The writer ends the music with a final bar line.
+    expect({ ...again, signs: undefined }).toEqual({ ...first, signs: undefined });
   });
 });

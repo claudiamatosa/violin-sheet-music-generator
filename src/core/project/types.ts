@@ -24,8 +24,6 @@ export interface Project {
   grid: BeatGrid;
   /** The violin part as written, for songs from sheet music. The others are made from the melody. */
   sheet?: Score;
-  /** Notes of the sheet music too short to write, which were left out. */
-  shortNotes?: number;
   /** The recording. Songs from sheet music have none. */
   original?: Stereo;
   /** The accompaniment: from the recording, or the piano part of sheet music. Missing when there is none. */

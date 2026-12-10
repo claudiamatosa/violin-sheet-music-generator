@@ -44,12 +44,9 @@ test('names the song after the file when the music has no title', () => {
   expect(sheetSong({ ...music, title: undefined }, source).title).toBe('ode-to-joy');
 });
 
-test('plays repeats and endings as written, and remembers the notes left out', () => {
+test('plays repeats and endings as written', () => {
   const music = readMusicXml(odeToJoy(true), source.fileName);
-  const song = sheetSong({ ...music, shortNotes: 3 }, source);
-  expect(song.settings.followScore).toBe(true);
-  expect(song.shortNotes).toBe(3);
-  expect(sheetSong(music, source).shortNotes).toBeUndefined();
+  expect(sheetSong(music, source).settings.followScore).toBe(true);
 });
 
 test('refuses music the app could not open again once saved', () => {

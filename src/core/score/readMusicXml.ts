@@ -1,9 +1,10 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { MAX_SECONDS } from '@/core/audio/decode';
 import { EngineError } from '@/core/engine/types';
-import { totalLength } from './bars';
+import { measureAt, totalLength } from './bars';
+import { endOf } from './items';
 import { TICKS_PER_QUARTER, WHOLE } from './ticks';
-import type { Finger, Key, Loudness, Mark, MeasureSign, Meter, Score, WrittenNote } from './types';
+import type { Finger, Grace, Key, Loudness, Mark, MeasureSign, Meter, Score, Tuplet, WrittenNote } from './types';
 
 const BEAT_TYPES: Meter['beatType'][] = [1, 2, 4, 8, 16, 32];
 
@@ -21,8 +22,6 @@ export interface SheetMusic {
   /** Every note of the piano part, for the backing. Empty when there is no piano. */
   piano: PlacedNote[];
   title?: string;
-  /** Violin notes too short to write in sixteenths, which were left out. */
-  shortNotes: number;
 }
 
 const EXTENSIONS = /\.(musicxml|xml|mxl)$/i;
@@ -106,7 +105,7 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
     document.querySelector('work > work-title')?.textContent?.trim() ||
     document.querySelector('movement-title')?.textContent?.trim() ||
     undefined;
-  return { score: violin.score, piano, title, shortNotes: violin.shortNotes };
+  return { score: violin.score, piano, title };
 }
 
 /**
@@ -141,7 +140,11 @@ function unpack(zip: Uint8Array) {
 interface Event {
   start: number;
   end: number;
-  midi: number;
+  /** Missing for a rest. */
+  midi?: number;
+  /** For notes in a tuplet: how many share the time of how many. */
+  ratio?: [actual: number, normal: number];
+  graces?: Grace[];
   voice: string;
   staff: string;
   chord: boolean;
@@ -162,7 +165,10 @@ function readPart(part: Element) {
   let minor = false;
   let bpm: number | undefined;
   let barStart = 0;
-  let time: string | undefined;
+  let keySeen = false;
+  const meters: Meter[] = [];
+  /** Grace notes waiting for the next note in their voice. */
+  const waiting = new Map<string, Grace[]>();
   let loudness: Loudness | undefined;
   const events: Event[] = [];
   const signs: Record<number, MeasureSign[]> = {};
@@ -185,7 +191,9 @@ function readPart(part: Element) {
             if (!Number.isInteger(divisions) || divisions < 1) throw unreadable('divisions');
           }
           const key = child.querySelector('key');
-          if (key) {
+          // The first key is the key of the score: a later change would be shown from the start.
+          if (key && !keySeen) {
+            keySeen = true;
             fifths = Math.max(-7, Math.min(7, Math.round(Number(key.querySelector('fifths')?.textContent) || 0)));
             minor = key.querySelector('mode')?.textContent === 'minor';
           }
@@ -193,9 +201,18 @@ function readPart(part: Element) {
           if (signature) {
             beats = Number(signature.querySelector('beats')?.textContent ?? beats);
             beatType = Number(signature.querySelector('beat-type')?.textContent ?? beatType);
-            // A score has one time signature, so music that changes it cannot be written yet.
-            if (time !== undefined && time !== `${beats}/${beatType}`) throw new EngineError('time-signature');
-            time = `${beats}/${beatType}`;
+            // Beat types other than whole, half, quarter, eighth, 16th or 32nd notes cannot be written.
+            if (
+              !BEAT_TYPES.includes(beatType as Meter['beatType']) ||
+              !Number.isInteger(beats) ||
+              beats < 1 ||
+              beats > 32
+            )
+              throw new EngineError('time-signature');
+            const last = meters.at(-1);
+            if (last?.measure === index) meters.pop();
+            if (!last || last.beats !== beats || last.beatType !== beatType)
+              meters.push({ measure: index, beats, beatType: beatType as Meter['beatType'] });
           }
           break;
         }
@@ -221,27 +238,41 @@ function readPart(part: Element) {
           readBarline(child, index, sign);
           break;
         case 'note': {
+          const voice = child.querySelector(':scope > voice')?.textContent ?? '1';
+          const staff = child.querySelector(':scope > staff')?.textContent ?? '1';
+          const midi = midiOf(child.querySelector(':scope > pitch'));
+          const grace = child.querySelector(':scope > grace');
+          if (grace) {
+            // Played before the next note in the same voice, taking no written time.
+            if (midi !== undefined)
+              waiting.set(`${staff}/${voice}`, [
+                ...(waiting.get(`${staff}/${voice}`) ?? []),
+                { midi, ...(grace.getAttribute('slash') === 'yes' && { slash: true }) },
+              ]);
+            break;
+          }
           const duration = amount(child.querySelector(':scope > duration'));
           const chord = Boolean(child.querySelector(':scope > chord'));
           const start = chord ? lastStart : cursor;
           if (!chord) cursor += duration;
           lastStart = start;
           longest = Math.max(longest, cursor);
-          const pitch = child.querySelector(':scope > pitch');
-          if (!pitch || child.querySelector(':scope > grace') || duration <= 0) break;
-          const step = STEPS[pitch.querySelector('step')?.textContent ?? ''];
-          const octave = Number(pitch.querySelector('octave')?.textContent);
-          if (step === undefined || !Number.isFinite(octave)) break;
-          const midi = 12 * (octave + 1) + step + Math.round(Number(pitch.querySelector('alter')?.textContent) || 0);
-          if (!(midi >= 0 && midi <= 127)) break;
+          const isRest = Boolean(child.querySelector(':scope > rest'));
+          if ((midi === undefined && !isRest) || duration <= 0) break;
           const toTicks = (d: number) => barStart + (d * TICKS_PER_QUARTER) / divisions;
           const finger = Number(child.querySelector('technical > fingering')?.textContent);
+          const modification = child.querySelector(':scope > time-modification');
+          const ratio = modification && ratioOf(modification);
+          const graces = midi === undefined ? undefined : waiting.get(`${staff}/${voice}`);
+          if (graces) waiting.delete(`${staff}/${voice}`);
           events.push({
             start: toTicks(start),
             end: toTicks(start + duration),
             midi,
-            voice: child.querySelector(':scope > voice')?.textContent ?? '1',
-            staff: child.querySelector(':scope > staff')?.textContent ?? '1',
+            ...(ratio && { ratio }),
+            ...(graces && { graces }),
+            voice,
+            staff,
             chord,
             tied: Boolean(child.querySelector('notations > tied[type="start"], :scope > tie[type="start"]')),
             marks: Object.entries(MARKS)
@@ -268,61 +299,100 @@ function readPart(part: Element) {
     barStart += firstBarLength();
   });
 
-  // Beat types other than whole, half, quarter, eighth, 16th or 32nd notes cannot be written.
-  if (!BEAT_TYPES.includes(beatType as Meter['beatType']) || !Number.isInteger(beats) || beats < 1 || beats > 32)
-    throw new EngineError('time-signature');
-  const barLength = (beats * WHOLE) / beatType;
   const count = Math.max(1, measures.length);
+  if (meters[0]?.measure !== 0) meters.unshift({ measure: 0, beats: 4, beatType: 4 });
+  const bars = { meters, measures: count };
   // An overfull last bar would put notes after the end of the score.
-  const end = count * barLength;
-  const inside = events.filter((e) => Math.round(e.start) < end).map((e) => ({ ...e, end: Math.min(e.end, end) }));
+  const end = totalLength(bars);
+  const inside = events
+    .filter((e) => Math.round(e.start) < end)
+    .map((e) => ({ ...e, start: Math.round(e.start), end: Math.min(Math.round(e.end), end) }));
   const all = inside
-    .map(({ start, end, midi }) => ({ start: Math.round(start), length: Math.round(end) - Math.round(start), midi }))
+    .flatMap(({ start, end, midi }) => (midi === undefined ? [] : [{ start, length: end - start, midi }]))
     .filter((n) => n.length > 0)
     .sort((a, b) => a.start - b.start || a.midi - b.midi);
-  const { written: melody, shortNotes } = topLine(inside);
+  const line = topLine(inside);
+  const tuplets = tupletsOf(line, bars);
+  const inTuplet = (item: { start: number }) => tuplets.some((t) => t.start <= item.start && item.start < t.end);
+  const notes = line.flatMap(({ midi, ...item }) => (midi === undefined ? [] : [{ ...item, midi }]));
+  // Rests inside a tuplet are listed: the gaps there cannot be worked out.
+  const rests = line.flatMap(({ midi, start, length }) =>
+    midi === undefined && inTuplet({ start }) ? [{ start, length }] : [],
+  );
   const score: Score = {
-    notes: melody,
+    notes,
+    ...(rests.length > 0 && { rests }),
     ...(Object.keys(signs).length > 0 && { signs }),
     key: keyOf(fifths, minor),
-    meters: [{ measure: 0, beats, beatType: beatType as Meter['beatType'] }],
+    meters,
+    ...(tuplets.length > 0 && { tuplets }),
     bpm: bpm && bpm >= SLOWEST_BPM && bpm <= 400 ? bpm : DEFAULT_BPM,
     measures: count,
   };
-  return { score, all, melody, shortNotes };
+  return { score, all, melody: notes };
 }
 
-/**
- * The highest note of each chord in the first voice of the first staff, rounded to sixteenths, without overlaps.
- * Notes that round onto the one before are left out, and counted.
- */
-function topLine(events: Event[]) {
-  const first = events.find((e) => e.staff === '1');
+function midiOf(pitch: Element | null) {
+  if (!pitch) return undefined;
+  const step = STEPS[pitch.querySelector('step')?.textContent ?? ''];
+  const octave = Number(pitch.querySelector('octave')?.textContent);
+  if (step === undefined || !Number.isFinite(octave)) return undefined;
+  const midi = 12 * (octave + 1) + step + Math.round(Number(pitch.querySelector('alter')?.textContent) || 0);
+  return midi >= 0 && midi <= 127 ? midi : undefined;
+}
+
+function ratioOf(modification: Element): [number, number] | undefined {
+  const actual = Number(modification.querySelector('actual-notes')?.textContent);
+  const normal = Number(modification.querySelector('normal-notes')?.textContent);
+  const fits = (n: number) => Number.isInteger(n) && n >= 1 && n <= 16;
+  return fits(actual) && fits(normal) && actual !== normal ? [actual, normal] : undefined;
+}
+
+type LineItem = Omit<WrittenNote, 'midi'> & { midi?: number; ratio?: [number, number] };
+
+/** Notes in a row that share one ratio make a tuplet, ending at each bar line. */
+function tupletsOf(line: LineItem[], bars: Pick<Score, 'meters' | 'measures'>): Tuplet[] {
+  const tuplets: Tuplet[] = [];
+  for (const item of line) {
+    const last = tuplets.at(-1);
+    const [actual, normal] = item.ratio ?? [];
+    if (!actual || !normal) continue;
+    const sameBar = last && measureAt(bars, last.start) === measureAt(bars, item.start);
+    if (measureAt(bars, item.start) !== measureAt(bars, endOf(item) - 1)) throw unreadable('tuplet across a bar line');
+    if (last && last.end === item.start && last.actual === actual && last.normal === normal && sameBar)
+      last.end = endOf(item);
+    else tuplets.push({ start: item.start, end: endOf(item), actual, normal });
+  }
+  return tuplets;
+}
+
+/** The highest note of each chord in the first voice of the first staff, and its rests, without overlaps. */
+function topLine(events: Event[]): LineItem[] {
+  const first = events.find((e) => e.staff === '1' && e.midi !== undefined);
   const line = events.filter((e) => e.staff === '1' && e.voice === (first?.voice ?? '1'));
   const tops = new Map<number, Event>();
-  for (const e of line) if (!tops.has(e.start) || tops.get(e.start)!.midi < e.midi) tops.set(e.start, e);
-  const notes = [...tops.values()].sort((a, b) => a.start - b.start);
-  const written: WrittenNote[] = [];
-  let shortNotes = 0;
-  notes.forEach((e, i) => {
-    const start = Math.round(e.start);
-    const next = notes[i + 1] ? Math.round(notes[i + 1].start) : Infinity;
-    const end = Math.min(Math.max(Math.round(e.end), start + 1), next);
-    if (end <= start || written.some((w) => w.start === start)) {
-      shortNotes++;
-      return;
-    }
+  for (const e of line) {
+    const now = tops.get(e.start);
+    if (!now || (e.midi !== undefined && (now.midi === undefined || now.midi < e.midi))) tops.set(e.start, e);
+  }
+  const items = [...tops.values()].sort((a, b) => a.start - b.start);
+  const written: LineItem[] = [];
+  items.forEach((e, i) => {
+    const end = Math.min(e.end, items[i + 1]?.start ?? Infinity);
+    if (end <= e.start) return;
     written.push({
-      start,
-      length: end - start,
-      midi: e.midi,
+      start: e.start,
+      length: end - e.start,
+      ...(e.midi !== undefined && { midi: e.midi }),
+      ...(e.ratio && { ratio: e.ratio }),
+      ...(e.graces && { graces: e.graces }),
       ...(e.tied && { tied: true }),
       ...(e.marks.length > 0 && { marks: e.marks }),
       ...(e.finger !== undefined && { finger: e.finger }),
       ...(e.loudness && { loudness: e.loudness }),
     });
   });
-  return { written, shortNotes };
+  return written;
 }
 
 function readBarline(barline: Element, index: number, sign: (index: number, value: MeasureSign) => void) {

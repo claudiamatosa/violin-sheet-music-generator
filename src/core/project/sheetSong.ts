@@ -50,7 +50,6 @@ export function sheetSong(music: SheetMusic, source: { title: string; fileName: 
     melody: [],
     grid,
     sheet: music.score,
-    ...(music.shortNotes > 0 && { shortNotes: music.shortNotes }),
     ...(piano && { backing: { left: piano, right: piano } }),
     // The piano is played from the score, so it follows repeats, endings and holds from the start.
     settings: {

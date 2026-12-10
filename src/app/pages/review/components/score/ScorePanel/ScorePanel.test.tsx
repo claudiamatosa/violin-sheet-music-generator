@@ -25,16 +25,3 @@ test('shows a score from sheet music as written, with no difficulty to choose', 
   expect(screen.getByText('As read')).toBeInTheDocument();
   expect(screen.getByText('Violin part, as written')).toBeInTheDocument();
 });
-
-test('says when notes were too short to write', () => {
-  const { unmount } = renderInApp(<ScorePanel />, { open: sampleOpen({}, sheetProject({}, { shortNotes: 3 })) });
-  expect(screen.getByRole('heading', { name: 'Some notes were left out' })).toBeInTheDocument();
-  expect(
-    screen.getByText(
-      '3 notes were shorter than a sixteenth, so they were left out. Check those bars against the page.',
-    ),
-  ).toBeInTheDocument();
-  unmount();
-  renderInApp(<ScorePanel />, { open: sampleOpen({}, sheetProject()) });
-  expect(screen.queryByText('Some notes were left out')).not.toBeInTheDocument();
-});

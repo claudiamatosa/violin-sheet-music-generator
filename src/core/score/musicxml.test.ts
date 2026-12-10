@@ -210,4 +210,4 @@ test('writes grace notes before their note', () => {
   expect(notes.slice(0, 2).every((n) => !n.querySelector('duration'))).toBe(true);
 });
 
-test.todo('round trip keeps tuplets, graces and meters');
+// The round trip is tested with the reader, in readMusicXml.test.ts.
