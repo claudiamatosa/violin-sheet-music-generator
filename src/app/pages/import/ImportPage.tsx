@@ -22,15 +22,23 @@ const RECENT = 2;
 export function ImportPage() {
   const t = useT();
   const songs = useSongs();
-  const { process, canRunFast, problem: latest } = useProjectStore();
+  const { process, speed, problem: latest } = useProjectStore();
   // A recording chosen in a browser without WebGPU, waiting for the person to decide.
   const [slowFile, setSlowFile] = useState<File>();
+  // A recording chosen in a browser that can't make scores at all.
+  const [refused, setRefused] = useState(false);
   // A missing song is explained on the songs page.
-  const problem = latest?.reason === 'song-not-found' ? undefined : latest;
+  const problem = refused
+    ? { reason: 'unsupported' as const, retry: undefined }
+    : latest?.reason === 'song-not-found'
+      ? undefined
+      : latest;
   const retry = problem?.retry;
   const importFile = async (file: File) => {
-    if (isAudioFile(file.name) && !(await canRunFast())) return setSlowFile(file);
-    setSlowFile(undefined);
+    const pace = isAudioFile(file.name) ? await speed() : 'fast';
+    setRefused(pace === 'none');
+    setSlowFile(pace === 'slow' ? file : undefined);
+    if (pace !== 'fast') return;
     void process(fromFile(file));
   };
   const makeSlowly = (file: File) => {

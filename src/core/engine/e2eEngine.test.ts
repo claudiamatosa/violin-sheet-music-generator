@@ -41,7 +41,7 @@ test('stops when cancelled', async () => {
 
 test('can pretend there is no WebGPU', async () => {
   history.replaceState(null, '', '?gpu=none');
-  expect(await e2eEngine.canRunFast()).toBe(false);
+  expect(await e2eEngine.speed()).toBe('slow');
   const refused = expect(e2eEngine.analyse(audio, () => {}, new AbortController().signal)).rejects.toMatchObject({
     reason: 'unsupported',
   });
@@ -51,5 +51,8 @@ test('can pretend there is no WebGPU', async () => {
   await vi.runAllTimersAsync();
   await expect(allowed).resolves.toMatchObject({ grid: { bpm: 120 } });
   history.replaceState(null, '', '/');
-  expect(await e2eEngine.canRunFast()).toBe(true);
+  expect(await e2eEngine.speed()).toBe('fast');
+  history.replaceState(null, '', '?gpu=none&wasm=none');
+  expect(await e2eEngine.speed()).toBe('none');
+  history.replaceState(null, '', '/');
 });

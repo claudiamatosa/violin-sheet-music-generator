@@ -1,6 +1,7 @@
 import { createContext, use } from 'react';
 import { useOutletContext } from 'react-router';
 import type { Stereo } from '@/core/audio/types';
+import type { Speed } from '@/core/engine/hardware';
 import type { FailureReason, LogEntry, Progress } from '@/core/engine/types';
 import type { Performance } from '@/core/score/performance';
 import type { Score } from '@/core/score/types';
@@ -51,8 +52,8 @@ export interface ProjectStore {
   /** Saved songs, latest first, once they have been read. */
   songs?: SavedSong[];
   process: (source: Source) => Promise<void>;
-  /** Whether scores can be made at the usual speed, on the graphics card. */
-  canRunFast: () => Promise<boolean>;
+  /** How scores can be made here: on the graphics card, only on the processor, or not at all. */
+  speed: () => Promise<Speed>;
   openFile: (file: File) => Promise<void>;
   openSong: (id: string) => Promise<void>;
   readSongs: () => Promise<void>;

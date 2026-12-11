@@ -1,10 +1,10 @@
-import { hasWebGpu } from './hardware';
+import { speedOf } from './hardware';
 import { type Engine, EngineError } from './types';
 import type { Reply, Request } from './worker';
 
 /** Runs the models in a worker, so the page stays responsive and cancelling is immediate. */
 export const browserEngine: Engine = {
-  canRunFast: () => hasWebGpu(navigator.gpu),
+  speed: () => speedOf(navigator.gpu, globalThis),
   analyse: (audio, onUpdate, signal, options = {}) =>
     new Promise((resolve, reject) => {
       const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });

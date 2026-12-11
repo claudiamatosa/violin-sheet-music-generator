@@ -62,7 +62,7 @@ function setUp(library = fakeLibrary()) {
       Object.assign(engine, { update, finish, fail, signal, options });
       signal.addEventListener('abort', () => fail(signal.reason));
     });
-  const engineLike: Engine = { canRunFast: async () => false, analyse };
+  const engineLike: Engine = { speed: async () => 'slow', analyse };
   let store!: ProjectStore;
   const Page = () => {
     store = useProjectStore();
@@ -147,7 +147,7 @@ test.each([
 
 test('keeps the slow way when trying again', async () => {
   const { engine, store } = setUp();
-  expect(await store().canRunFast()).toBe(false);
+  expect(await store().speed()).toBe('slow');
   const slow = { ...source, allowSlow: true };
   await act(async () => void store().process(slow));
   expect(engine.options).toEqual({ allowSlow: true });

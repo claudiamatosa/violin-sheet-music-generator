@@ -33,6 +33,7 @@ npm test             # every module and component on its own
 npm run coverage     # the same, showing what isn't tested
 npm run e2e          # every flow in a browser, with a stand-in for the models
 SONG=song.mp3 npm run e2e:real   # one real song through the real models, in Chrome
+SONG=song.mp3 npm run e2e:real-slow   # the same without WebGPU, on the processor
 ```
 
 The first end-to-end run needs `npx playwright install chromium-headless-shell firefox webkit`. Every flow runs in Chrome at desktop, tablet and phone sizes, and the main ones in Firefox and WebKit (Safari) too. A test also fails if the page reports an error nobody expected.

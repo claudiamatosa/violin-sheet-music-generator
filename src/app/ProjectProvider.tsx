@@ -189,7 +189,7 @@ export function ProjectProvider({
     saving,
     songs,
     process,
-    canRunFast: () => engine.canRunFast(),
+    speed: () => engine.speed(),
     openFile,
     openSong,
     readSongs,

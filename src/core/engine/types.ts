@@ -1,5 +1,6 @@
 import type { Stereo } from '@/core/audio/types';
 import type { BeatGrid, SungNote } from '@/core/score/types';
+import type { Speed } from './hardware';
 
 export const STEPS = ['tools', 'separate', 'notes', 'score'] as const;
 export type Step = (typeof STEPS)[number];
@@ -57,8 +58,8 @@ export interface AnalyseOptions {
 }
 
 export interface Engine {
-  /** Whether scores can be made at the usual speed, on the graphics card. */
-  canRunFast(): Promise<boolean>;
+  /** How scores can be made here: on the graphics card, only on the processor, or not at all. */
+  speed(): Promise<Speed>;
   analyse(
     audio: Stereo,
     onUpdate: (update: Update) => void,

@@ -46,7 +46,7 @@ test('asks for another song when the same one would fail again', async () => {
   expect(store.process).toHaveBeenCalledOnce();
 });
 
-const slowly = { canRunFast: vi.fn(async () => false) };
+const slowly = { speed: vi.fn(async () => 'slow' as const) };
 const SLOW_TEXT =
   'Turning on WebGPU in the settings of your browser will make the creation of the score faster. If not, you can still proceed, but it will be considerably slower.';
 
@@ -88,4 +88,14 @@ test('starts at once with WebGPU', async () => {
   const { user, store } = renderInApp(<ImportPage />);
   await user.upload(screen.getByLabelText('Choose a file'), file);
   expect(store.process).toHaveBeenCalledExactlyOnceWith(expect.not.objectContaining({ allowSlow: true }));
+});
+
+test('says when scores can’t be made in this browser at all', async () => {
+  const { user, store } = renderInApp(<ImportPage />, { speed: vi.fn(async () => 'none' as const) });
+  await user.upload(screen.getByLabelText('Choose a file'), file);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Scores can’t be made in this browser');
+  expect(screen.queryByRole('button', { name: 'Make it anyway' })).not.toBeInTheDocument();
+  expect(store.process).not.toHaveBeenCalled();
+  await user.upload(screen.getByLabelText('Choose another file'), new File(['<score-partwise/>'], 'tune.musicxml'));
+  expect(store.process).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ fileName: 'tune.musicxml' }));
 });

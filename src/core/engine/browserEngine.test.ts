@@ -70,9 +70,10 @@ test('sends allowSlow to the worker', () => {
   expect(worker.postMessage).toHaveBeenCalledWith(expect.objectContaining({ allowSlow: true }));
 });
 
-test('can run fast only with a WebGPU adapter', async () => {
+test('runs fast only with a WebGPU adapter', async () => {
+  vi.stubGlobal('Worker', FakeWorker);
   vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => ({}) } });
-  expect(await browserEngine.canRunFast()).toBe(true);
+  expect(await browserEngine.speed()).toBe('fast');
   vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => null } });
-  expect(await browserEngine.canRunFast()).toBe(false);
+  expect(await browserEngine.speed()).toBe('slow');
 });

@@ -34,3 +34,17 @@ test('makes a score with the real audio models @real', async ({ page }) => {
   await page.locator('.vf-note').first().waitFor();
   await page.screenshot({ path: test.info().outputPath('edit.png') });
 });
+
+// Without WebGPU, as on Brave or Firefox on Linux: after the warning, the same models run on the processor.
+test('makes a score without WebGPU, after the warning @real @slow', async ({ page }) => {
+  test.setTimeout(90 * 60_000);
+  page.on('console', (message) => message.type() === 'error' && console.log(message.text()));
+  await page.goto('/?engine=real');
+  await page.getByLabel('Choose a file').setInputFiles(process.env.SONG!);
+  await expect(page.getByRole('alert')).toContainText('Making the score here will be slow');
+  await page.getByRole('button', { name: 'Make it anyway' }).click();
+  await expect(page.getByText('This may take a long time')).toBeVisible({ timeout: 10 * 60_000 });
+  await expect(page.getByText('Ready to export').or(page.getByRole('alert'))).toBeVisible({ timeout: 85 * 60_000 });
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(page.workers()).toHaveLength(0);
+});

@@ -9,7 +9,7 @@ import { ImportPage } from './pages/import/ImportPage';
 import { createRouter } from './router';
 
 vi.mock('./pages/import/ImportPage', () => ({ ImportPage: vi.fn(() => 'Import page') }));
-const engine: Engine = { canRunFast: async () => true, analyse: () => new Promise(() => {}) };
+const engine: Engine = { speed: async () => 'fast', analyse: () => new Promise(() => {}) };
 const library = { list: async () => [], open: async () => undefined } as unknown as Library;
 const visit = (hash: string) => {
   // Setting location.hash would also announce the change later, and draw the page a second time.

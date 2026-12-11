@@ -48,7 +48,7 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
 };
 
 async function analyse({ audio, pitchModelUrl, allowSlow }: Request): Promise<Analysis> {
-  // Separation falls back to WebAssembly by itself; the beat model is told where it may run.
+  // Separation falls back to WebAssembly by itself; the beat model runs on the providers from beatProviders.
   const providers = beatProviders(await hasWebGpu(navigator.gpu), allowSlow);
   report('tools', 0);
   const { separation, beats } = MODELS;

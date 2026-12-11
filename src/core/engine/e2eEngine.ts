@@ -12,10 +12,11 @@ const LOG: Record<Step, LogEntry> = {
  * Only the e2e build includes it.
  */
 const hasNoGpu = () => new URLSearchParams(location.search).get('gpu') === 'none';
+const hasNoWasm = () => new URLSearchParams(location.search).get('wasm') === 'none';
 
 export const e2eEngine: Engine = {
-  // ?gpu=none stands for a browser without WebGPU.
-  canRunFast: async () => !hasNoGpu(),
+  // ?gpu=none stands for a browser without WebGPU, and ?wasm=none for one without WebAssembly as well.
+  speed: async () => (hasNoWasm() ? 'none' : hasNoGpu() ? 'slow' : 'fast'),
   async analyse(audio, onUpdate, signal, options = {}) {
     if (hasNoGpu() && !options.allowSlow) throw new EngineError('unsupported');
     const scenario = new URLSearchParams(location.search).get('engine') ?? 'ok';
