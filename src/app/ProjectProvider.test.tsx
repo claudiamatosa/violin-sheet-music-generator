@@ -55,13 +55,14 @@ function setUp(library = fakeLibrary()) {
     finish: (a: Analysis) => void;
     fail: (e: Error) => void;
     signal: AbortSignal;
+    options?: { allowSlow?: boolean };
   };
-  const analyse: Engine['analyse'] = (_audio, update, signal) =>
+  const analyse: Engine['analyse'] = (_audio, update, signal, options) =>
     new Promise((finish, fail) => {
-      Object.assign(engine, { update, finish, fail, signal });
+      Object.assign(engine, { update, finish, fail, signal, options });
       signal.addEventListener('abort', () => fail(signal.reason));
     });
-  const engineLike = { analyse };
+  const engineLike: Engine = { speed: async () => 'slow', analyse };
   let store!: ProjectStore;
   const Page = () => {
     store = useProjectStore();
@@ -142,6 +143,17 @@ test.each([
   expect(path()).toBe('/');
   expect(store().job).toBeUndefined();
   expect(store().problem).toEqual({ reason, retry: canRetry ? source : undefined });
+});
+
+test('keeps the slow way when trying again', async () => {
+  const { engine, store } = setUp();
+  expect(await store().speed()).toBe('slow');
+  const slow = { ...source, allowSlow: true };
+  await act(async () => void store().process(slow));
+  expect(engine.options).toEqual({ allowSlow: true });
+  await act(async () => engine.fail(new EngineError('download')));
+  expect(store().problem).toEqual({ reason: 'download', retry: slow });
+  expect(store().problem?.retry?.allowSlow).toBe(true);
 });
 
 test('says when the song itself cannot be read', async () => {

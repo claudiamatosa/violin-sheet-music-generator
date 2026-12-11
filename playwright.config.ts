@@ -39,9 +39,26 @@ export default defineConfig({
       testMatch: /(edit\w*|import|navigation|practice|review|songs)\.spec/,
       grepInvert: /@real|@chrome/,
     })),
-    // Downloads about 260 MB and needs a graphics chip: npm run e2e:real
+    // Downloads about 260 MB. 'real' needs a graphics chip; 'real-slow' runs without one: npm run e2e:real
     ...(process.env.REAL_MODELS
-      ? [{ name: 'real', use: { ...devices['Desktop Chrome'], channel: 'chrome', headless: false }, grep: /@real/ }]
+      ? [
+          {
+            name: 'real',
+            use: { ...devices['Desktop Chrome'], channel: 'chrome', headless: false },
+            grep: /@real/,
+            grepInvert: /@slow/,
+          },
+          // As on a Linux browser without WebGPU: the models run on the processor.
+          {
+            name: 'real-slow',
+            use: {
+              ...devices['Desktop Chrome'],
+              channel: 'chrome',
+              launchOptions: { args: ['--disable-features=WebGPU', '--disable-gpu'] },
+            },
+            grep: /@slow/,
+          },
+        ]
       : []),
   ],
   webServer: {

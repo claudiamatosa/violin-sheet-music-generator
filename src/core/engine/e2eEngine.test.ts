@@ -38,3 +38,21 @@ test('stops when cancelled', async () => {
   await vi.runAllTimersAsync();
   await stopped;
 });
+
+test('can pretend there is no WebGPU', async () => {
+  history.replaceState(null, '', '?gpu=none');
+  expect(await e2eEngine.speed()).toBe('slow');
+  const refused = expect(e2eEngine.analyse(audio, () => {}, new AbortController().signal)).rejects.toMatchObject({
+    reason: 'unsupported',
+  });
+  await vi.runAllTimersAsync();
+  await refused;
+  const allowed = e2eEngine.analyse(audio, () => {}, new AbortController().signal, { allowSlow: true });
+  await vi.runAllTimersAsync();
+  await expect(allowed).resolves.toMatchObject({ grid: { bpm: 120 } });
+  history.replaceState(null, '', '/');
+  expect(await e2eEngine.speed()).toBe('fast');
+  history.replaceState(null, '', '?gpu=none&wasm=none');
+  expect(await e2eEngine.speed()).toBe('none');
+  history.replaceState(null, '', '/');
+});

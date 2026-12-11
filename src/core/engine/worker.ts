@@ -8,6 +8,7 @@ import { buildBeatGrid } from '@/core/score/beats';
 import { cleanMelody, singleLine } from '@/core/score/melody';
 import type { BeatGrid, SungNote } from '@/core/score/types';
 import { detectBeats } from './beatModel';
+import { beatProviders, hasWebGpu } from './hardware';
 import { MODELS, prepareModel, removeOldModels } from './models';
 import { halveSampleRate, toMono } from './signal';
 import { type Analysis, EngineError, type FailureReason, type LogEntry, type Step, type Update } from './types';
@@ -15,6 +16,8 @@ import { type Analysis, EngineError, type FailureReason, type LogEntry, type Ste
 export interface Request {
   audio: Stereo;
   pitchModelUrl: string;
+  /** Run on the processor when there is no graphics card: the person chose to wait. */
+  allowSlow: boolean;
 }
 export type Reply =
   | { type: 'update'; update: Update }
@@ -44,8 +47,9 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
   }
 };
 
-async function analyse({ audio, pitchModelUrl }: Request): Promise<Analysis> {
-  if (!(await navigator.gpu?.requestAdapter())) throw new EngineError('unsupported');
+async function analyse({ audio, pitchModelUrl, allowSlow }: Request): Promise<Analysis> {
+  // Separation falls back to WebAssembly by itself; the beat model runs on the providers from beatProviders.
+  const providers = beatProviders(await hasWebGpu(navigator.gpu), allowSlow);
   report('tools', 0);
   const { separation, beats } = MODELS;
   const total = separation.bytes + beats.bytes;
@@ -64,7 +68,7 @@ async function analyse({ audio, pitchModelUrl }: Request): Promise<Analysis> {
   report('notes', 1, { id: 'log.notes', values: { found: melody.length, tidied } });
 
   report('score', 0);
-  const grid = await findBeats(audio, readBeats);
+  const grid = await findBeats(audio, readBeats, providers);
   report('score', 1, { id: 'log.beat', values: { bpm: Math.round(grid.bpm), beats: grid.beatsPerBar } });
   return { melody, grid, backing };
 }
@@ -113,8 +117,12 @@ async function findMelody(vocals: Float32Array, modelUrl: string): Promise<{ mel
   return { melody, tidied: line.length - melody.length };
 }
 
-async function findBeats({ left, right }: Stereo, readModel: () => Promise<ArrayBuffer>): Promise<BeatGrid> {
-  const session = await ort.InferenceSession.create(await readModel(), { executionProviders: ['webgpu'] });
+async function findBeats(
+  { left, right }: Stereo,
+  readModel: () => Promise<ArrayBuffer>,
+  executionProviders: ('webgpu' | 'wasm')[],
+): Promise<BeatGrid> {
+  const session = await ort.InferenceSession.create(await readModel(), { executionProviders });
   const tensor = (data: Float32Array, dims: number[]) => new ort.Tensor('float32', data, dims);
   const { beats, downbeats } = await detectBeats(halveSampleRate(toMono(left, right)), session, tensor);
   await session.release();

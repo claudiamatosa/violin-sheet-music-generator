@@ -1,5 +1,6 @@
 import type { Stereo } from '@/core/audio/types';
 import type { BeatGrid, SungNote } from '@/core/score/types';
+import type { Speed } from './hardware';
 
 export const STEPS = ['tools', 'separate', 'notes', 'score'] as const;
 export type Step = (typeof STEPS)[number];
@@ -50,6 +51,19 @@ export class EngineError extends Error {
   }
 }
 
+/** How a score may be made. */
+export interface AnalyseOptions {
+  /** The person chose to wait for the processor when there is no graphics card. */
+  allowSlow?: boolean;
+}
+
 export interface Engine {
-  analyse(audio: Stereo, onUpdate: (update: Update) => void, signal: AbortSignal): Promise<Analysis>;
+  /** How scores can be made here: on the graphics card, only on the processor, or not at all. */
+  speed(): Promise<Speed>;
+  analyse(
+    audio: Stereo,
+    onUpdate: (update: Update) => void,
+    signal: AbortSignal,
+    options?: AnalyseOptions,
+  ): Promise<Analysis>;
 }

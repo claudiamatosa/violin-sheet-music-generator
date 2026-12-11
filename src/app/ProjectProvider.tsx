@@ -121,7 +121,7 @@ export function ProjectProvider({
         setJob((job) => job && { ...job, progress, log: log ? [...job.log, log] : job.log });
       };
       setJob((job) => job && { ...job, seconds: duration, log: [opened] });
-      const analysis = await engine.analyse(original, onUpdate, signal);
+      const analysis = await engine.analyse(original, onUpdate, signal, { allowSlow: source.allowSlow });
       signal.throwIfAborted();
       const { title, fileName } = source;
       const id = crypto.randomUUID();
@@ -189,6 +189,7 @@ export function ProjectProvider({
     saving,
     songs,
     process,
+    speed: () => engine.speed(),
     openFile,
     openSong,
     readSongs,

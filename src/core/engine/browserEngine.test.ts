@@ -12,10 +12,10 @@ class FakeWorker {
   }
 }
 const audio = { left: new Float32Array(1), right: new Float32Array(1) };
-const start = (signal = new AbortController().signal) => {
+const start = (signal = new AbortController().signal, options?: { allowSlow?: boolean }) => {
   vi.stubGlobal('Worker', FakeWorker);
   const updates: unknown[] = [];
-  const result = browserEngine.analyse(audio, (u) => updates.push(u), signal);
+  const result = browserEngine.analyse(audio, (u) => updates.push(u), signal, options);
   return { result, updates, worker: FakeWorker.last };
 };
 afterEach(() => vi.unstubAllGlobals());
@@ -48,6 +48,7 @@ test('hands over the song and returns what the worker found', async () => {
   expect(worker.postMessage).toHaveBeenCalledWith({
     audio,
     pitchModelUrl: expect.stringContaining('basic-pitch/model.json'),
+    allowSlow: false,
   });
   const analysis = { melody: [], grid: {}, backing: audio };
   worker.onmessage!({ data: { type: 'done', analysis } });
@@ -62,4 +63,17 @@ test('lets go of a finished worker, even if the signal is used later', async () 
   await result;
   controller.abort();
   expect(worker.terminate).toHaveBeenCalledOnce();
+});
+
+test('sends allowSlow to the worker', () => {
+  const { worker } = start(new AbortController().signal, { allowSlow: true });
+  expect(worker.postMessage).toHaveBeenCalledWith(expect.objectContaining({ allowSlow: true }));
+});
+
+test('runs fast only with a WebGPU adapter', async () => {
+  vi.stubGlobal('Worker', FakeWorker);
+  vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => ({}) } });
+  expect(await browserEngine.speed()).toBe('fast');
+  vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => null } });
+  expect(await browserEngine.speed()).toBe('slow');
 });
