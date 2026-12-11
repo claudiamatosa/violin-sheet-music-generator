@@ -24,7 +24,7 @@
 - Nothing starts the slow way without "Make it anyway".
 - The page may only contact itself; no new requests.
 - Every component has a story; new screens join `e2e/quality.spec.ts`; targets 44 px with `pointer: coarse`.
-- Before each commit: `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run e2e`, all exit 0.
+- Before each push (and before committing a very large change): `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run e2e`, all exit 0 (AGENTS.md, changed 11 December).
 
 ## Review Focus
 

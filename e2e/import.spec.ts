@@ -1,4 +1,4 @@
-import { chooseFile, fixture, openApp } from './helpers';
+import { chooseFile, fixture, openApp, openWithoutGpu } from './helpers';
 import { expect, test } from './test';
 
 test('turns an MP3 into a score and backing track', async ({ page }) => {
@@ -116,4 +116,13 @@ test('refuses a recording longer than ten minutes', { tag: '@chrome' }, async ({
   wav.writeUInt32LE(wav.length - 44, 40);
   await page.getByLabel('Choose a file').setInputFiles({ name: 'long.wav', mimeType: 'audio/wav', buffer: wav });
   await expect(page.getByRole('alert')).toContainText('That recording is too long');
+});
+
+test('makes a score slowly after the warning', async ({ page }) => {
+  await openWithoutGpu(page, 'slow');
+  await chooseFile(page);
+  await expect(page.getByRole('alert')).toContainText('Making the score here will be slow');
+  await page.getByRole('button', { name: 'Make it anyway' }).click();
+  await expect(page.getByText('This may take a long time')).toBeVisible();
+  await expect(page.getByText('Ready to export')).toBeVisible();
 });

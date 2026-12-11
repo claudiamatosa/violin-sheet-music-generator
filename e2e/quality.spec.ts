@@ -1,5 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
-import { chooseFile, openApp, reachEditor, reachPractice, reachReview, reachSheetReview, toSongs } from './helpers';
+import {
+  chooseFile,
+  openApp,
+  openWithoutGpu,
+  reachEditor,
+  reachPractice,
+  reachReview,
+  reachSheetReview,
+  toSongs,
+} from './helpers';
 import { expect, type Page, test } from './test';
 
 /** Off by default in axe, even when asked for WCAG's highest level. */
@@ -20,6 +29,11 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await openApp(page, 'slow');
     await chooseFile(page);
     await page.getByRole('progressbar').waitFor();
+  },
+  'slow browser': async (page) => {
+    await openWithoutGpu(page);
+    await chooseFile(page);
+    await page.getByRole('button', { name: 'Make it anyway' }).waitFor();
   },
   error: async (page) => {
     await openApp(page, 'no-melody');

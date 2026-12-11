@@ -13,6 +13,18 @@ export const FirstVisit: StoryObj = {
     />
   ),
 };
+export const Slow: StoryObj = {
+  render: () => (
+    <ProcessingPanel
+      details="northbound.mp3 · 3:18"
+      seconds={198}
+      progress={{ step: 'separate', fraction: 0.2 }}
+      log={[{ id: 'log.opened', values: { name: 'northbound.mp3', time: '3:18' } }, { id: 'log.tools' }]}
+      onCancel={() => {}}
+      slow
+    />
+  ),
+};
 export const FindingNotes: StoryObj = {
   render: () => (
     <ProcessingPanel

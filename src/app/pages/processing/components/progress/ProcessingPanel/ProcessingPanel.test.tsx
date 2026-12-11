@@ -36,3 +36,17 @@ test('warns about the download only while it may be happening', () => {
   renderInApp(panel('notes'));
   expect(screen.getByText('Usually takes a minute or two')).toBeInTheDocument();
 });
+
+test('says it may take a long time when slow', () => {
+  renderInApp(
+    <ProcessingPanel
+      details="song.mp3"
+      progress={{ step: 'separate', fraction: 0.5 }}
+      log={[]}
+      onCancel={() => {}}
+      slow
+    />,
+  );
+  expect(screen.getByText('This may take a long time')).toBeInTheDocument();
+  expect(screen.queryByText('Usually takes a minute or two')).not.toBeInTheDocument();
+});

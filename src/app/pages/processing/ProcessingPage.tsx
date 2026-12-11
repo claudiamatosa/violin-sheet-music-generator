@@ -30,6 +30,7 @@ export function ProcessingPage() {
           progress={progress}
           seconds={seconds}
           log={log}
+          slow={source.allowSlow}
           onCancel={() => void navigate(PATHS.import, { replace: true })}
         />
         <OutputOverview>

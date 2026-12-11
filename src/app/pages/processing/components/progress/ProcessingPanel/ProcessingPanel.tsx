@@ -15,9 +15,11 @@ interface ProcessingPanelProps {
   seconds?: number;
   log: LogEntry[];
   onCancel: () => void;
+  /** Made on the processor, without WebGPU. */
+  slow?: boolean;
 }
 
-export function ProcessingPanel({ details, progress, seconds = 0, log, onCancel }: ProcessingPanelProps) {
+export function ProcessingPanel({ details, progress, seconds = 0, log, onCancel, slow = false }: ProcessingPanelProps) {
   const t = useT();
   const current = STEPS.indexOf(progress.step);
   const percent = overallProgress(progress);
@@ -30,7 +32,7 @@ export function ProcessingPanel({ details, progress, seconds = 0, log, onCancel 
       <div className="processing__overall">
         <ProgressBar label={t('processing.overall')} percent={percent} />
         <p>
-          <span>{t(current === 0 ? 'processing.firstVisit' : 'processing.wait')}</span>
+          <span>{t(current === 0 ? 'processing.firstVisit' : slow ? 'processing.slow' : 'processing.wait')}</span>
           <strong>
             <FormattedNumber value={percent / 100} style="percent" />
           </strong>

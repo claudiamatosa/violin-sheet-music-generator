@@ -15,8 +15,7 @@ test('works in a folder, as on GitHub Pages', async ({ page, baseURL }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-test('starts the real audio worker, which says when a computer cannot run it', async ({ page }) => {
-  // Without a graphics chip the worker stops before downloading anything.
+test('starts the real audio worker without a graphics card, once the person chooses to wait', async ({ page }) => {
   await page.context().addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
   const models: string[] = [];
   await page.context().route('**/huggingface.co/**', (route) => {
@@ -25,9 +24,13 @@ test('starts the real audio worker, which says when a computer cannot run it', a
   });
   await page.goto('/?engine=real');
   await chooseFile(page);
-  await expect(page.getByRole('alert')).toContainText(
-    /Scores can’t be made in this browser|The audio tools didn’t download/,
-  );
+  // Nothing starts, and nothing is downloaded, before the person decides.
+  await expect(page.getByRole('alert')).toContainText('Making the score here will be slow');
+  expect(models).toEqual([]);
+  await page.getByRole('button', { name: 'Make it anyway' }).click();
+  // The worker then goes on without WebGPU, as far as the download, which this test blocks.
+  await expect(page.getByRole('alert')).toContainText('The audio tools didn’t download');
+  expect(models.length).toBeGreaterThan(0);
 });
 
 test.describe('when a new version has replaced the files of an open tab', () => {

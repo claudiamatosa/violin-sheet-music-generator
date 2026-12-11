@@ -10,6 +10,8 @@ export interface Source {
   title: string;
   fileName: string;
   load: (signal: AbortSignal) => Promise<ArrayBuffer>;
+  /** The person chose to make the score on the processor, without WebGPU. */
+  allowSlow?: boolean;
 }
 
 /** For the `accept` attribute of a file input: recordings and sheet music. */

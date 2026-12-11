@@ -7,6 +7,8 @@ export const fixture = (name: string) => `e2e/fixtures/${name}`;
 export type Scenario = 'ok' | 'slow' | 'unsupported' | 'download' | 'no-melody' | 'no-beat' | 'failed';
 
 export const openApp = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}`);
+/** Opens the app as a browser without WebGPU would see it. */
+export const openWithoutGpu = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}&gpu=none`);
 
 export const chooseFile = (page: Page, name = 'northbound.mp3') =>
   page.getByLabel('Choose a file').setInputFiles(fixture(name));

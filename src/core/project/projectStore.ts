@@ -51,6 +51,8 @@ export interface ProjectStore {
   /** Saved songs, latest first, once they have been read. */
   songs?: SavedSong[];
   process: (source: Source) => Promise<void>;
+  /** Whether scores can be made at the usual speed, on the graphics card. */
+  canRunFast: () => Promise<boolean>;
   openFile: (file: File) => Promise<void>;
   openSong: (id: string) => Promise<void>;
   readSongs: () => Promise<void>;
