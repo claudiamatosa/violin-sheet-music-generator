@@ -74,4 +74,6 @@ A recording takes about 20 MB a minute in memory for each copy, and the audio mo
 
 ## Before finishing
 
-Always write unit tests and end to end tests for all logic and components. Put unit tests beside the file they cover, using the helpers in `src/test`. Cover new flows and their error states in `e2e`, importing `test` from `e2e/test.ts`, which fails on unexpected page errors. Then run `npm run format`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run e2e`. Put temporary files in `.tmp`, which git ignores. Commit only if every one of them succeeds: check their exit codes, not just their output. Pushing to `main` deploys the app.
+Always write unit tests and end to end tests for all logic and components. Put unit tests beside the file they cover, using the helpers in `src/test`. Cover new flows and their error states in `e2e`, importing `test` from `e2e/test.ts`, which fails on unexpected page errors. Put temporary files in `.tmp`, which git ignores.
+
+Before every push, run `npm run format`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run e2e`, and push only if every one of them succeeds: check their exit codes, not just their output. Commits in between don't need the whole run, but a very large change does: run them all before committing it. Pushing to `main` deploys the app.
