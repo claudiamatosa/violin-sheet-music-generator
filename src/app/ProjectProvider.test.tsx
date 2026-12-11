@@ -61,7 +61,7 @@ function setUp(library = fakeLibrary()) {
       Object.assign(engine, { update, finish, fail, signal });
       signal.addEventListener('abort', () => fail(signal.reason));
     });
-  const engineLike = { analyse };
+  const engineLike: Engine = { canRunFast: async () => true, analyse };
   let store!: ProjectStore;
   const Page = () => {
     store = useProjectStore();

@@ -1,9 +1,11 @@
+import { hasWebGpu } from './hardware';
 import { type Engine, EngineError } from './types';
 import type { Reply, Request } from './worker';
 
 /** Runs the models in a worker, so the page stays responsive and cancelling is immediate. */
 export const browserEngine: Engine = {
-  analyse: (audio, onUpdate, signal) =>
+  canRunFast: () => hasWebGpu(navigator.gpu),
+  analyse: (audio, onUpdate, signal, options = {}) =>
     new Promise((resolve, reject) => {
       const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
       // Stopping the worker is what gives back the models' memory, so every ending goes through here.
@@ -27,6 +29,6 @@ export const browserEngine: Engine = {
         else reject(new EngineError(data.reason, data.detail));
       };
       const pitchModelUrl = new URL('runtime/basic-pitch/model.json', document.baseURI).href;
-      worker.postMessage({ audio, pitchModelUrl } satisfies Request);
+      worker.postMessage({ audio, pitchModelUrl, allowSlow: options.allowSlow ?? false } satisfies Request);
     }),
 };

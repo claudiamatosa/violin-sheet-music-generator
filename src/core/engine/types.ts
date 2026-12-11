@@ -50,6 +50,19 @@ export class EngineError extends Error {
   }
 }
 
+/** How a score may be made. */
+export interface AnalyseOptions {
+  /** The person chose to wait for the processor when there is no graphics card. */
+  allowSlow?: boolean;
+}
+
 export interface Engine {
-  analyse(audio: Stereo, onUpdate: (update: Update) => void, signal: AbortSignal): Promise<Analysis>;
+  /** Whether scores can be made at the usual speed, on the graphics card. */
+  canRunFast(): Promise<boolean>;
+  analyse(
+    audio: Stereo,
+    onUpdate: (update: Update) => void,
+    signal: AbortSignal,
+    options?: AnalyseOptions,
+  ): Promise<Analysis>;
 }
