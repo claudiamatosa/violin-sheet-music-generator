@@ -119,6 +119,25 @@ test('reads several pictures of pages as one piece', async ({ page }) => {
   await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
 });
 
+test('explains a page that was closed while reading, once', async ({ page }) => {
+  const note = () => page.evaluate(() => sessionStorage.getItem('making-a-score'));
+  await openForSheet(page, 'slow');
+  await chooseFile(page, 'two-pages.pdf');
+  await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
+  const left = await note();
+  expect(left).not.toBeNull();
+  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
+  expect(await note()).toBeNull();
+
+  // A phone that runs out of memory closes the page without warning it, so the note stays.
+  await page.evaluate((value) => sessionStorage.setItem('making-a-score', value!), left);
+  await openForSheet(page, 'slow');
+  await expect(page.getByRole('alert')).toContainText('The page closed before your score was ready');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('stops reading when cancelled', async ({ page }) => {
   await openForSheet(page, 'slow');
   await chooseFile(page, 'two-pages.pdf');

@@ -45,6 +45,7 @@ export type FailureReason =
   | 'sound'
   | 'reading-download'
   | 'too-large'
+  | 'closed'
   | 'failed';
 
 export class EngineError extends Error {

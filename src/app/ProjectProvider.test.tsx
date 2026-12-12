@@ -428,6 +428,23 @@ const pdf = (): Source => ({
 });
 const odeXml = () => new TextDecoder().decode(odeToJoy());
 
+test('explains a page that was closed while a score was being made', async () => {
+  sessionStorage.setItem('making-a-score', 'yes');
+  const { store } = setUp();
+  expect(store().problem?.reason).toBe('closed');
+  // Reloading now is no longer a surprise.
+  expect(sessionStorage).toHaveLength(0);
+});
+
+test('notes that a score is being made, until it is done', async () => {
+  const { begin, engine, store } = setUp();
+  expect(store().problem).toBeUndefined();
+  await begin();
+  expect(sessionStorage).toHaveLength(1);
+  await act(async () => engine.fail(new EngineError('no-melody')));
+  expect(sessionStorage).toHaveLength(0);
+});
+
 test('reads a PDF on the reading screen, then opens it on review', async () => {
   const { store, path, reading } = setUp();
   await act(async () => void store().process(pdf()));

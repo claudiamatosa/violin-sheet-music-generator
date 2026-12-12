@@ -28,6 +28,7 @@ import {
 import { sheetSong } from '@/core/project/sheetSong';
 import { isPicturedMusic, type Source } from '@/core/project/sources';
 import type { PracticeSettings, Project } from '@/core/project/types';
+import { forgetUnfinished, noteUnfinished, wasClosedMidway } from '@/core/project/unfinished';
 import { useAutosave } from '@/core/project/useAutosave';
 import { useShrinking } from '@/core/project/useShrinking';
 import { toMusicXml } from '@/core/score/musicxml';
@@ -58,7 +59,9 @@ export function ProjectProvider({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [job, setJob] = useState<Job>();
-  const [problem, setProblem] = useState<Problem>();
+  const [problem, setProblem] = useState<Problem | undefined>(() =>
+    wasClosedMidway() ? { reason: 'closed' } : undefined,
+  );
   // A song read from pictures that may be hard to read, until the person decides.
   const [hardToRead, setHardToRead] = useState<{ fileName: string; song: Project }>();
   const [project, setProject] = useState<Project>();
@@ -75,6 +78,11 @@ export function ProjectProvider({
     running.current?.abort();
     running.current = null;
   }, [pathname]);
+
+  // Explained now, so a reload starts afresh.
+  useEffect(forgetUnfinished, []);
+  const isWorking = Boolean(job);
+  useEffect(() => (isWorking ? noteUnfinished() : undefined), [isWorking]);
 
   const page = useRef(pathname);
   useEffect(() => {
