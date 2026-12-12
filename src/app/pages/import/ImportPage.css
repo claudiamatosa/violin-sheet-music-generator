@@ -19,6 +19,12 @@
   font-size: 1.1875rem;
 }
 
+.source > header .badge {
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
 .next-step {
   display: flex;
   align-items: center;
