@@ -231,12 +231,33 @@ test('rewrites the score for a new difficulty, but not for other settings', asyn
 
 test('saves the open song to the computer', async () => {
   const { store } = setUp(fakeLibrary(sampleProject()));
-  store().saveFile();
+  await act(async () => store().saveFile());
   expect(download).not.toHaveBeenCalled();
   await act(() => store().openSong('winter'));
-  store().saveFile();
+  await act(async () => store().saveFile());
   expect(download).toHaveBeenCalledWith('winter-song.counterpoint', expect.any(Blob));
-  expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project);
+  expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project, undefined);
+});
+
+test('saves the recordings to the computer as the browser keeps them', async () => {
+  const library = fakeLibrary(sampleProject());
+  const { store } = setUp(library);
+  await act(() => store().openSong('winter'));
+  const sounds = { original: new ArrayBuffer(3) };
+  library.sounds.mockResolvedValue(sounds);
+  await act(async () => store().saveFile());
+  expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project, sounds);
+});
+
+test('still saves the song to the computer when the storage of the browser is blocked', async () => {
+  const library = fakeLibrary(sampleProject());
+  const { store } = setUp(library);
+  await act(() => store().openSong('winter'));
+  library.sounds.mockRejectedValue(new Error('blocked'));
+  vi.mocked(download).mockClear();
+  await act(async () => store().saveFile());
+  expect(download).toHaveBeenCalledOnce();
+  expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project, undefined);
 });
 
 test('opens a saved song without saving it again', async () => {

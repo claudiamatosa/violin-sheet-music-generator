@@ -1,7 +1,9 @@
 // @vitest-environment node
 
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { opusHeader, writeOgg } from '@/core/audio/ogg';
+import { encodeWav } from '@/core/audio/wav';
 import { mixedMeters, sheetProject } from '@/test/projects';
 import { openPracticeFile, savePracticeFile } from './practiceFile';
 import { sheetSong } from './sheetSong';
@@ -139,17 +141,25 @@ test('opens version 3 sheet music files, with their changes, in ticks', async ()
   expect(opened.edits?.Beginner?.present?.notes[2]).toMatchObject({ start: 2880, length: 960, midi: 72 });
 });
 
-test('saves version 4, in ticks', async () => {
+test('opens version 4 files, with their recordings in WAV', async () => {
+  const opened = await openPracticeFile(new Blob([readFileSync('src/core/project/fixtures/version4.counterpoint')]));
+  expect(opened.original?.left[0]).toBeCloseTo(0.5, 3);
+  expect(opened.backing?.left[7]).toBeCloseTo(0.25, 3);
+  expect(opened.edits?.Beginner?.present?.notes[0]).toMatchObject({ start: 0, length: 960 });
+  expect(opened).not.toHaveProperty('compressed');
+});
+
+test('saves version 5, in ticks', async () => {
   const { strFromU8, unzipSync } = await import('fflate');
   const files = unzipSync(new Uint8Array(await savePracticeFile(sheetProject()).arrayBuffer()));
-  expect(JSON.parse(strFromU8(files['project.json']))).toMatchObject({ version: 4, ticks: true });
+  expect(JSON.parse(strFromU8(files['project.json']))).toMatchObject({ version: 5, ticks: true });
   expect((await openPracticeFile(savePracticeFile(sheetProject()))).sheet).toEqual(sheetProject().sheet);
 });
 
 test('rejects a song from a recording without its recording', async () => {
   const { strFromU8, unzipSync, zipSync } = await import('fflate');
   const { 'original.wav': _, ...files } = unzipSync(new Uint8Array(await savePracticeFile(project).arrayBuffer()));
-  expect(strFromU8(files['project.json'])).toContain('"version":4');
+  expect(strFromU8(files['project.json'])).toContain('"version":5');
   await expect(openPracticeFile(new Blob([zipSync(files)]))).rejects.toMatchObject({ reason: 'not-practice' });
 });
 
@@ -185,4 +195,88 @@ test('chooses the metronome when a saved song asks for a backing it does not hav
     expect((await openPracticeFile(saved)).settings.accompaniment, accompaniment).toBe('metronome');
   }
   expect((await openPracticeFile(savePracticeFile(project))).settings.accompaniment).toBe('metronome');
+});
+
+describe('compressed recordings', () => {
+  const ogg = (seconds: number, fill = 1) =>
+    writeOgg(
+      Array.from({ length: seconds * 50 + 1 }, () => new Uint8Array([0xfc, fill])),
+      opusHeader(312),
+      seconds * 48_000,
+    );
+  const sounds = { original: ogg(1), backing: ogg(1, 2) };
+  /** Stands for the decoder of the browser: the sound is the last byte of the file. */
+  const decoding = (fail?: Error) =>
+    vi.stubGlobal(
+      'OfflineAudioContext',
+      class {
+        async decodeAudioData(bytes: ArrayBuffer) {
+          if (fail) throw fail;
+          return { getChannelData: () => new Float32Array([new Uint8Array(bytes).at(-1)! / 10]) };
+        }
+      },
+    );
+  const unpack = async (blob: Blob) => {
+    const { unzipSync } = await import('fflate');
+    return unzipSync(new Uint8Array(await blob.arrayBuffer()));
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('are copied unchanged into a file, and back', async () => {
+    decoding();
+    const blob = savePracticeFile(project, sounds);
+    const files = await unpack(blob);
+    expect(Object.keys(files).sort()).toEqual(['backing.opus', 'original.opus', 'project.json']);
+    const opened = await openPracticeFile(blob);
+    expect(new Uint8Array(opened.compressed!.original!)).toEqual(new Uint8Array(sounds.original));
+    expect(new Uint8Array(opened.compressed!.backing!)).toEqual(new Uint8Array(sounds.backing));
+    expect(opened.original?.left[0]).toBeCloseTo(0.1);
+    expect(opened.backing?.left[0]).toBeCloseTo(0.2);
+    expect(opened.edits).toEqual(project.edits);
+    // Saved again before it is in the browser, as when there is no room for it.
+    const again = await unpack(savePracticeFile(opened));
+    expect(again['original.opus']).toEqual(new Uint8Array(sounds.original));
+    expect(new TextDecoder().decode(again['project.json'])).not.toContain('compressed');
+  });
+
+  test('can be next to one that is still WAV', async () => {
+    decoding();
+    const wav = encodeWav(new Float32Array([0.5]), new Float32Array([0.5]), 44_100);
+    const blob = savePracticeFile(project, { original: sounds.original, backing: wav });
+    expect(Object.keys(await unpack(blob)).sort()).toEqual(['backing.wav', 'original.opus', 'project.json']);
+    const opened = await openPracticeFile(blob);
+    expect(Object.keys(opened.compressed!)).toEqual(['original']);
+    expect(opened.backing?.left[0]).toBeCloseTo(0.25, 3);
+  });
+
+  test('are refused when they last longer than a song, before they are decoded', async () => {
+    decoding(new Error('was decoded'));
+    const file = savePracticeFile(project, { ...sounds, original: ogg(606) });
+    await expect(openPracticeFile(file)).rejects.toMatchObject({ reason: 'not-practice' });
+  });
+
+  test('are refused when they are broken, or WAV in disguise', async () => {
+    decoding();
+    const { zipSync } = await import('fflate');
+    const files = await unpack(savePracticeFile(project, sounds));
+    for (const bad of [
+      new Uint8Array(sounds.original.slice(0, -1)),
+      new Uint8Array(encodeWav(new Float32Array(1), new Float32Array(1), 44_100)),
+    ]) {
+      const file = new Blob([zipSync({ ...files, 'original.opus': bad })]);
+      await expect(openPracticeFile(file)).rejects.toMatchObject({ reason: 'not-practice' });
+    }
+  });
+
+  test('are refused when the same recording is there in both formats', async () => {
+    decoding();
+    const { zipSync } = await import('fflate');
+    const both = { ...(await unpack(savePracticeFile(project))), ...(await unpack(savePracticeFile(project, sounds))) };
+    await expect(openPracticeFile(new Blob([zipSync(both)]))).rejects.toMatchObject({ reason: 'not-practice' });
+  });
+
+  test('say when this browser cannot play them', async () => {
+    decoding(new DOMException('no', 'EncodingError'));
+    await expect(openPracticeFile(savePracticeFile(project, sounds))).rejects.toMatchObject({ reason: 'sound' });
+  });
 });

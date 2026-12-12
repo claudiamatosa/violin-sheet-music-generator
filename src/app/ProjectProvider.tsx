@@ -276,8 +276,11 @@ export function ProjectProvider({
     undo: () => changeHistory(undo),
     redo: () => changeHistory(redo),
     resetScore: () => changeHistory(reset),
-    saveFile: () => {
-      if (project) download(`${fileSlug(project.title)}${FILE_ENDING}`, savePracticeFile(project));
+    saveFile: async () => {
+      if (!project) return;
+      // Without them, as when the browser keeps nothing, the open song has all that the file needs.
+      const sounds = await library.sounds(project.id).catch(() => undefined);
+      download(`${fileSlug(project.title)}${FILE_ENDING}`, savePracticeFile(project, sounds));
     },
   };
   return <ProjectContext value={store}>{children}</ProjectContext>;
