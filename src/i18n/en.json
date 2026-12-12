@@ -353,7 +353,7 @@
   "songs.rename": "Rename",
   "songs.renameLabel": "Rename {title}",
   "songs.saveName": "Save name",
-  "songs.seeAll": "{count, plural, one {See your song} other {See all # songs}}",
+  "songs.seeAll": "See all {count, number} songs",
   "songs.storage": "{count, plural, one {# song uses} other {# songs use}} {size, number} MB",
   "songs.storageHint": "Clearing your browsing data deletes them. To keep a copy, open a song and save it to your computer.",
   "songs.title": "Your songs",

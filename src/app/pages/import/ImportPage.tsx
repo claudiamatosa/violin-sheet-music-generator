@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppShell } from '@/app/components/layout/AppShell/AppShell';
 import { OutputOverview } from '@/app/components/layout/OutputOverview/OutputOverview';
 import { SongList } from '@/app/components/songs/SongList/SongList';
@@ -15,13 +15,17 @@ import { Badge } from '@/design-system/components/feedback/Badge/Badge';
 import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
 import { Notice } from '@/design-system/components/feedback/Notice/Notice';
 import { useT } from '@/i18n/useT';
+import { useRowsThatFit } from './useRowsThatFit';
 import './ImportPage.css';
 
+/** The latest songs shown even when the window has no room for them. */
 const RECENT = 2;
 
 export function ImportPage() {
   const t = useT();
   const songs = useSongs();
+  const recent = useRef<HTMLElement>(null);
+  const shown = useRowsThatFit(recent, songs?.length ?? 0, RECENT);
   const { process, speed, problem: latest, hardToRead, readAnyway } = useProjectStore();
   // A recording chosen in a browser without WebGPU, waiting for the person to decide.
   const [slowFile, setSlowFile] = useState<File>();
@@ -143,12 +147,12 @@ export function ImportPage() {
             )}
           </section>
           {songs && songs.length > 0 && (
-            <section className="recent">
-              <header>
-                <h2>{t('songs.title')}</h2>
+            <section ref={recent} className="recent">
+              <h2>{t('songs.title')}</h2>
+              <SongList songs={songs.slice(0, shown)} label={t('songs.title')} />
+              {shown < songs.length && (
                 <ButtonLink to={PATHS.songs}>{t('songs.seeAll', { count: songs.length })}</ButtonLink>
-              </header>
-              <SongList songs={songs.slice(0, RECENT)} label={t('songs.title')} />
+              )}
             </section>
           )}
         </div>

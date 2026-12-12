@@ -16,7 +16,7 @@
 }
 
 .drop-zone h3 {
-  font-size: 1.5rem;
+  font-size: calc(1.5rem + var(--text-larger));
   color: var(--text-upload-heading);
 }
 

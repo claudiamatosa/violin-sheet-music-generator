@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { fromFile } from '@/core/project/sources';
 import { renderInApp } from '@/test/renderInApp';
@@ -22,6 +22,13 @@ test('shows the latest songs, with a way to the rest', async () => {
   expect(screen.queryByRole('heading', { name: 'Three' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('link', { name: 'See all 3 songs' }));
   expect(path()).toBe('/songs');
+});
+
+test('needs no way to the rest when every song is shown', () => {
+  const song = (title: string) => ({ id: title, title, duration: 1, changes: 0, changedAt: 0, bytes: 0 });
+  renderInApp(<ImportPage />, { songs: ['One', 'Two'].map(song) });
+  expect(within(screen.getByRole('list', { name: 'Your songs' })).getAllByRole('listitem')).toHaveLength(2);
+  expect(screen.queryByRole('link', { name: /See/ })).not.toBeInTheDocument();
 });
 
 test('leaves a missing song to the songs page', () => {

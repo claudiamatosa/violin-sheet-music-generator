@@ -335,3 +335,29 @@ test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
     await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
   });
 });
+
+test('shows as many songs as the window has room for, and the rest behind a button below them', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones keep their size');
+  await openApp(page);
+  for (let i = 0; i < 5; i++) {
+    await chooseFile(page, 'ode-to-joy.musicxml');
+    await expect(page.getByText('Ready to export')).toBeVisible();
+    await saved(page);
+    await page.getByRole('link', { name: 'New score' }).click();
+  }
+  const songs = page.getByRole('list', { name: 'Your songs' }).getByRole('listitem');
+  const all = page.getByRole('link', { name: 'See all 5 songs' });
+  await page.setViewportSize({ width: 1180, height: 600 });
+  await expect(songs).toHaveCount(2);
+  expect((await all.boundingBox())!.y).toBeGreaterThan((await songs.last().boundingBox())!.y);
+  await page.setViewportSize({ width: 1180, height: 1070 });
+  await expect.poll(() => songs.count()).toBeGreaterThan(2);
+  await expect(all).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1180, height: 1600 });
+  await expect(songs).toHaveCount(5);
+  await expect(all).toHaveCount(0);
+  await expect(songs.last()).toBeInViewport({ ratio: 1 });
+});
