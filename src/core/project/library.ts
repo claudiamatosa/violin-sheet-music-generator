@@ -53,6 +53,32 @@ const sizeOf = (audio: Audio) => {
   return (original?.byteLength ?? 0) + (backing?.byteLength ?? 0);
 };
 
+/** Chrome takes at most 133 MB in one value, which the two recordings of a song of seven minutes pass together. */
+const LARGEST_VALUE = 100_000_000;
+const backingKey = (id: string) => `${id}/backing`;
+
+/** The recordings of a song, wherever they are. */
+async function readAudio(audio: IDBObjectStore, id: string): Promise<Audio | undefined> {
+  const [sound, apart] = await Promise.all([
+    result<Audio | undefined>(audio.get(id)),
+    result<Audio | undefined>(audio.get(backingKey(id))),
+  ]);
+  return sound && { ...sound, ...apart, opus: { ...sound.opus, ...apart?.opus } };
+}
+
+/** Both recordings are in one value, as always, unless they are too large. Then the backing gets its own. */
+async function writeAudio(audio: IDBObjectStore, id: string, sound: Audio) {
+  if (sizeOf(sound) <= LARGEST_VALUE) {
+    await Promise.all([result(audio.put(sound, id)), result(audio.delete(backingKey(id)))]);
+    return;
+  }
+  const only = (kind: (typeof KINDS)[number]): Audio => ({
+    ...(sound[kind] && { [kind]: sound[kind] }),
+    ...(sound.opus?.[kind] && { opus: { [kind]: sound.opus[kind] } }),
+  });
+  await Promise.all([result(audio.put(only('original'), id)), result(audio.put(only('backing'), backingKey(id)))]);
+}
+
 const DETAILS = 'songs';
 const AUDIO = 'audio';
 
@@ -129,7 +155,7 @@ export function browserLibrary(): Library {
 
     open: async (id) => {
       const [song, sound] = await transact('readonly', (details, audio) =>
-        Promise.all([result<Saved | undefined>(details.get(id)), result<Audio | undefined>(audio.get(id))]),
+        Promise.all([result<Saved | undefined>(details.get(id)), readAudio(audio, id)]),
       );
       if (!song || !sound) return undefined;
       const kept = recordingsOf(sound);
@@ -158,7 +184,7 @@ export function browserLibrary(): Library {
           ...(compressed && { opus: compressed }),
         };
         put(sizeOf(sound));
-        await result(audio.put(sound, project.id));
+        await writeAudio(audio, project.id, sound);
         // Asks the browser not to clear songs by itself when space runs low.
         void navigator.storage?.persist?.().catch(() => {});
       }),
@@ -171,20 +197,17 @@ export function browserLibrary(): Library {
 
     remove: (id) =>
       transact('readwrite', async (details, audio) => {
-        await Promise.all([result(details.delete(id)), result(audio.delete(id))]);
+        await Promise.all([result(details.delete(id)), result(audio.delete(id)), result(audio.delete(backingKey(id)))]);
       }),
 
     sounds: async (id) => {
-      const sound = await transact('readonly', (_, audio) => result<Audio | undefined>(audio.get(id)));
+      const sound = await transact('readonly', (_, audio) => readAudio(audio, id));
       return sound && recordingsOf(sound);
     },
 
     shrink: (id, compressed) =>
       transact('readwrite', async (details, audio) => {
-        const [song, sound] = await Promise.all([
-          result<Details | undefined>(details.get(id)),
-          result<Audio | undefined>(audio.get(id)),
-        ]);
+        const [song, sound] = await Promise.all([result<Details | undefined>(details.get(id)), readAudio(audio, id)]);
         if (!song || !sound) return false;
         const next: Audio = { ...sound, opus: { ...sound.opus } };
         let isChanged = false;
@@ -195,7 +218,7 @@ export function browserLibrary(): Library {
           isChanged = true;
         }
         if (!isChanged) return false;
-        await result(audio.put(next, id));
+        await writeAudio(audio, id, next);
         await result(details.put({ ...song, bytes: sizeOf(next) }));
         return true;
       }),

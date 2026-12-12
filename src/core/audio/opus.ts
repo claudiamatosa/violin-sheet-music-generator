@@ -95,7 +95,7 @@ export async function compress(recording: Stereo, signal: AbortSignal): Promise<
 export async function decodeSound(bytes: Uint8Array): Promise<Stereo> {
   if (!isOgg(bytes)) return decodeOwnWav(bytes);
   // A small file can unpack to hours of sound.
-  if (readOgg(bytes).seconds > LONGEST_SAVED) throw new Error('This sound is too long');
+  if (readOgg(bytes, LONGEST_SAVED).seconds > LONGEST_SAVED) throw new Error('This sound is too long');
   let audio: AudioBuffer;
   try {
     // Decoding takes the bytes away, so it gets its own.
@@ -108,8 +108,12 @@ export async function decodeSound(bytes: Uint8Array): Promise<Stereo> {
 
 /** Differences in length that come from changing the sample rate. */
 const NEAR = 2;
-/** Quieter than anyone can hear. */
-const SILENT = 1e-3;
+/** So quiet that it is as good as silence: three steps of a 16-bit recording. */
+const SILENT = 1e-4;
+/** A second this quiet is a pause. Its hiss may change, and a little of the music next to it may spread into it. */
+const HISS = 1e-3;
+/** The most that may spread: twice what was measured after loud music that stops abruptly. */
+const SPREAD = 5e-3;
 /** A sample in five is enough to compare, and keeps the page responsive. */
 const STRIDE = 5;
 
@@ -131,7 +135,7 @@ function sameSide(a: Float32Array, b: Float32Array) {
       n++;
     }
     // A last stretch of a few samples says little by itself; the whole still counts it.
-    if (2 * STRIDE * n >= SAMPLE_RATE && !isSame({ aa, bb, ab, n }, 0.7, 2)) return false;
+    if (2 * STRIDE * n >= SAMPLE_RATE && !isSameSecond({ aa, bb, ab, n })) return false;
     all.aa += aa;
     all.bb += bb;
     all.ab += ab;
@@ -140,11 +144,26 @@ function sameSide(a: Float32Array, b: Float32Array) {
   return isSame(all, 0.9, 1.25);
 }
 
+interface Sums {
+  aa: number;
+  bb: number;
+  ab: number;
+  n: number;
+}
+
+function isSameSecond(sums: Sums) {
+  const before = Math.sqrt(sums.aa / sums.n);
+  const after = Math.sqrt(sums.bb / sums.n);
+  if (before < HISS) return after < SPREAD && after >= before / 2 - SILENT;
+  return isSame(sums, 0.7, 2);
+}
+
 /** `alike` is the least correlation, and `louder` how much louder or quieter it may be. */
-function isSame({ aa, bb, ab, n }: { aa: number; bb: number; ab: number; n: number }, alike: number, louder: number) {
+function isSame({ aa, bb, ab, n }: Sums, alike: number, louder: number) {
   const before = Math.sqrt(aa / n);
   const after = Math.sqrt(bb / n);
-  if (before < SILENT) return after < 3 * SILENT;
+  if (before < SILENT) return after < 2 * SILENT;
+  if (after === 0) return false;
   return ab / Math.sqrt(aa * bb) >= alike && after <= before * louder && after >= before / louder;
 }
 

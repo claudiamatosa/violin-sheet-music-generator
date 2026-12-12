@@ -1,9 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { canCompress, compress, isCompressed } from '@/core/audio/opus';
 import type { Library } from './library';
-import type { Project } from './types';
+import type { Project, Recordings } from './types';
 
 const TOOLS = { canCompress, compress };
+
+const about = (recording?: ArrayBuffer) =>
+  recording && { isCompressed: isCompressed(recording), bytes: recording.byteLength };
+/** What there is to do, without holding on to the recordings: together they can take 200 MB. */
+const summary = (kept?: Recordings) => kept && { original: about(kept.original), backing: about(kept.backing) };
 
 /**
  * Compresses the recordings of the open song in the background once it is saved, which takes a few seconds and a tenth
@@ -44,7 +49,7 @@ export function useShrinking(
     const work = async () => {
       able.current ??= tools.canCompress();
       if (!(await able.current) || signal.aborted) return;
-      const kept = await library.sounds(id);
+      const kept = await library.sounds(id).then(summary);
       if (!kept) {
         // Not written yet: the next save starts this again.
         if (working.current?.controller === controller) working.current = undefined;
@@ -56,12 +61,11 @@ export function useShrinking(
       ] as const) {
         const before = kept[kind];
         if (signal.aborted) return;
-        if (!recording || !before || isCompressed(before)) continue;
+        if (!recording || !before || before.isCompressed) continue;
         try {
           const file = await tools.compress(recording, signal);
           if (signal.aborted) return;
-          if (file && file.byteLength < before.byteLength && (await library.shrink(id, { [kind]: file })))
-            shrunk.current();
+          if (file && file.byteLength < before.bytes && (await library.shrink(id, { [kind]: file }))) shrunk.current();
         } catch (error) {
           if (signal.aborted) return;
           console.warn(`The ${kind} stays as it is`, error);

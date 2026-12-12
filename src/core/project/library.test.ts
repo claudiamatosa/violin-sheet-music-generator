@@ -218,3 +218,47 @@ describe('compressed recordings', () => {
     expect(kept.backing).toBeUndefined();
   });
 });
+
+test('keeps recordings too large for one value apart, as Chrome takes at most 133 MB in each', async () => {
+  vi.restoreAllMocks();
+  const { put } = IDBObjectStore.prototype;
+  const sizeOf = (value: unknown): number =>
+    value instanceof ArrayBuffer
+      ? value.byteLength
+      : value && typeof value === 'object'
+        ? Object.values(value).reduce((sum: number, v) => sum + sizeOf(v), 0)
+        : 0;
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args) {
+    if (sizeOf(args[0]) > 133_000_000) throw new DOMException('too large', 'UnknownError');
+    return put.apply(this, args);
+  });
+  // Seven minutes.
+  const side = new Float32Array(7 * 60 * 44_100).fill(0.5);
+  const long = { left: side, right: side };
+  const library = browserLibrary();
+  await library.save(sampleProject({ id: 'a', original: long, backing: long }));
+  const bytes = 2 * (44 + side.length * 4);
+  expect((await library.list())[0].bytes).toBe(bytes);
+  const kept = (await library.sounds('a'))!;
+  expect([kept.original?.byteLength, kept.backing?.byteLength]).toEqual([bytes / 2, bytes / 2]);
+
+  const ogg = new TextEncoder().encode('OggS......').buffer as ArrayBuffer;
+  await library.shrink('a', { original: ogg });
+  expect((await library.list())[0].bytes).toBe(bytes / 2 + 10);
+  expect((await library.sounds('a'))!.backing?.byteLength).toBe(bytes / 2);
+  await library.shrink('a', { backing: ogg });
+  expect((await library.list())[0].bytes).toBe(20);
+  expect((await library.sounds('a'))!.backing?.byteLength).toBe(10);
+
+  await library.save(sampleProject({ id: 'b', original: long, backing: long }));
+  await library.remove('a');
+  await library.remove('b');
+  const left = await new Promise((resolve) => {
+    const request = indexedDB.open('counterpart', 1);
+    request.onsuccess = () => {
+      const keys = request.result.transaction('audio').objectStore('audio').getAllKeys();
+      keys.onsuccess = () => resolve(keys.result);
+    };
+  });
+  expect(left).toEqual([]);
+}, 30_000);

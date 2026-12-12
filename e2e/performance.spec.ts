@@ -1,17 +1,17 @@
 import { strToU8, zipSync } from 'fflate';
-import { openApp, shrunk, toSongs } from './helpers';
+import { keptRecordings, openApp, shrunk, toSongs } from './helpers';
 import { expect, type Page, test } from './test';
 
 const SECONDS = 120;
 
 /** A song long enough to notice if copies of it were left behind. */
-function longSong() {
-  const wav = new Uint8Array(44 + SECONDS * 44100 * 4);
+function longSong(seconds = SECONDS) {
+  const wav = new Uint8Array(44 + seconds * 44100 * 4);
   const details = {
     version: 1,
     title: 'Long song',
     fileName: 'long.mp3',
-    duration: SECONDS,
+    duration: seconds,
     melody: Array.from({ length: 230 }, (_, i) => ({ start: i / 2, end: i / 2 + 0.45, midi: 64 + ((i * 5) % 12) })),
     grid: { beats: Array.from({ length: 250 }, (_, i) => i / 2), beatsPerBar: 4, bpm: 120 },
     settings: { difficulty: 'Beginner', accompaniment: 'backing', position: 0 },
@@ -71,4 +71,26 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   await page.getByRole('button', { name: 'Delete song' }).click();
   await expect(page.getByText('No songs yet')).toBeVisible();
   expect((await measure(page)).megabytes).toBeLessThan(10);
+});
+
+test('keeps a song whose recordings are too large for one value in Chrome', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The same code runs on phones');
+  test.setTimeout(120_000);
+  await openApp(page);
+  // Kept as WAV, as before it is compressed.
+  await page.evaluate(() => Reflect.deleteProperty(window, 'AudioEncoder'));
+  const seconds = 8 * 60;
+  await page
+    .getByLabel('Open saved project')
+    .setInputFiles({ name: 'long.counterpoint', mimeType: 'application/octet-stream', buffer: longSong(seconds) });
+  await expect(page.getByText('Saved in this browser')).toBeVisible({ timeout: 30_000 });
+  const bytes = 44 + seconds * 44_100 * 4;
+  expect(await keptRecordings(page)).toEqual([
+    { kind: 'original', format: 'wav', bytes },
+    { kind: 'backing', format: 'wav', bytes },
+  ]);
+  await page.reload();
+  await shrunk(page, 'chromium');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Long song' })).toBeVisible();
 });

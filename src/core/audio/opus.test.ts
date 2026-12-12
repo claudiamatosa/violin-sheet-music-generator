@@ -90,3 +90,65 @@ test('only compresses where the browser does it without harm', async () => {
   isConfigSupported.mockResolvedValue({ supported: false });
   expect(await canCompress(good)).toBe(false);
 });
+
+test('quiet sound does not match silence, or louder noise', () => {
+  const noise = (level: number) => tone(44_100, (_, i) => level * Math.sin(i * i * 1.3));
+  const quiet = tone(44_100, (v) => v * 0.0015);
+  expect(matches(quiet, quiet)).toBe(true);
+  expect(
+    matches(
+      quiet,
+      tone(44_100, () => 0),
+    ),
+  ).toBe(false);
+  expect(matches(quiet, noise(0.004))).toBe(false);
+  expect(
+    matches(
+      tone(44_100, () => 0),
+      noise(0.002),
+    ),
+  ).toBe(false);
+});
+
+test('a little of the music may spread into the pause next to it', () => {
+  // As loud as measured in Chrome and Firefox, where it lasts some hundredths of a second after an abrupt stop.
+  const song = (pause: (i: number) => number) =>
+    tone(4 * 44_100, (v, i) => (i < 2 * 44_100 || i >= 3 * 44_100 ? v : pause(i)));
+  const spread = song((i) => 0.0037 * Math.sin(i / 11));
+  expect(
+    matches(
+      song(() => 0),
+      spread,
+    ),
+  ).toBe(true);
+  expect(
+    matches(
+      song((i) => 0.0002 * Math.sin(i * i * 1.3)),
+      spread,
+    ),
+  ).toBe(true);
+});
+
+test('a second of quiet hiss in a song may change, but not go away or grow', () => {
+  const song = (hiss: (i: number) => number) =>
+    tone(4 * 44_100, (v, i) => (i < 2 * 44_100 || i >= 3 * 44_100 ? v : hiss(i)));
+  const before = song((i) => 0.0005 * Math.sin(i * i * 1.3));
+  expect(
+    matches(
+      before,
+      song((i) => 0.0005 * Math.sin(i * i * 1.7)),
+    ),
+  ).toBe(true);
+  expect(
+    matches(
+      before,
+      song(() => 0),
+    ),
+  ).toBe(false);
+  expect(
+    matches(
+      before,
+      song((i) => 0.02 * Math.sin(i * i * 1.7)),
+    ),
+  ).toBe(false);
+});

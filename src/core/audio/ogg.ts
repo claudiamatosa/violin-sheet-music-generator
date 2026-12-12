@@ -22,7 +22,7 @@ const CRC = Uint32Array.from({ length: 256 }, (_, i) => {
   for (let bit = 0; bit < 8; bit++) r = r & 0x80000000 ? (r << 1) ^ 0x04c11db7 : r << 1;
   return r;
 });
-function checksum(page: Uint8Array) {
+export function checksum(page: Uint8Array) {
   let crc = 0;
   for (const byte of page) crc = (crc << 8) ^ CRC[((crc >>> 24) ^ byte) & 0xff];
   return crc >>> 0;
@@ -42,9 +42,16 @@ export function opusHeader(preSkip: number): Uint8Array {
 
 function preSkipOf(header: Uint8Array) {
   const expected = ascii('OpusHead');
-  const isOurs = header.length === 19 && expected.every((c, i) => header[i] === c) && header[9] === 2 && !header[18];
-  if (!isOurs) throw broken('header');
-  return new DataView(header.buffer, header.byteOffset).getUint16(10, true);
+  const isOurs =
+    header.length === 19 &&
+    expected.every((c, i) => header[i] === c) &&
+    header[8] === 1 &&
+    header[9] === 2 &&
+    !header[18];
+  const view = new DataView(header.buffer, header.byteOffset);
+  // The gain makes the sound louder while it is decoded, up to far more than full volume.
+  if (!isOurs || view.getInt16(16, true) !== 0) throw broken('header');
+  return view.getUint16(10, true);
 }
 
 /** How long a packet sounds, in 48 000ths of a second, from its first bytes. */
@@ -136,12 +143,20 @@ export function writeOgg(packets: Uint8Array[], header: Uint8Array, frames: numb
   return file.buffer;
 }
 
-/** The packets of a file, and how long it really sounds: added up from the packets, whatever the file claims. */
-export function readOgg(bytes: Uint8Array): { packets: Uint8Array[]; seconds: number } {
+/**
+ * The packets of a file, and how long it really sounds: added up from the packets, whatever the file claims. Stops at
+ * `longest` seconds, because a small file can hold so many tiny packets that listing them takes all memory.
+ */
+export function readOgg(
+  bytes: Uint8Array,
+  longest = Number.POSITIVE_INFINITY,
+): { packets: Uint8Array[]; seconds: number } {
   const found: Uint8Array[] = [];
   let unfinished: Uint8Array[] = [];
   let total = 0;
   let preSkip = 0;
+  // The start and the last packet can hold a little more than is heard.
+  const most = (longest + 1) * OPUS_RATE;
   let isOver = false;
   let claimed = 0;
   let at = 0;
@@ -175,11 +190,16 @@ export function readOgg(bytes: Uint8Array): { packets: Uint8Array[]; seconds: nu
       ended++;
       if (found.length === 1) preSkip = preSkipOf(packet);
       if (found.length > 2) total += framesIn(packet);
+      if (total > most) throw broken('too long');
     }
+    // The header and the tags have a page each, so all the sound is on pages that are checked below.
+    const isStart = number < 2;
+    if (isStart && (found.length !== number + 1 || unfinished.length || view.getBigInt64(6, true) !== 0n))
+      throw broken('header');
     isOver = Boolean(type & LAST);
     if (isOver) claimed = Number(view.getBigInt64(6, true));
     // Every page says how far it gets. A player may trust that, so it must be true.
-    else if (number > 1 && Number(view.getBigInt64(6, true)) !== (ended ? total : -1)) throw broken('length');
+    else if (!isStart && Number(view.getBigInt64(6, true)) !== (ended ? total : -1)) throw broken('length');
     at = next;
   }
   if (!isOver || unfinished.length || found.length < 3) throw broken('cut off');
@@ -188,7 +208,7 @@ export function readOgg(bytes: Uint8Array): { packets: Uint8Array[]; seconds: nu
 }
 
 function join(parts: Uint8Array[]) {
-  if (parts.length === 1) return parts[0].slice();
+  if (parts.length === 1) return parts[0];
   const whole = new Uint8Array(parts.reduce((sum, p) => sum + p.length, 0));
   let at = 0;
   for (const part of parts) {
