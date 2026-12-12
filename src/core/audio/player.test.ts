@@ -125,3 +125,104 @@ test('loads a track only once it is heard, then joins in at the right place', as
   expect(audio.sounding).toHaveLength(2);
   expect(load).toHaveBeenCalledOnce();
 });
+
+test('plays as music on an iPhone, so silent mode does not mute it', async () => {
+  const { player } = setUp();
+  const audioSession = { type: 'auto' };
+  vi.stubGlobal('navigator', { audioSession });
+  const types: string[] = [];
+  const Context = AudioContext;
+  vi.stubGlobal(
+    'AudioContext',
+    class extends Context {
+      constructor() {
+        super();
+        types.push(audioSession.type);
+      }
+    },
+  );
+  await player.play();
+  expect(types).toEqual(['playback']);
+});
+
+const clicks = vi.fn((speed: number) => ({ channels: [new Float32Array(Math.ceil(100 / speed))], sampleRate: 10 }));
+const song = { channels: [new Float32Array(10_000)], sampleRate: 1000 };
+const setUpSong = () => {
+  clicks.mockClear();
+  const audio = fakeAudio();
+  const player = new Player({ clicks, song }, 10);
+  player.setLevels({ clicks: 1 });
+  return { audio, player };
+};
+
+test('plays slower, and counts in the seconds of the song', async () => {
+  const { audio, player } = setUpSong();
+  player.setSpeed(0.5);
+  player.seek(2);
+  await player.play();
+  expect(clicks).toHaveBeenLastCalledWith(0.5);
+  // Two seconds into the song is four seconds into the slower clicks.
+  expect(audio.sounding[0].offset).toBe(4);
+  audio.now = 4.05;
+  expect(player.position).toBeCloseTo(2 + 4 / 2);
+});
+
+test('changes speed while playing, from the same place', async () => {
+  const { audio, player } = setUpSong();
+  await player.play();
+  audio.now = 3.05;
+  player.setSpeed(0.5);
+  await vi.waitFor(() => expect(audio.sounding).toHaveLength(1));
+  expect(audio.sounding[0].offset).toBeCloseTo(6);
+  expect(player.playing).toBe(true);
+});
+
+test('stretches a recording, and plays it as it is at the normal speed', async () => {
+  const { audio, player } = setUpSong();
+  player.setLevels({ song: 1 });
+  player.setSpeed(0.5);
+  await player.play();
+  expect(audio.sounding.length).toBeGreaterThan(1);
+  player.setSpeed(1);
+  await vi.waitFor(() => expect(audio.sounding).toHaveLength(1));
+  player.pause();
+  expect(audio.sounding).toHaveLength(0);
+});
+
+test('repeats a section without a gap, starting at its beginning', async () => {
+  const { audio, player } = setUpSong();
+  player.setLoop({ from: 2, to: 5 });
+  await player.play();
+  expect(audio.sounding[0]).toMatchObject({ offset: 2, loop: [2, 5] });
+  audio.now = 1.05;
+  expect(player.position).toBeCloseTo(3);
+  // Three times round, and one second more.
+  audio.now = 10.05;
+  expect(player.position).toBeCloseTo(3);
+  player.pause();
+  player.setLoop(undefined);
+  await player.play();
+  expect(audio.sounding[0].loop).toBeUndefined();
+});
+
+test('repeats at another speed', async () => {
+  const { audio, player } = setUpSong();
+  player.setSpeed(0.5);
+  player.setLoop({ from: 2, to: 5 });
+  await player.play();
+  expect(audio.sounding[0]).toMatchObject({ offset: 4, loop: [4, 10] });
+  audio.now = 7.05;
+  expect(player.position).toBeCloseTo(2.5);
+});
+
+test('starts inside the section when the place is in it, and ignores one too short to hear', async () => {
+  const { audio, player } = setUpSong();
+  player.setLoop({ from: 2, to: 5 });
+  player.seek(4);
+  await player.play();
+  expect(audio.sounding[0].offset).toBe(4);
+  player.pause();
+  player.setLoop({ from: 2, to: 2.01 });
+  await player.play();
+  expect(audio.sounding[0].loop).toBeUndefined();
+});

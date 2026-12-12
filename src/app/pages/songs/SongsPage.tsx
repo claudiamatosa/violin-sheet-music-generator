@@ -1,5 +1,4 @@
 import { AppShell } from '@/app/components/layout/AppShell/AppShell';
-import { NewSongLink } from '@/app/components/navigation/NewSongLink/NewSongLink';
 import { SongList } from '@/app/components/songs/SongList/SongList';
 import { useSongs } from '@/app/hooks/useSongs';
 import { PATHS } from '@/app/paths';
@@ -21,12 +20,7 @@ export function SongsPage() {
   const size = megabytes((songs ?? []).reduce((sum, { bytes }) => sum + bytes, 0));
 
   return (
-    <AppShell
-      headerAction={<NewSongLink />}
-      eyebrow={t('songs.eyebrow')}
-      title={t('songs.title')}
-      intro={t('songs.intro')}
-    >
+    <AppShell eyebrow={t('songs.eyebrow')} title={t('songs.title')} intro={t('songs.intro')}>
       <div className="columns">
         <div className="songs">
           {problem?.reason === 'song-not-found' && (

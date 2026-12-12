@@ -2,6 +2,7 @@ import { LONGEST_SAVED, MAX_SECONDS } from '@/core/audio/decode';
 import { barFinder, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import { DIFFICULTIES, makeScore } from '@/core/score/score';
+import { FASTEST, SLOWEST } from '@/core/score/tempo';
 import type {
   Alter,
   Finger,
@@ -98,6 +99,8 @@ export function readDetails(value: unknown): Details {
       accompaniment: oneOf(ACCOMPANIMENTS, settings.accompaniment),
       position: number(settings.position, 0, 10 * MAX_SECONDS),
       ...(settings.followScore !== undefined && { followScore: settings.followScore === true }),
+      ...(settings.speed !== undefined && { speed: number(settings.speed, SLOWEST, FASTEST) }),
+      ...(settings.beatMarker !== undefined && { beatMarker: settings.beatMarker === true }),
     },
     ...(sheet && { sheet }),
     ...readEdits(song.edits, (difficulty) => {

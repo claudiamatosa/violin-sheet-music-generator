@@ -487,6 +487,6 @@ test('asks for a bigger screen on phones', async () => {
   expect(screen.queryByRole('application')).not.toBeInTheDocument();
   await user.click(screen.getAllByRole('button', { name: 'Save file' })[1]);
   expect(store.saveFile).toHaveBeenCalledOnce();
-  await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Practice score' }));
+  await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Practice' }));
   expect(path()).toBe('/songs/winter/practice');
 });

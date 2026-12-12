@@ -7,8 +7,8 @@ import './WorkflowNav.css';
 const STEPS = [
   { page: 'import', label: 'workflow.import', shortLabel: 'workflow.importShort' },
   { page: 'review', label: 'workflow.review', shortLabel: 'workflow.reviewShort' },
-  { page: 'edit', label: 'workflow.edit', shortLabel: 'workflow.editShort' },
-  { page: 'practice', label: 'workflow.practice', shortLabel: 'workflow.practiceShort' },
+  { page: 'edit', label: 'workflow.edit', shortLabel: 'workflow.edit' },
+  { page: 'practice', label: 'workflow.practice', shortLabel: 'workflow.practice' },
 ] as const;
 
 /** Steps for the open song. They are always all there, so people see what comes next, but most need a song first. */

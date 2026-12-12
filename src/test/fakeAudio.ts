@@ -4,7 +4,9 @@ import { vi } from 'vitest';
 export function fakeAudio() {
   const audio = {
     now: 0,
-    sources: [] as { at: number; offset: number; stopped: boolean }[],
+    sources: [] as { at: number; offset: number; stopped: boolean; loop?: [number, number] }[],
+    /** The samples of every buffer that was made, for each channel. */
+    buffers: [] as Float32Array[][],
     gains: [] as { level: number }[],
     closed: false,
     get sounding() {
@@ -27,13 +29,22 @@ export function fakeAudio() {
   vi.stubGlobal(
     'AudioBuffer',
     class {
-      copyToChannel() {}
+      sides: Float32Array[] = [];
+      constructor() {
+        audio.buffers.push(this.sides);
+      }
+      copyToChannel(side: Float32Array, channel: number) {
+        this.sides[channel] = side;
+      }
     },
   );
   vi.stubGlobal(
     'AudioBufferSourceNode',
     class {
-      record = { at: 0, offset: 0, stopped: false };
+      record: (typeof audio.sources)[number] = { at: 0, offset: 0, stopped: false };
+      constructor(_context: unknown, options: AudioBufferSourceOptions) {
+        if (options.loop) this.record.loop = [options.loopStart!, options.loopEnd!];
+      }
       connect() {}
       start(at: number, offset: number) {
         Object.assign(this.record, { at, offset });

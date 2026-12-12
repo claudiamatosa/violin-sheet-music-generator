@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { scorePdf } from '@/app/pages/review/scorePdf';
 import { download } from '@/shared/download';
@@ -11,10 +11,20 @@ vi.mock('@/app/pages/review/scorePdf', () => ({ scorePdf: vi.fn() }));
 const pdf = () => screen.getByRole('button', { name: 'Download PDF' });
 beforeEach(() => void vi.clearAllMocks());
 
+test('keeps both downloads in a section of their own', () => {
+  renderInApp(<ScoreExports />, { open: sampleOpen() });
+  const section = screen.getByRole('region', { name: 'Download the score' });
+  expect(
+    within(section)
+      .getAllByRole('button')
+      .map((b) => b.textContent?.trim()),
+  ).toEqual(['Download MusicXML', 'Download PDF']);
+});
+
 test('names files after the song and difficulty', async () => {
   const settings = { difficulty: 'Expert', accompaniment: 'none', position: 0 } as const;
   const { user } = renderInApp(<ScoreExports />, { open: sampleOpen({ settings }) });
-  await user.click(screen.getByRole('button', { name: 'MusicXML' }));
+  await user.click(screen.getByRole('button', { name: 'Download MusicXML' }));
   expect(download).toHaveBeenLastCalledWith('winter-song-expert.musicxml', expect.any(Blob));
   const made = new Blob();
   vi.mocked(scorePdf).mockResolvedValue(made);

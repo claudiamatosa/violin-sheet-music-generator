@@ -19,7 +19,7 @@
 @media (max-width: 700px) {
   .text-field input {
     /* Smaller text makes phones zoom in. */
-    font-size: 1rem;
+    font-size: calc(1rem + var(--text-larger));
   }
 }
 

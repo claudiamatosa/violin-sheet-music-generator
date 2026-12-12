@@ -3,10 +3,10 @@ import { expect, test } from './test';
 
 test('exports the score at the chosen difficulty', async ({ page }) => {
   await reachReview(page);
-  const beginner = await download(page, 'MusicXML');
+  const beginner = await download(page, 'Download MusicXML');
   expect(beginner.name).toBe('northbound-beginner.musicxml');
   await page.getByRole('radio', { name: 'Expert' }).check({ force: true });
-  const expert = await download(page, 'MusicXML');
+  const expert = await download(page, 'Download MusicXML');
   expect(expert.name).toBe('northbound-expert.musicxml');
   const count = (file: { bytes: Buffer }) => file.bytes.toString().split('<note>').length;
   expect(count(expert)).toBeGreaterThan(count(beginner));
@@ -139,7 +139,20 @@ test('puts buttons and badges in line with the letters of a title', async ({ pag
     );
   await reachReview(page);
   expect(await offset('h1', '.heading__row > .button')).toBeLessThan(2.5);
-  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await page.getByTestId('difficulty').waitFor();
   expect(await offset('.reader h2', '.reader header .badge')).toBeLessThan(1.5);
+});
+
+test('shows both score downloads in a section below the score, at every width', async ({ page }) => {
+  await reachReview(page);
+  const section = page.getByRole('region', { name: 'Download the score' });
+  for (const width of [360, 834, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await section.scrollIntoViewIfNeeded();
+    for (const name of ['Download PDF', 'Download MusicXML'])
+      await expect(section.getByRole('button', { name }), `${width} pixels wide`).toBeInViewport({ ratio: 1 });
+    const paper = (await page.locator('.output .paper').boundingBox())!;
+    expect((await section.boundingBox())!.y).toBeGreaterThanOrEqual(paper.y + paper.height);
+  }
 });

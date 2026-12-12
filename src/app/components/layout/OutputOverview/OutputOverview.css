@@ -1,5 +1,5 @@
 .overview > header h2 {
-  font-size: 1.1875rem;
+  font-size: calc(1.1875rem + var(--text-larger));
 }
 
 .overview {
@@ -11,7 +11,7 @@
   display: grid;
   gap: 9px;
   padding: 17px;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem + var(--text-larger));
   color: var(--text-secondary);
 }
 

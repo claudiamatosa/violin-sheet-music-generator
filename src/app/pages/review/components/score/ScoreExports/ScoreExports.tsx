@@ -27,8 +27,9 @@ export function ScoreExports() {
   };
 
   return (
-    <>
-      <div className="score-exports">
+    <section className="score-exports" aria-labelledby="score-exports-title">
+      <h3 id="score-exports-title">{t('review.download')}</h3>
+      <div className="score-exports__row">
         <p>
           <strong>
             {t('score.clef', {
@@ -39,21 +40,23 @@ export function ScoreExports() {
           </strong>
           <span>{t(fromSheet ? 'score.asWritten' : 'score.line')}</span>
         </p>
-        <Button
-          icon="download"
-          onClick={() => download(`${name}.musicxml`, new Blob([musicXml], { type: MUSICXML_TYPE }))}
-        >
-          {t('review.musicXml')}
-        </Button>
-        <Button appearance="primary" icon="download" disabled={pdf === 'working'} onClick={() => void savePdf()}>
-          {t('review.pdf')}
-        </Button>
+        <div className="actions">
+          <Button
+            icon="download"
+            onClick={() => download(`${name}.musicxml`, new Blob([musicXml], { type: MUSICXML_TYPE }))}
+          >
+            {t('review.musicXml')}
+          </Button>
+          <Button appearance="primary" icon="download" disabled={pdf === 'working'} onClick={() => void savePdf()}>
+            {t('review.pdf')}
+          </Button>
+        </div>
       </div>
       {pdf === 'failed' && (
         <p role="alert" className="score-exports__error">
           {t('review.pdfFailed')}
         </p>
       )}
-    </>
+    </section>
   );
 }

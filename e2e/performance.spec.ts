@@ -52,14 +52,14 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   for (let i = 0; i < 3; i++) {
     await page.getByRole('button', { name: 'Play' }).click();
     await page.waitForTimeout(400);
-    await workflow.getByRole('link', { name: 'Edit score' }).click();
+    await workflow.getByRole('link', { name: 'Edit', exact: true }).click();
     await drawn.waitFor();
     const score = page.getByRole('application');
     await score.press('ArrowRight');
     for (let n = 0; n < 8; n++) await score.press(n % 2 ? 'ArrowUp' : 'ArrowDown');
     await workflow.getByRole('link', { name: 'Review & export' }).click();
     await page.locator('.vf-note').first().waitFor();
-    await workflow.getByRole('link', { name: 'Practice score' }).click();
+    await workflow.getByRole('link', { name: 'Practice', exact: true }).click();
     await drawn.waitFor();
   }
   const after = await measure(page);

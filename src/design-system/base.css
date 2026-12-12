@@ -140,6 +140,14 @@ h3 {
   padding-bottom: var(--space-20);
 }
 
+/* The score stays in view beside a longer column of controls. */
+@media (min-width: 701px) {
+  .columns--practice > :first-child {
+    position: sticky;
+    top: var(--space-16);
+  }
+}
+
 @media (max-width: 1000px) {
   .columns {
     padding-inline: var(--space-24);

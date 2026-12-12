@@ -1,5 +1,5 @@
 .difficulty,
-.practice-entry {
+.score-entry {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -7,7 +7,7 @@
 }
 
 .difficulty p,
-.practice-entry p {
+.score-entry p {
   flex: 1 1 200px;
 }
 
@@ -16,18 +16,18 @@
 }
 
 .difficulty p strong,
-.practice-entry p strong {
+.score-entry p strong {
   display: block;
   color: var(--text-control-value);
 }
 
 .difficulty p span,
-.practice-entry p span {
+.score-entry p span {
   font: var(--type-caption-small);
   color: var(--text-instructions);
 }
 
-.practice-entry {
+.score-entry {
   padding: 7px var(--space-10);
   border: 1px solid var(--border-practice-entry);
   border-radius: var(--radius-3);
@@ -36,7 +36,7 @@
 
 /* Editing needs a bigger screen. The workflow still has the step, which explains. */
 @media (max-width: 700px) {
-  .practice-entry__edit {
+  .score-entry--edit {
     display: none;
   }
 }

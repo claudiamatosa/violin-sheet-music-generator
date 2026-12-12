@@ -16,7 +16,7 @@
 }
 
 .processing h2 {
-  font-size: 1.5rem;
+  font-size: calc(1.5rem + var(--text-larger));
 }
 
 .processing__overall {

@@ -12,9 +12,17 @@ test('previews the score and changes its difficulty', async () => {
   expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ difficulty: 'Expert' });
 });
 
+test('puts editing on a line of its own, before practice', () => {
+  renderInApp(<ScorePanel />, { open: sampleOpen(), path: '/review' });
+  const [edit, practice] = screen.getAllByRole('link');
+  expect(edit).toHaveAccessibleName('Edit');
+  expect(practice).toHaveAccessibleName('Practice');
+  expect(edit.parentElement).not.toBe(practice.parentElement);
+});
+
 test('leads to practicing the score', async () => {
   const { user, path } = renderInApp(<ScorePanel />, { open: sampleOpen(), path: '/review' });
-  await user.click(screen.getByRole('link', { name: /Practice score/ }));
+  await user.click(screen.getByRole('link', { name: /^Practice/ }));
   expect(path()).toBe('/songs/winter/practice');
 });
 

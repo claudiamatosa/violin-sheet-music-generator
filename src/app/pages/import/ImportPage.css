@@ -15,8 +15,12 @@
   justify-content: space-between;
 }
 
+.recent > h2 {
+  font-size: calc(1.1875rem + var(--text-larger));
+}
+
 .source > header h2 {
-  font-size: 1.1875rem;
+  font-size: calc(1.1875rem + var(--text-larger));
 }
 
 .source > header .badge {
@@ -25,31 +29,13 @@
   text-transform: uppercase;
 }
 
-.next-step {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  font: var(--type-body-compact);
-}
-
-.next-step .tile {
-  min-width: 30px;
-  min-height: 30px;
-}
-
 .recent {
   display: grid;
   gap: var(--space-12);
 }
 
-.recent > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.recent > header h2 {
-  font-size: 1.1875rem;
+.recent > .button {
+  justify-self: start;
 }
 
 @media (max-width: 700px) {

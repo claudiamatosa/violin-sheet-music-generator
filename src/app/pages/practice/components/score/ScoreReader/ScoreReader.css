@@ -8,7 +8,7 @@
 .reader > header > :last-child {
   margin-left: auto;
   font:
-    600 0.6875rem / 1.5 'Inter Variable',
+    600 calc(0.6875rem + var(--text-larger)) / 1.5 'Inter Variable',
     sans-serif;
   color: var(--text-secondary);
 }
@@ -17,8 +17,4 @@
 .reader > header > .badge {
   position: relative;
   top: 2px;
-}
-
-.reader > .score-history {
-  padding: 0 var(--space-16) var(--space-8);
 }

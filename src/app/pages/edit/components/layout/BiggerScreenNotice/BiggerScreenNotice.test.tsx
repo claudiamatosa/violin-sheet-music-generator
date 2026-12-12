@@ -9,6 +9,6 @@ test('offers what a phone can still do', async () => {
   expect(screen.getByRole('heading', { name: 'Editing needs a bigger screen' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Save file' }));
   expect(store.saveFile).toHaveBeenCalledOnce();
-  await user.click(screen.getByRole('link', { name: 'Practice score' }));
+  await user.click(screen.getByRole('link', { name: 'Practice' }));
   expect(path()).toBe('/songs/winter/practice');
 });

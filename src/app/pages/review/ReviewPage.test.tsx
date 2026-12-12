@@ -11,14 +11,14 @@ test('shows both outputs', () => {
   expect(screen.getByRole('region', { name: 'Cleaned backing track' })).toBeInTheDocument();
 });
 
-test('leads to a new song, to editing and to practice', async () => {
+test('leads to a new score, to editing and to practice', async () => {
   const { user, path } = renderInApp(<ReviewPage />, { open: sampleOpen(), path: '/songs/winter/review' });
   const score = screen.getByRole('region', { name: 'Violin sheet music' });
-  await user.click(within(score).getByRole('link', { name: 'Edit score' }));
+  await user.click(within(score).getByRole('link', { name: 'Edit' }));
   expect(path()).toBe('/songs/winter/edit');
-  await user.click(within(screen.getByRole('main')).getByRole('link', { name: /Practice score/ }));
+  await user.click(within(screen.getByRole('main')).getByRole('link', { name: /^Practice/ }));
   expect(path()).toBe('/songs/winter/practice');
-  await user.click(screen.getByRole('link', { name: /New song/ }));
+  await user.click(screen.getByRole('link', { name: /New score/ }));
   expect(path()).toBe('/');
 });
 

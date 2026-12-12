@@ -61,7 +61,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   'no piano part': (page) => reachSheetReview(page, 'violin-only.musicxml'),
   'metronome practice': async (page) => {
     await reachSheetReview(page);
-    await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
     await page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' }).waitFor();
   },
   'no music': async (page) => {
@@ -70,6 +70,11 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('alert').waitFor();
   },
   practice: reachPractice,
+  'repeating a section': async (page) => {
+    await reachPractice(page);
+    await page.getByRole('radio', { name: 'Section' }).check({ force: true });
+    await page.getByRole('button', { name: 'End one measure later' }).waitFor();
+  },
   songs: async (page) => {
     await reachReview(page);
     await toSongs(page);
@@ -122,7 +127,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await chooseFile(page, 'exact-rhythm.musicxml');
     await page.getByRole('heading', { level: 1, name: 'Triplet Waltz' }).waitFor();
     if (test.info().project.name === 'phone') return;
-    await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit score' }).click();
+    await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit', exact: true }).click();
     await page.locator('.vf-note').first().waitFor();
     await page.getByRole('application').press('ArrowRight');
     await page.getByRole('button', { name: 'Remove triplet' }).waitFor();
@@ -130,7 +135,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   editor: async (page) => {
     if (test.info().project.name !== 'phone') return chooseFirstNote(page);
     await reachReview(page);
-    await page.getByRole('link', { name: 'Edit score' }).click();
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
     await page.getByText('Editing needs a bigger screen').waitFor();
   },
 };
@@ -175,7 +180,7 @@ test('can be used with the keyboard alone', async ({ page, isMobile }) => {
 
 test('everything a finger presses is big enough', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Needs a touch screen');
-  for (const name of ['import', 'review', 'editor', 'practice', 'songs']) {
+  for (const name of ['import', 'review', 'editor', 'practice', 'repeating a section', 'songs']) {
     await screens[name](page);
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('a, button, label.button, .choice__option span')]
@@ -207,5 +212,31 @@ test('moves focus to each new page, and never behind the playback bar', async ({
         : '';
     });
     expect(hidden).toBe('');
+  }
+});
+
+test('text is 2 pixels larger from 1200 pixels wide, and still fits', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones are never that wide');
+  const sizes = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('h1, .eyebrow, .button, .workflow__label, .badge, .transport p span')].map((e) =>
+        Number.parseFloat(getComputedStyle(e).fontSize),
+      ),
+    );
+  for (const open of [reachReview, reachEditor, reachPractice]) {
+    await page.setViewportSize({ width: 1199, height: 960 });
+    await open(page);
+    const before = await sizes();
+    for (const width of [1200, 1440, 2560]) {
+      await page.setViewportSize({ width, height: 960 });
+      await expect.poll(sizes, { message: `${width} pixels wide` }).toEqual(before.map((size) => size + 2));
+      // Nothing that a person can press or read is cut off.
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.button, .choice__option span, .editor__options, .workflow__label')]
+          .filter((e) => e.offsetWidth > 0 && e.scrollWidth > e.clientWidth + 1)
+          .map((e) => e.outerHTML.slice(0, 100)),
+      );
+      expect(cut, `${width} pixels wide`).toEqual([]);
+    }
   }
 });

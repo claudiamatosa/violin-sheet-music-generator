@@ -9,7 +9,11 @@ export interface PracticeSettings {
   accompaniment: Accompaniment;
   /** Rearrange the recordings to match repeats, jumps and pauses in the score. */
   followScore?: boolean;
-  /** Playback position in seconds. */
+  /** How fast it plays: 1 is the speed of the song, and the default. */
+  speed?: number;
+  /** Whether the beat being played is marked in the score. It is, unless this is false. */
+  beatMarker?: boolean;
+  /** Playback position in seconds, at the speed of the song. */
   position: number;
 }
 

@@ -7,7 +7,7 @@ test('gives every page its own address', async ({ page }) => {
   await openApp(page);
   await chooseFile(page);
   await expect(page).toHaveURL(/#\/songs\/[\w-]+\/review$/);
-  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await expect(page).toHaveURL(/#\/songs\/[\w-]+\/practice$/);
 });
 
@@ -60,7 +60,7 @@ test.describe('with a broken page', { tag: '@chrome' }, () => {
     // Breaks drawing on the practice page, which needs the browser’s size observer.
     await reachReview(page);
     await page.evaluate(() => Reflect.deleteProperty(window, 'ResizeObserver'));
-    await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('Something went wrong');
     await page.getByRole('link', { name: 'Start again' }).click();
     await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
@@ -110,4 +110,21 @@ test('reaches the songs from every page', async ({ page }) => {
   await page.getByRole('link', { name: 'Open northbound' }).click();
   await page.getByRole('banner').getByRole('link', { name: 'Your songs' }).click();
   await expect(title).toBeVisible();
+});
+
+test('starts a new score from every page', async ({ page }) => {
+  const link = page.getByRole('banner').getByRole('link', { name: 'New score' });
+  await reachReview(page);
+  const review = page.url();
+  for (const address of [
+    review,
+    review.replace('review', 'edit'),
+    review.replace('review', 'practice'),
+    '/?engine=ok#/songs',
+  ]) {
+    await page.goto(address);
+    await link.click();
+    await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
+    await expect(link).toBeVisible();
+  }
 });

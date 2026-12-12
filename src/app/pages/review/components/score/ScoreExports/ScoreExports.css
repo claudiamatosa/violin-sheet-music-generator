@@ -1,11 +1,20 @@
 .score-exports {
+  display: grid;
+  gap: var(--space-10);
+  padding: var(--space-14);
+  border: 1px solid var(--border-practice-entry);
+  border-radius: var(--radius-3);
+  background: var(--surface-practice-entry);
+}
+
+.score-exports__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8) var(--space-16);
+  gap: var(--space-8);
 }
 
-.score-exports p {
+.score-exports__row p {
   flex: 1 1 200px;
 }
 
@@ -24,7 +33,11 @@
 }
 
 @media (max-width: 700px) {
+  .score-exports .actions {
+    flex: 1 1 100%;
+  }
+
   .score-exports .button {
-    flex: 1;
+    flex: 1 1 140px;
   }
 }

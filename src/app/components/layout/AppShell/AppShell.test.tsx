@@ -5,7 +5,6 @@ import { AppShell } from './AppShell';
 
 const props = {
   breadcrumb: 'Winter',
-  headerAction: <button type="button">New</button>,
   eyebrow: 'Step',
   title: 'Winter Song',
   intro: 'Intro',
@@ -15,7 +14,7 @@ test('frames a page with its title, action and workflow', () => {
   renderInApp(<AppShell {...props}>Content</AppShell>);
   expect(screen.getByRole('main')).toHaveTextContent('Content');
   expect(screen.getByRole('heading', { level: 1, name: 'Winter Song' })).not.toHaveAttribute('translate');
-  expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'New score' })).toBeInTheDocument();
   expect(screen.getByRole('navigation', { name: 'Workflow' })).toBeInTheDocument();
 });
 

@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 const start = (startAt = 0) =>
-  renderHook(({ levels }) => usePlayback(tracks, levels, 10, startAt), { initialProps: { levels: { song: 1 } } });
+  renderHook(({ levels }) => usePlayback(tracks, levels, 10, { startAt }), { initialProps: { levels: { song: 1 } } });
 
 test('follows the song while it plays, and holds its place when paused', async () => {
   const { result } = start();
@@ -74,4 +74,30 @@ test('goes silent when its page closes', async () => {
   unmount();
   expect(audio.sounding).toHaveLength(0);
   expect(audio.closed).toBe(true);
+});
+
+test('repeats a section instead of stopping at the end', async () => {
+  const { result } = renderHook(() => usePlayback(tracks, { song: 1 }, 10, { loop: { from: 4, to: 10 } }));
+  act(() => result.current.toggle());
+  await tick();
+  audio.now = 8.05;
+  await tick();
+  expect(result.current.playing).toBe(true);
+  expect(result.current.position).toBeCloseTo(6);
+});
+
+test('keeps playing when the speed changes', async () => {
+  const { result, rerender } = renderHook(({ speed }) => usePlayback(tracks, { song: 1 }, 10, { speed }), {
+    initialProps: { speed: 1 },
+  });
+  act(() => result.current.toggle());
+  await tick();
+  audio.now = 2.05;
+  await tick();
+  rerender({ speed: 0.5 });
+  await tick();
+  expect(result.current).toMatchObject({ playing: true, speed: 0.5 });
+  audio.now = 4.1;
+  await tick();
+  expect(result.current.position).toBeCloseTo(3);
 });

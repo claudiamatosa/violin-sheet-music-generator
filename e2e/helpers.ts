@@ -28,8 +28,14 @@ export async function reachReview(page: Page) {
 
 export async function reachPractice(page: Page) {
   await reachReview(page);
-  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+}
+
+/** From any page of the open song. */
+export async function toReview(page: Page) {
+  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Review & export' }).click();
+  await expect(page.getByText('Ready to export')).toBeVisible();
 }
 
 /** Review of a song read from sheet music, with its score drawn. */
@@ -43,7 +49,7 @@ export async function reachSheetReview(page: Page, name = 'ode-to-joy.musicxml')
 /** The editor, on screens big enough for it. */
 export async function reachEditor(page: Page) {
   await reachReview(page);
-  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit score' }).click();
+  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit northbound' })).toBeVisible();
   await page.locator('.vf-note').first().waitFor();
 }

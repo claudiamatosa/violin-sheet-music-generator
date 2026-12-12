@@ -34,9 +34,9 @@ test.each([
 test('starts at the saved place and says where that is in the score', () => {
   renderInApp(<PracticePage />, { open: sampleOpen({ settings: settings('none', 5) }), path: '/practice' });
   expect(measure()).toBe('Measure 3 of 8 · Beat 3');
-  fireEvent.change(screen.getByRole('slider'), { target: { value: '0' } });
+  fireEvent.change(screen.getByRole('slider', { name: 'Position' }), { target: { value: '0' } });
   expect(measure()).toBe('Measure 1 of 8 · Beat 1');
-  fireEvent.change(screen.getByRole('slider'), { target: { value: '16' } });
+  fireEvent.change(screen.getByRole('slider', { name: 'Position' }), { target: { value: '16' } });
   expect(measure()).toContain('Measure 8 of 8');
 });
 
@@ -51,20 +51,71 @@ test('counts bars and beats through changes of time signature', () => {
 test('remembers the place that was reached', () => {
   const { store } = renderInApp(<PracticePage />, { open: sampleOpen(), path: '/practice' });
   expect(store.changeSettings).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByRole('slider'), { target: { value: '7' } });
+  fireEvent.change(screen.getByRole('slider', { name: 'Position' }), { target: { value: '7' } });
   expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ position: 7 });
 });
 
-test('can stop following the notes, and goes back to review', async () => {
+test('can stop following the notes, and starts a new score', async () => {
   const { user, path } = renderInApp(<PracticePage />, { open: sampleOpen(), path: '/practice' });
   await user.click(screen.getByRole('switch', { name: 'Follow notes' }));
-  expect(screen.getByRole('switch')).not.toBeChecked();
-  await user.click(screen.getByRole('link', { name: /Back to review/ }));
-  expect(path()).toBe('/songs/winter/review');
+  expect(screen.getByRole('switch', { name: 'Follow notes' })).not.toBeChecked();
+  await user.click(screen.getByRole('link', { name: /New score/ }));
+  expect(path()).toBe('/');
 });
 
 test('copies no recording before one is heard', () => {
   const { read, open } = countingOpen();
   renderInApp(<PracticePage />, { open, path: '/songs/winter/practice' });
   expect(read).toEqual([]);
+});
+
+test('plays at the chosen speed, and shows the time that takes', async () => {
+  const open = sampleOpen({ settings: { ...settings('none', 5), speed: 0.5 } });
+  const { user } = renderInApp(<PracticePage />, { open, path: '/practice' });
+  expect(measure()).toBe('Measure 3 of 8 · Beat 3');
+  expect(screen.getByTestId('playback-time')).toHaveTextContent('0:10 / 0:32');
+  await user.click(screen.getByRole('button', { name: 'Play' }));
+  await waitFor(() => expect(audio.sounding[0]?.offset).toBe(10));
+});
+
+test('repeats a section that starts where the music is', async () => {
+  const { user } = renderInApp(<PracticePage />, {
+    open: sampleOpen({ settings: settings('none', 5) }),
+    path: '/practice',
+  });
+  await user.click(screen.getByRole('radio', { name: 'Section' }));
+  expect(screen.getByText('Measure 3')).toBeInTheDocument();
+  expect(screen.getByText('Measure 6')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'End one measure earlier' }));
+  await user.click(screen.getByRole('button', { name: 'Play' }));
+  expect(await screen.findByText('Repeating measures 3–5')).toBeInTheDocument();
+  const [from, to] = audio.sounding[0].loop!;
+  expect(from).toBeCloseTo(4);
+  expect(to).toBeCloseTo(10, 2);
+});
+
+test('repeats the whole piece', async () => {
+  const { user } = renderInApp(<PracticePage />, {
+    open: sampleOpen({ settings: settings('none') }),
+    path: '/practice',
+  });
+  await user.click(screen.getByRole('radio', { name: 'Whole piece' }));
+  await user.click(screen.getByRole('button', { name: 'Play' }));
+  expect(await screen.findByText('Repeating full score')).toBeInTheDocument();
+  expect(audio.sounding[0].loop).toEqual([0, 16]);
+});
+
+test('moves to a note chosen with the keyboard, and says where it is', async () => {
+  const { user } = renderInApp(<PracticePage />, {
+    open: sampleOpen({ settings: settings('none') }),
+    path: '/practice',
+  });
+  screen.getByRole('region', { name: /^Score, scrollable/ }).focus();
+  await user.keyboard('{ArrowRight}{ArrowRight}');
+  expect(measure()).toBe('Measure 1 of 8 · Beat 3');
+  expect(screen.getAllByText('Measure 1 of 8 · Beat 3')).toHaveLength(2);
+  await user.keyboard('{ArrowLeft}');
+  expect(measure()).toBe('Measure 1 of 8 · Beat 2');
+  await user.click(screen.getByRole('button', { name: 'Play' }));
+  await waitFor(() => expect(audio.sounding[0]?.offset).toBeCloseTo(0.5, 2));
 });
