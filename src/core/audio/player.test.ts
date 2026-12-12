@@ -1,6 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { fakeAudio } from '@/test/fakeAudio';
 import { lazyTrack, Player } from './player';
+import { renderViolin } from './render';
+import { BRIGHTEST, toneStrength } from './sound';
 
 const track = { channels: [new Float32Array(10)], sampleRate: 10 };
 const setUp = () => {
@@ -225,4 +227,50 @@ test('starts inside the section when the place is in it, and ignores one too sho
   player.setLoop({ from: 2, to: 2.01 });
   await player.play();
   expect(audio.sounding[0].loop).toBeUndefined();
+});
+
+test('gives a tone only to the tracks that have one', async () => {
+  const { audio, player } = setUp();
+  player.setTones({ violin: -12 });
+  await player.play();
+  expect(audio.filters).toEqual([{ strength: -12 }]);
+  expect(audio.sounding).toHaveLength(2);
+});
+
+test('changes the tone while playing, without starting again', async () => {
+  const { audio, player } = setUp();
+  player.setTones({ violin: 0 });
+  await player.play();
+  player.setTones({ violin: 6 });
+  expect(audio.filters).toEqual([{ strength: 6 }]);
+  expect(audio.sources).toHaveLength(2);
+});
+
+test('keeps the tone at another speed', async () => {
+  const { audio, player } = setUpSong();
+  player.setTones({ clicks: 6 });
+  await player.play();
+  player.setSpeed(0.5);
+  await vi.waitFor(() => expect(audio.sounding).toHaveLength(1));
+  expect(clicks).toHaveBeenLastCalledWith(0.5);
+  expect(audio.filters).toEqual([{ strength: 6 }]);
+});
+
+test('joins in at the right place when turned up from silence', async () => {
+  const { audio } = setUp();
+  const player = new Player({ violin: track, backing: track }, 10);
+  player.setLevels({ violin: 0, backing: 0.5 });
+  await player.play();
+  expect(audio.sounding).toHaveLength(1);
+  audio.now = 4;
+  player.setLevels({ violin: 0.05, backing: 0.5 });
+  const [backing, violin] = audio.sounding;
+  expect(violin.offset - backing.offset).toBeCloseTo(violin.at - backing.at);
+});
+
+test('never distorts the violin alone, even at the brightest', () => {
+  const notes = Array.from({ length: 34 }, (_, i) => ({ midi: 55 + i, start: i / 4, end: (i + 1) / 4 }));
+  const peak = renderViolin(notes, 34 / 4, 22_050).reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+  expect(peak).toBeGreaterThan(0);
+  expect(peak * 10 ** (toneStrength(BRIGHTEST) / 20)).toBeLessThan(0.9);
 });

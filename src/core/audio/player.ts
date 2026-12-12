@@ -16,6 +16,10 @@ export interface Loop {
 
 /** Shorter loops would only buzz. */
 const SHORTEST_LOOP = 0.1;
+/** Changes to the sound fade in over about this long, in seconds, so they don't click. */
+const FADE = 0.02;
+/** Where the high part of a sound begins, which is what makes it warm or bright. In hertz. */
+const BRIGHT_FROM = 1500;
 
 /** A track that is only worked out when it is first played. */
 export function lazyTrack(sampleRate: number, make: () => Float32Array[]): Track {
@@ -50,10 +54,12 @@ export class Player {
   private context?: AudioContext;
   private buffers = new Map<string, AudioBuffer>();
   private gains = new Map<string, GainNode>();
+  private filters = new Map<string, BiquadFilterNode>();
   private sources = new Map<string, { stop: () => void }>();
   private startedAt = 0;
   private offset = 0;
   private levels: Record<string, number> = {};
+  private tones: Record<string, number> = {};
   private speed = 1;
   private loop?: Loop;
   /** Play was asked for, though the sound may still be starting. */
@@ -107,8 +113,15 @@ export class Player {
   setLevels(levels: Record<string, number>) {
     this.levels = levels;
     for (const [name, gain] of this.gains)
-      gain.gain.setTargetAtTime(levels[name] ?? 0, this.context!.currentTime, 0.02);
+      gain.gain.setTargetAtTime(levels[name] ?? 0, this.context!.currentTime, FADE);
     if (this.playing) this.startTracks();
+  }
+
+  /** How much louder the high part of each track is, in decibels. A track without a tone is left as it is. */
+  setTones(tones: Record<string, number>) {
+    this.tones = tones;
+    for (const [name, filter] of this.filters)
+      filter.gain.setTargetAtTime(tones[name] ?? 0, this.context!.currentTime, FADE);
   }
 
   async play() {
@@ -152,6 +165,7 @@ export class Player {
     this.context = undefined;
     this.buffers.clear();
     this.gains.clear();
+    this.filters.clear();
   }
 
   /** Starts every audible track that is not playing yet, in time with the rest. */
@@ -171,13 +185,13 @@ export class Player {
     if (typeof track !== 'function' && speed !== 1) {
       const { channels, sampleRate } = track;
       return (when, from) =>
-        new StretchedSource(this.context!, this.gain(name), { channels, sampleRate }, { when, from, speed, loop });
+        new StretchedSource(this.context!, this.input(name), { channels, sampleRate }, { when, from, speed, loop });
     }
     const buffer = this.buffer(name);
     return (when, from) => {
       const around = loop && { loop: true, loopStart: loop.from / speed, loopEnd: loop.to / speed };
       const source = new AudioBufferSourceNode(this.context!, { buffer, ...around });
-      source.connect(this.gain(name));
+      source.connect(this.input(name));
       source.start(when, from / speed);
       return source;
     };
@@ -195,6 +209,19 @@ export class Player {
       this.buffers.set(name, buffer);
     }
     return buffer;
+  }
+
+  /** Where the sound of a track goes in: its tone, if it has one, then its level. */
+  private input(name: string): AudioNode {
+    if (this.tones[name] === undefined) return this.gain(name);
+    let filter = this.filters.get(name);
+    if (!filter) {
+      const options = { type: 'highshelf', frequency: BRIGHT_FROM, gain: this.tones[name] } as const;
+      filter = new BiquadFilterNode(this.context!, options);
+      filter.connect(this.gain(name));
+      this.filters.set(name, filter);
+    }
+    return filter;
   }
 
   private gain(name: string) {

@@ -8,6 +8,8 @@ export function fakeAudio() {
     /** The samples of every buffer that was made, for each channel. */
     buffers: [] as Float32Array[][],
     gains: [] as { level: number }[],
+    /** The tone filters, in decibels. */
+    filters: [] as { strength: number }[],
     closed: false,
     get sounding() {
       return audio.sources.filter((s) => !s.stopped);
@@ -67,6 +69,22 @@ export function fakeAudio() {
       constructor(_context: unknown, options: { gain: number }) {
         this.record = { level: options.gain };
         audio.gains.push(this.record);
+      }
+      connect() {}
+    },
+  );
+  vi.stubGlobal(
+    'BiquadFilterNode',
+    class {
+      record: { strength: number };
+      gain = {
+        setTargetAtTime: (strength: number) => {
+          this.record.strength = strength;
+        },
+      };
+      constructor(_context: unknown, options: { gain: number }) {
+        this.record = { strength: options.gain };
+        audio.filters.push(this.record);
       }
       connect() {}
     },

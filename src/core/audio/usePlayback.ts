@@ -20,7 +20,12 @@ export function usePlayback(
   tracks: Record<string, Playable>,
   levels: Record<string, number>,
   duration: number,
-  { startAt = 0, speed = 1, loop }: { startAt?: number; speed?: number; loop?: Loop } = {},
+  {
+    startAt = 0,
+    speed = 1,
+    loop,
+    tones,
+  }: { startAt?: number; speed?: number; loop?: Loop; tones?: Record<string, number> } = {},
 ): Playback {
   const player = useRef<Player>(null);
   const [playing, setPlaying] = useState(false);
@@ -41,6 +46,10 @@ export function usePlayback(
   const levelKey = JSON.stringify(levels);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new player needs its levels too.
   useEffect(() => player.current?.setLevels(JSON.parse(levelKey)), [levelKey, tracks, duration]);
+
+  const toneKey = JSON.stringify(tones ?? {});
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new player needs its tones too.
+  useEffect(() => player.current?.setTones(JSON.parse(toneKey)), [toneKey, tracks, duration]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new player needs the speed too.
   useEffect(() => player.current?.setSpeed(speed), [speed, tracks, duration]);

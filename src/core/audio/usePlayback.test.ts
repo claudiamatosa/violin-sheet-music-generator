@@ -101,3 +101,18 @@ test('keeps playing when the speed changes', async () => {
   await tick();
   expect(result.current.position).toBeCloseTo(3);
 });
+
+test('keeps the tone when the tracks change', async () => {
+  const { result, rerender } = renderHook(({ tracks, tones }) => usePlayback(tracks, { song: 1 }, 10, { tones }), {
+    initialProps: { tracks, tones: { song: -12 } },
+  });
+  act(() => result.current.toggle());
+  await tick();
+  expect(audio.filters).toEqual([{ strength: -12 }]);
+  rerender({ tracks, tones: { song: 6 } });
+  expect(audio.filters).toEqual([{ strength: 6 }]);
+  rerender({ tracks: { ...tracks }, tones: { song: 6 } });
+  act(() => result.current.toggle());
+  await tick();
+  expect(audio.filters).toEqual([{ strength: 6 }, { strength: 6 }]);
+});
