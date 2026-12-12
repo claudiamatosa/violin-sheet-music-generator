@@ -1,5 +1,6 @@
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { decodeOwnWav, encodeWav } from '@/core/audio/wav';
+import { withOwnAccompaniment } from './accompaniment';
 import { changeCount } from './history';
 import { inTicks } from './inTicks';
 import type { Project } from './types';
@@ -118,11 +119,11 @@ export function browserLibrary(): Library {
         if (!song || !sound) return undefined;
         // Songs saved before scores counted in ticks count in sixteenths. They are saved in ticks on their next change.
         const { changedAt: _, bytes: __, ticks: ___, ...project } = (song.ticks ? song : inTicks(song)) as Saved;
-        return {
+        return withOwnAccompaniment({
           ...project,
           ...(sound.original && { original: fromWav(sound.original) }),
           ...(sound.backing && { backing: fromWav(sound.backing) }),
-        };
+        });
       }),
 
     save: ({ original, backing, ...project }) =>

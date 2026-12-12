@@ -14,19 +14,21 @@ const COPY = {
 } as const;
 
 export function DropZone({
-  onFile,
+  onFiles,
   initialState = 'default',
 }: {
-  onFile: (file: File) => void;
+  /** One file, or several pictures of the pages of a piece. */
+  onFiles: (files: File[]) => void;
   initialState?: DropZoneState;
 }) {
   const t = useT();
   const id = useId();
   const [state, setState] = useState(initialState);
-  const choose = (file?: File) => {
-    if (!file) return setState('default');
-    setState(isAcceptedFile(file.name) ? 'default' : 'wrong-file');
-    if (isAcceptedFile(file.name)) onFile(file);
+  const choose = (files: File[]) => {
+    if (!files.length) return setState('default');
+    const accepted = files.every((file) => isAcceptedFile(file.name));
+    setState(accepted ? 'default' : 'wrong-file');
+    if (accepted) onFiles(files);
   };
   const [title, text] = COPY[state];
   return (
@@ -43,7 +45,7 @@ export function DropZone({
       }}
       onDrop={(event) => {
         event.preventDefault();
-        choose(event.dataTransfer.files[0]);
+        choose([...event.dataTransfer.files]);
       }}
     >
       <label htmlFor={id}>
@@ -53,7 +55,15 @@ export function DropZone({
         <h3>{t(title)}</h3>
         <p>{t(text)}</p>
       </div>
-      <FileButton id={id} appearance="primary" size="large" icon="upload" accept={ACCEPTED_FILES} onFile={choose}>
+      <FileButton
+        id={id}
+        appearance="primary"
+        size="large"
+        icon="upload"
+        accept={ACCEPTED_FILES}
+        onFile={(file) => choose([file])}
+        onFiles={choose}
+      >
         {t('drop.choose')}
       </FileButton>
     </fieldset>

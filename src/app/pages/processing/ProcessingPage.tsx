@@ -22,19 +22,26 @@ export function ProcessingPage() {
       eyebrow={t('import.eyebrow')}
       title={source.title}
       songTitle
-      intro={t('processing.intro')}
+      intro={t(job.sheet ? 'processing.readIntro' : 'processing.intro')}
     >
       <div className="columns">
         <ProcessingPanel
-          details={seconds ? `${source.fileName} · ${formatTime(seconds)}` : source.fileName}
+          details={
+            job.sheet && progress.pages
+              ? t('processing.sheetDetails', { name: source.fileName, pages: progress.pages })
+              : seconds
+                ? `${source.fileName} · ${formatTime(seconds)}`
+                : source.fileName
+          }
           progress={progress}
           seconds={seconds}
           log={log}
           slow={source.allowSlow}
+          sheet={job.sheet}
           onCancel={() => void navigate(PATHS.import, { replace: true })}
         />
-        <OutputOverview>
-          <ToolCredits source="audio" />
+        <OutputOverview source={job.sheet ? 'sheet' : 'audio'}>
+          <ToolCredits source={job.sheet ? 'sheet-music' : 'audio'} />
         </OutputOverview>
       </div>
     </AppShell>

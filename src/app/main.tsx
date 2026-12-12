@@ -17,8 +17,16 @@ async function chooseEngine() {
   return isTest ? (await import('@/core/engine/e2eEngine')).e2eEngine : browserEngine;
 }
 
-const [engine, language] = await Promise.all([chooseEngine(), loadLocale()]);
-const router = createRouter(engine, browserLibrary());
+/** homr-web, or its stand-in in end-to-end tests unless they ask for the real one. */
+async function chooseSheetReader() {
+  const isTest = import.meta.env.MODE === 'e2e' && !location.search.includes('sheet=real');
+  return isTest
+    ? (await import('@/core/sheet/e2eSheetReader')).e2eSheetReader
+    : (await import('@/core/sheet/browserSheetReader')).browserSheetReader;
+}
+
+const [engine, reader, language] = await Promise.all([chooseEngine(), chooseSheetReader(), loadLocale()]);
+const router = createRouter(engine, browserLibrary(), reader);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider {...language}>

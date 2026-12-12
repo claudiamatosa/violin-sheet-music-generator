@@ -24,6 +24,7 @@
     "format": "biome check --write"
   },
   "dependencies": {
+    "@claudiamatosa/homr-web": "github:claudiamatosa/homr-web#77f692b381dc36c1ba585b085c3af1bb0695f546",
     "@fontsource-variable/inter": "5.3.1",
     "@fontsource-variable/playfair-display": "5.3.1",
     "@formatjs/icu-messageformat-parser": "3.5.23",
@@ -59,5 +60,8 @@
     "typescript": "7.0.2",
     "vite": "8.4.1",
     "vitest": "5.1.2"
+  },
+  "allowScripts": {
+    "github:claudiamatosa/homr-web#77f692b381dc36c1ba585b085c3af1bb0695f546": true
   }
 }

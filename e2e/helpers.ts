@@ -10,6 +10,10 @@ export const openApp = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?e
 /** Opens the app as a browser without WebGPU would see it. */
 export const openWithoutGpu = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}&gpu=none`);
 
+/** How the stand-in for homr-web should behave. See src/core/sheet/e2eSheetReader.ts. */
+export type SheetScenario = 'ok' | 'slow' | 'hard' | 'no-music' | 'unreadable' | 'too-large' | 'download';
+export const openForSheet = (page: Page, scenario: SheetScenario = 'ok') => page.goto(`/?sheet=${scenario}`);
+
 export const chooseFile = (page: Page, name = 'northbound.mp3') =>
   page.getByLabel('Choose a file').setInputFiles(fixture(name));
 

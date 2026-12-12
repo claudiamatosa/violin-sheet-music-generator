@@ -6,10 +6,10 @@ import { DropZone } from './DropZone';
 const song = new File(['x'], 'Song.FLAC');
 const notes = new File(['x'], 'notes.txt');
 const setUp = () => {
-  const onFile = vi.fn();
+  const onFiles = vi.fn();
   return {
-    ...renderInApp(<DropZone onFile={onFile} />),
-    onFile,
+    ...renderInApp(<DropZone onFiles={onFiles} />),
+    onFiles,
     zone: screen.getByRole('group', { name: 'Add a recording or sheet music' }),
   };
 };
@@ -19,22 +19,22 @@ const dragTo = (zone: HTMLElement, relatedTarget: Element) =>
   fireEvent(zone, Object.defineProperty(createEvent.dragLeave(zone), 'relatedTarget', { value: relatedTarget }));
 
 test('accepts a dropped song', () => {
-  const { zone, onFile } = setUp();
+  const { zone, onFiles } = setUp();
   fireEvent.dragOver(zone);
   expect(zone).toHaveTextContent('Drop to add your music');
   fireEvent.drop(zone, { dataTransfer: { files: [song] } });
-  expect(onFile).toHaveBeenCalledExactlyOnceWith(song);
+  expect(onFiles).toHaveBeenCalledExactlyOnceWith([song]);
   expect(zone).toHaveTextContent('Drag and drop a song or sheet music');
 });
 
 test('turns down other files, then accepts a good one', async () => {
-  const { user, onFile } = setUp();
+  const { user, onFiles } = setUp();
   await user.upload(screen.getByLabelText('Choose a file'), notes);
   expect(screen.getByRole('alert')).toHaveTextContent('We can’t use that kind of file');
-  expect(onFile).not.toHaveBeenCalled();
+  expect(onFiles).not.toHaveBeenCalled();
   await user.upload(screen.getByLabelText('Choose a file'), song);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  expect(onFile).toHaveBeenCalledExactlyOnceWith(song);
+  expect(onFiles).toHaveBeenCalledExactlyOnceWith([song]);
 });
 
 test('only resets when the drag really leaves', () => {
@@ -47,18 +47,18 @@ test('only resets when the drag really leaves', () => {
 });
 
 test('ignores a drop without a file', () => {
-  const { zone, onFile } = setUp();
+  const { zone, onFiles } = setUp();
   fireEvent.drop(zone, { dataTransfer: { files: [] } });
-  expect(onFile).not.toHaveBeenCalled();
+  expect(onFiles).not.toHaveBeenCalled();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
 test('accepts sheet music as MusicXML, plain or compressed', async () => {
-  const { user, onFile } = setUp();
+  const { user, onFiles } = setUp();
   for (const name of ['Ode.musicxml', 'Ode.MXL', 'Ode.xml']) {
     const file = new File(['x'], name);
     await user.upload(screen.getByLabelText('Choose a file'), file);
-    expect(onFile).toHaveBeenLastCalledWith(file);
+    expect(onFiles).toHaveBeenLastCalledWith([file]);
   }
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
@@ -66,5 +66,14 @@ test('accepts sheet music as MusicXML, plain or compressed', async () => {
 test('lists recordings and sheet music on lines of their own', () => {
   const { zone } = setUp();
   const hint = within(zone).getByText(/^Recordings:/);
-  expect(hint.textContent).toBe('Recordings: MP3, WAV, M4A, AAC, FLAC or OGG.\nSheet music: MusicXML.');
+  expect(hint.textContent).toBe(
+    'Recordings: MP3, WAV, M4A, AAC, FLAC or OGG.\nSheet music: MusicXML, PDF, PNG or JPG.',
+  );
+});
+
+test('takes several pictures of pages at once', async () => {
+  const { user, onFiles } = setUp();
+  const pages = [new File(['x'], 'page-1.png'), new File(['x'], 'page-2.png')];
+  await user.upload(screen.getByLabelText('Choose a file'), pages);
+  expect(onFiles).toHaveBeenCalledExactlyOnceWith(pages);
 });

@@ -3,6 +3,6 @@ import { DropZone } from './DropZone';
 
 export default { title: 'Pages/Import/Upload/DropZone' } satisfies Meta;
 
-export const Default: StoryObj = { render: () => <DropZone onFile={() => {}} /> };
-export const DragOver: StoryObj = { render: () => <DropZone onFile={() => {}} initialState="drag-over" /> };
-export const WrongFile: StoryObj = { render: () => <DropZone onFile={() => {}} initialState="wrong-file" /> };
+export const Default: StoryObj = { render: () => <DropZone onFiles={() => {}} /> };
+export const DragOver: StoryObj = { render: () => <DropZone onFiles={() => {}} initialState="drag-over" /> };
+export const WrongFile: StoryObj = { render: () => <DropZone onFiles={() => {}} initialState="wrong-file" /> };

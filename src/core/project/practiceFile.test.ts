@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { sheetProject } from '@/test/projects';
+import { mixedMeters, sheetProject } from '@/test/projects';
 import { openPracticeFile, savePracticeFile } from './practiceFile';
 import { sheetSong } from './sheetSong';
 import type { Project } from './types';
@@ -166,4 +166,23 @@ test('saves and reopens songs in any time signature', async () => {
     const opened = await openPracticeFile(savePracticeFile({ ...song, id: 'odd' }));
     expect(opened.sheet?.meters, `${beats}/${beatType}`).toEqual(sheet.meters);
   }
+});
+
+test.each([60, 20])('reopens sheet music as long as a song can be, at %i beats a minute', async (bpm) => {
+  // Ten minutes exactly, ending inside a beat, with time for the last notes to ring.
+  const measures = (bpm * 10 * 2) / 7;
+  const score = mixedMeters({ meters: [{ measure: 0, beats: 7, beatType: 8 }], measures: Math.floor(measures), bpm });
+  const song = sheetSong({ score, piano: [] }, { title: 'Long', fileName: 'long.musicxml' });
+  const exact = { ...song, duration: 605 };
+  expect((await openPracticeFile(savePracticeFile(song))).duration).toBe(song.duration);
+  expect((await openPracticeFile(savePracticeFile(exact))).duration).toBe(605);
+});
+
+test('chooses the metronome when a saved song asks for a backing it does not have', async () => {
+  const { backing: _, ...alone } = sheetProject();
+  for (const accompaniment of ['backing', 'backing-metronome', 'original'] as const) {
+    const saved = savePracticeFile({ ...alone, settings: { ...alone.settings, accompaniment } });
+    expect((await openPracticeFile(saved)).settings.accompaniment, accompaniment).toBe('metronome');
+  }
+  expect((await openPracticeFile(savePracticeFile(project))).settings.accompaniment).toBe('metronome');
 });

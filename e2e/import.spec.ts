@@ -115,7 +115,7 @@ test('refuses a recording longer than ten minutes', { tag: '@chrome' }, async ({
   wav.write('data', 36);
   wav.writeUInt32LE(wav.length - 44, 40);
   await page.getByLabel('Choose a file').setInputFiles({ name: 'long.wav', mimeType: 'audio/wav', buffer: wav });
-  await expect(page.getByRole('alert')).toContainText('That recording is too long');
+  await expect(page.getByRole('alert')).toContainText('That music is too long');
 });
 
 test('makes a score slowly after the warning', async ({ page }) => {

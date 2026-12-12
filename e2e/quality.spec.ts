@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import {
   chooseFile,
   openApp,
+  openForSheet,
   openWithoutGpu,
   reachEditor,
   reachPractice,
@@ -34,6 +35,21 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await openWithoutGpu(page);
     await chooseFile(page);
     await page.getByRole('button', { name: 'Make it anyway' }).waitFor();
+  },
+  'reading sheet music': async (page) => {
+    await openForSheet(page, 'slow');
+    await chooseFile(page, 'two-pages.pdf');
+    await page.getByRole('progressbar').waitFor();
+  },
+  'hard to read': async (page) => {
+    await openForSheet(page, 'hard');
+    await chooseFile(page, 'two-pages.pdf');
+    await page.getByRole('button', { name: 'Read it anyway' }).waitFor();
+  },
+  'no music found': async (page) => {
+    await openForSheet(page, 'no-music');
+    await chooseFile(page, 'two-pages.pdf');
+    await page.getByRole('alert').waitFor();
   },
   error: async (page) => {
     await openApp(page, 'no-melody');

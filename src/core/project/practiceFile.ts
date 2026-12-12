@@ -1,8 +1,9 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { MAX_SECONDS } from '@/core/audio/decode';
+import { LONGEST_SAVED } from '@/core/audio/decode';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { decodeOwnWav, encodeWav } from '@/core/audio/wav';
 import { EngineError } from '@/core/engine/types';
+import { withOwnAccompaniment } from './accompaniment';
 import { inTicks } from './inTicks';
 import { type Details, readDetails } from './readDetails';
 import type { Project } from './types';
@@ -15,7 +16,7 @@ export const ACCEPTED_FILES = `${FILE_ENDING},.counterpart`;
 const VERSION = 4;
 
 /** The most each part can take when unpacked. A small file can unpack to more than a computer's memory. */
-const WAV_BYTES = 44 + (MAX_SECONDS + 1) * SAMPLE_RATE * 4;
+const WAV_BYTES = 44 + (LONGEST_SAVED + 1) * SAMPLE_RATE * 4;
 const LARGEST: Record<string, number> = {
   'project.json': 64_000_000,
   'original.wav': WAV_BYTES,
@@ -69,5 +70,10 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
   } catch (error) {
     throw error instanceof EngineError ? error : new EngineError('not-practice', String(error));
   }
-  return { ...details, id: crypto.randomUUID(), ...(original && { original }), ...(backing && { backing }) };
+  return withOwnAccompaniment({
+    ...details,
+    id: crypto.randomUUID(),
+    ...(original && { original }),
+    ...(backing && { backing }),
+  });
 }

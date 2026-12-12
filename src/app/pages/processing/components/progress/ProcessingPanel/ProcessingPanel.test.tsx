@@ -50,3 +50,28 @@ test('says it may take a long time when slow', () => {
   expect(screen.getByText('This may take a long time')).toBeInTheDocument();
   expect(screen.queryByText('Usually takes a minute or two')).not.toBeInTheDocument();
 });
+
+test('shows the reading steps and the page being read for sheet music', () => {
+  renderInApp(
+    <ProcessingPanel
+      details="ode.pdf · 2 pages"
+      progress={{ step: 'pages', fraction: 0.5, pages: 2 }}
+      log={[]}
+      onCancel={() => {}}
+      sheet
+    />,
+  );
+  expect(screen.getByRole('heading', { name: 'Reading your sheet music' })).toBeInTheDocument();
+  expect(screen.getByText('Usually takes under a minute')).toBeInTheDocument();
+  const [steps] = screen.getAllByRole('list');
+  expect(
+    within(steps)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent),
+  ).toEqual([
+    expect.stringContaining('Get the reading tools ready'),
+    expect.stringContaining('Find the staves on each pagePage 2 of 2'),
+    expect.stringContaining('Read the notes'),
+    expect.stringContaining('Write the violin part and piano backing'),
+  ]);
+});

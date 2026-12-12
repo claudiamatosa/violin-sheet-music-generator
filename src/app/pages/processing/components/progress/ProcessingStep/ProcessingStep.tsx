@@ -6,6 +6,7 @@ import { formatTime } from '@/shared/format';
 import './ProcessingStep.css';
 
 const TOOLS_MB = 264;
+const READING_MB = 175;
 
 interface ProcessingStepProps {
   step: Step;
@@ -14,9 +15,11 @@ interface ProcessingStepProps {
   fraction: number;
   /** Length of the song. */
   seconds: number;
+  /** Pages being read, for sheet music. */
+  pages?: number;
 }
 
-export function ProcessingStep({ step, state, fraction, seconds }: ProcessingStepProps) {
+export function ProcessingStep({ step, state, fraction, seconds, pages }: ProcessingStepProps) {
   const t = useT();
   const heard = t('processing.songDetail', { done: formatTime(fraction * seconds), total: formatTime(seconds) });
   const detail = {
@@ -24,13 +27,19 @@ export function ProcessingStep({ step, state, fraction, seconds }: ProcessingSte
     separate: heard,
     notes: heard,
     score: t('processing.scoreDetail'),
+    readingTools: t('processing.toolsDetail', { done: Math.round(fraction * READING_MB), total: READING_MB }),
+    pages: pages
+      ? t('processing.pagesDetail', { done: Math.min(pages, Math.floor(fraction * pages) + 1), total: pages })
+      : '',
+    reading: '',
+    writing: '',
   }[step];
   return (
     <li className={`step step--${state}`} aria-current={state === 'current' ? 'step' : undefined}>
       <Icon name={state} />
       <strong>
         {t(`processing.${step}`)}
-        {state === 'current' && <small>{detail}</small>}
+        {state === 'current' && detail && <small>{detail}</small>}
       </strong>
       <span>
         {state === 'current' ? (

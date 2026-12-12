@@ -9,6 +9,7 @@ import { SpanHandle } from '@/app/pages/edit/components/score/SpanHandle/SpanHan
 import { useItemText } from '@/app/pages/edit/useItemText';
 import { MIDDLE_LINE, type ScoreEditor, stepFor } from '@/app/pages/edit/useScoreEditor';
 import { useOpenProject } from '@/core/project/projectStore';
+import { beatAt } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import { shiftPitch, staffPlace } from '@/core/score/spelling';
 import type { Span } from '@/core/score/types';
@@ -218,7 +219,9 @@ export function EditableScore({ editor, zoom, playing }: EditableScoreProps) {
             {text.pitch(dragged.midi, dragged.alter)}
           </strong>
         )}
-        {playing !== undefined && <BeatMarker position={playing} measures={drawn.measures} anchors={anchors} />}
+        {playing !== undefined && (
+          <BeatMarker position={playing} measures={drawn.measures} anchors={anchors} beat={beatAt(score, playing)} />
+        )}
         {draft && <ScoreDraft draft={draft} measures={drawn.measures} anchors={anchors} />}
         {!drag &&
           spans.map(([span, end]) => {

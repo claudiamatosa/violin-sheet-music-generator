@@ -7,11 +7,12 @@ import { DropZone } from '@/app/pages/import/components/upload/DropZone/DropZone
 import { PATHS } from '@/app/paths';
 import { isAudioFile } from '@/core/audio/formats';
 import { useProjectStore } from '@/core/project/projectStore';
-import { ACCEPTED_FILES, fromFile } from '@/core/project/sources';
+import { ACCEPTED_FILES, fromFile, fromPictures, isPicturedMusic } from '@/core/project/sources';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
 import { Badge } from '@/design-system/components/feedback/Badge/Badge';
+import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
 import { Notice } from '@/design-system/components/feedback/Notice/Notice';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { useT } from '@/i18n/useT';
@@ -22,7 +23,7 @@ const RECENT = 2;
 export function ImportPage() {
   const t = useT();
   const songs = useSongs();
-  const { process, speed, problem: latest } = useProjectStore();
+  const { process, speed, problem: latest, hardToRead, readAnyway } = useProjectStore();
   // A recording chosen in a browser without WebGPU, waiting for the person to decide.
   const [slowFile, setSlowFile] = useState<File>();
   // A recording chosen in a browser that can't make scores at all.
@@ -34,7 +35,22 @@ export function ImportPage() {
       ? undefined
       : latest;
   const retry = problem?.retry;
+  /** One file, or several pictures of pages, which are read together as one piece. */
+  const importFiles = async (files: File[]) => {
+    const pictures = files.every((file) => isPicturedMusic(file.name) && !/\.pdf$/i.test(file.name));
+    if (files.length > 1 && pictures) {
+      setRefused(false);
+      setSlowFile(undefined);
+      return void process(fromPictures(files));
+    }
+    await importFile(files[0]);
+  };
   const importFile = async (file: File) => {
+    if (isPicturedMusic(file.name)) {
+      setRefused(false);
+      setSlowFile(undefined);
+      return void process(fromPictures([file]));
+    }
     const pace = isAudioFile(file.name) ? await speed() : 'fast';
     setRefused(pace === 'none');
     setSlowFile(pace === 'slow' ? file : undefined);
@@ -68,7 +84,12 @@ export function ImportPage() {
                     <Button appearance="primary" onClick={() => makeSlowly(slowFile)}>
                       {t('import.slow.proceed')}
                     </Button>
-                    <FileButton appearance="secondary" accept={ACCEPTED_FILES} onFile={(f) => void importFile(f)}>
+                    <FileButton
+                      appearance="secondary"
+                      accept={ACCEPTED_FILES}
+                      onFile={(f) => void importFile(f)}
+                      onFiles={(f) => void importFiles(f)}
+                    >
                       {t('import.another')}
                     </FileButton>
                   </>
@@ -76,6 +97,25 @@ export function ImportPage() {
               >
                 {t('import.slow.text')}
               </Notice>
+            ) : hardToRead && !refused ? (
+              <div className="hard-to-read" role="status">
+                <InfoNote title={t('import.hard.title')} heading="h3">
+                  {t('import.hard.text', { name: hardToRead })}
+                </InfoNote>
+                <div className="actions">
+                  <Button appearance="primary" onClick={readAnyway}>
+                    {t('import.hard.proceed')}
+                  </Button>
+                  <FileButton
+                    appearance="secondary"
+                    accept={ACCEPTED_FILES}
+                    onFile={(f) => void importFile(f)}
+                    onFiles={(f) => void importFiles(f)}
+                  >
+                    {t('import.another')}
+                  </FileButton>
+                </div>
+              </div>
             ) : problem ? (
               <Notice
                 title={t(`failure.${problem.reason}.title`)}
@@ -90,6 +130,7 @@ export function ImportPage() {
                       appearance={retry ? 'secondary' : 'primary'}
                       accept={ACCEPTED_FILES}
                       onFile={(f) => void importFile(f)}
+                      onFiles={(f) => void importFiles(f)}
                     >
                       {t('import.another')}
                     </FileButton>
@@ -99,7 +140,7 @@ export function ImportPage() {
                 {t(`failure.${problem.reason}.text`)}
               </Notice>
             ) : (
-              <DropZone onFile={(f) => void importFile(f)} />
+              <DropZone onFiles={(f) => void importFiles(f)} />
             )}
             <p className="next-step">
               <span className="tile">
@@ -118,7 +159,7 @@ export function ImportPage() {
             </section>
           )}
         </div>
-        <OutputOverview />
+        <OutputOverview source={hardToRead || problem?.sheet ? 'sheet' : 'audio'} />
       </div>
     </AppShell>
   );

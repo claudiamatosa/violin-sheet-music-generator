@@ -22,11 +22,16 @@ test('takes recordings and sheet music', () => {
     true,
     true,
   ]);
-  expect(['notes.txt', 'song.counterpoint', 'score.pdf'].map(isAcceptedFile)).toEqual([false, false, false]);
+  expect(['notes.txt', 'song.counterpoint', 'score.docx'].map(isAcceptedFile)).toEqual([false, false, false]);
   expect(ACCEPTED_FILES.split(',')).toEqual(expect.arrayContaining(['.mp3', '.musicxml', '.mxl']));
 });
 
 test('names a song after its file, without the extension', () => {
   expect(fromFile(new File(['x'], 'Ode to Joy.musicxml')).title).toBe('Ode to Joy');
   expect(fromFile(new File(['x'], 'Northbound.mp3')).title).toBe('Northbound');
+});
+
+test('takes PDFs and pictures of sheet music', () => {
+  for (const name of ['a.pdf', 'b.PNG', 'c.jpg', 'd.jpeg', 'e.webp']) expect(isAcceptedFile(name), name).toBe(true);
+  expect(ACCEPTED_FILES).toContain('.pdf');
 });

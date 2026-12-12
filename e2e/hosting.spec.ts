@@ -33,6 +33,19 @@ test('starts the real audio worker without a graphics card, once the person choo
   expect(models.length).toBeGreaterThan(0);
 });
 
+test('ends the real reading workers when cancelled during the model download', async ({ page }) => {
+  // The download never answers, so only cancelling can end it.
+  const asked: string[] = [];
+  await page.context().route('**/huggingface.co/**', (route) => void asked.push(route.request().url()));
+  await page.goto('/?sheet=real');
+  await chooseFile(page, 'two-pages.pdf');
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  expect(page.workers().length).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect.poll(() => page.workers().length).toBe(0);
+  await page.context().unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test.describe('when a new version has replaced the files of an open tab', () => {
   test.use({ expectedErrors: /Failed to load resource|dynamically imported module/ });
 

@@ -1,5 +1,5 @@
 import { changes, panel, score } from './editor';
-import { chooseFile, download, openApp, reachSheetReview, saved, toSongs } from './helpers';
+import { chooseFile, download, fixture, openApp, openForSheet, reachSheetReview, saved, toSongs } from './helpers';
 import { expect, test } from './test';
 
 test('opens sheet music straight on review', async ({ page }) => {
@@ -77,4 +77,62 @@ test('keeps a song from sheet music in this browser', async ({ page }) => {
   await page.getByRole('link', { name: 'Open Ode to Joy' }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ode to Joy' })).toBeVisible();
   await expect(page.getByText('As read')).toBeVisible();
+});
+
+test('reads a PDF into review, showing the reading steps', async ({ page }) => {
+  await openForSheet(page, 'slow');
+  await chooseFile(page, 'two-pages.pdf');
+  await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
+  await expect(page.getByText('Get the reading tools ready')).toBeVisible();
+  await expect(page.getByText(/Page \d of 2/)).toBeVisible();
+  await expect(page.getByText('Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0')).toBeVisible();
+  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
+  // The stand-in reads Ode to Joy, whose title comes first; homr leaves the title empty, so a PDF is named after its file.
+  await expect(page.getByRole('heading', { level: 1, name: 'Ode to Joy' })).toBeVisible();
+});
+
+test('warns when a page is hard to read, then reads it anyway', async ({ page }) => {
+  await openForSheet(page, 'hard');
+  await chooseFile(page, 'two-pages.pdf');
+  await expect(page.getByRole('heading', { name: 'This page may be hard to read' })).toBeVisible();
+  await expect(page.getByText(/two-pages\.pdf is small or blurry/)).toBeVisible();
+  await page.getByRole('button', { name: 'Read it anyway' }).click();
+  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
+});
+
+for (const [scenario, title] of [
+  ['no-music', 'We couldn’t find any music'],
+  ['too-large', 'That file is too large'],
+  ['download', 'The reading tools didn’t download'],
+] as const)
+  test(`says "${title}"`, async ({ page }) => {
+    await openForSheet(page, scenario);
+    await chooseFile(page, 'two-pages.pdf');
+    await expect(page.getByRole('alert')).toContainText(title);
+    await expect(page.getByText('A note on reading')).toBeVisible();
+  });
+
+test('reads several pictures of pages as one piece', async ({ page }) => {
+  await openForSheet(page, 'slow');
+  await page.getByLabel('Choose a file').setInputFiles([fixture('page-2.png'), fixture('page-1.png')]);
+  await expect(page.getByText('Opened page-1.png, 2 pages')).toBeVisible();
+  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
+});
+
+test('stops reading when cancelled', async ({ page }) => {
+  await openForSheet(page, 'slow');
+  await chooseFile(page, 'two-pages.pdf');
+  await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
+  // The stand-in would have finished by now, and opened the song.
+  await page.waitForTimeout(3000);
+  await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
+});
+
+test('reads a PDF without WebGPU, with no warning', async ({ page }) => {
+  await page.goto('/?sheet=slow&gpu=none');
+  await chooseFile(page, 'two-pages.pdf');
+  await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
+  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
 });
