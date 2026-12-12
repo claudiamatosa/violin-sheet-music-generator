@@ -2,7 +2,7 @@
 
 Turns a sung song into a violin part and a backing track from a sound file. Everything runs in the browser, so songs are never uploaded and it's fully private.
 
-Songs, changes and practice settings save by themselves in the browser, under the "Your songs" page. In addition, they can be saved to the user's computer as a `.counterpoint` file.
+Songs, changes and practice settings save by themselves in the browser, under the "Your songs" page. In addition, they can be saved to the user's computer as a `.counterpoint` file. A few seconds after a song is saved, the recordings are compressed as Opus, to about a tenth of the size of WAV. Songs stay WAV in Safari, where the encoder weakens the bass.
 
 This is an experiment and the score transcription isn't perfect, but hopefully the manual edit mode should help a bit with that.
 
@@ -109,7 +109,7 @@ Everything runs in the browser, so each library had to work without a server. Ve
 | [jsPDF](https://github.com/parallax/jsPDF) and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) | PDF export                                       | Vector output, so printed scores are sharp at any size                    |
 | [fflate](https://github.com/101arrowz/fflate)                                                     | `.counterpoint` files                            | A small zip library, with a filter for checking sizes before unpacking    |
 
-Playback, mixing and WAV export use the Web Audio API and code in `src/core/audio`, without a library.
+Playback, mixing and WAV export use the Web Audio API and code in `src/core/audio`, without a library. Recordings are compressed with the WebCodecs API (`opus.ts`) and kept in Ogg files (`ogg.ts`). Each one is decoded and compared with the original before the WAV is removed.
 
 ### Interface
 

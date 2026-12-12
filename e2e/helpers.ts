@@ -84,3 +84,52 @@ export async function recordText(page: Page, selector: string, attribute?: strin
   );
   return () => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
 }
+
+/** How the recordings of every song are kept in the browser: 'wav' or 'opus', and their size. */
+export const keptRecordings = (page: Page) =>
+  page.evaluate(async () => {
+    const store = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('counterpart', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    type Kept = {
+      original?: ArrayBuffer;
+      backing?: ArrayBuffer;
+      opus?: { original?: ArrayBuffer; backing?: ArrayBuffer };
+    };
+    const all = await new Promise<Kept[]>((resolve) => {
+      const request = store.transaction('audio').objectStore('audio').getAll();
+      request.onsuccess = () => resolve(request.result);
+    });
+    store.close();
+    return all.flatMap((song) =>
+      (['original', 'backing'] as const).flatMap((kind) => [
+        ...(song[kind] ? [{ kind, format: 'wav', bytes: song[kind].byteLength }] : []),
+        ...(song.opus?.[kind] ? [{ kind, format: 'opus', bytes: song.opus[kind].byteLength }] : []),
+      ]),
+    );
+  });
+
+/** Waits until the recordings of the only song are compressed. Safari keeps WAV, as its encoder weakens the bass. */
+export async function shrunk(page: Page, browserName: string) {
+  const format = browserName === 'webkit' ? 'wav' : 'opus';
+  // Long enough for Safari to have compressed them, if it were going to.
+  if (format === 'wav') await page.waitForTimeout(3000);
+  await expect
+    .poll(async () => (await keptRecordings(page)).map((r) => `${r.kind} ${r.format}`), { timeout: 20_000 })
+    .toEqual([`original ${format}`, `backing ${format}`]);
+}
+
+/** How alike two 16-bit stereo WAV files are with no shift in time: 1 when they are the same. */
+export function likeness(a: Buffer, b: Buffer) {
+  if (Math.abs(a.length - b.length) > 8) return 0;
+  let [aa, bb, ab] = [0, 0, 0];
+  for (let i = 44; i + 1 < Math.min(a.length, b.length); i += 2) {
+    const [x, y] = [a.readInt16LE(i), b.readInt16LE(i)];
+    aa += x * x;
+    bb += y * y;
+    ab += x * y;
+  }
+  return ab / Math.sqrt(aa * bb);
+}

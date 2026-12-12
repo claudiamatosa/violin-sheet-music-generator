@@ -1,5 +1,18 @@
+import { strToU8, zipSync } from 'fflate';
 import { MODELS } from '../src/core/engine/models';
-import { chooseFile, download, openApp, reachPractice, reachReview, SAVE_FILE, saved, toSongs } from './helpers';
+import {
+  chooseFile,
+  download,
+  keptRecordings,
+  likeness,
+  openApp,
+  reachPractice,
+  reachReview,
+  SAVE_FILE,
+  saved,
+  shrunk,
+  toSongs,
+} from './helpers';
 import { expect, type Page, test } from './test';
 
 const importTitle = 'Make a violin score';
@@ -13,30 +26,27 @@ test('opens the same song after a refresh', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Expert' })).toBeChecked();
 });
 
-test('keeps every backing track, in the browser and in saved files', async ({ page }) => {
+test('keeps every backing track, in the browser and in saved files', async ({ page, browserName }) => {
   const tracks = async (page: Page) => {
     const files = [];
     for (const name of ['Cleaned backing WAV', 'Backing + metronome WAV', 'Metronome only WAV'])
       files.push((await download(page, name)).bytes);
     return files;
   };
-  /** The largest difference between two 16-bit recordings. Mixing again after saving may round the last digit. */
-  const difference = (a: Buffer, b: Buffer) => {
-    if (a.length !== b.length) return Infinity;
-    let most = 0;
-    for (let i = 44; i < a.length; i += 2) most = Math.max(most, Math.abs(a.readInt16LE(i) - b.readInt16LE(i)));
-    return most;
-  };
   const expectSame = (after: Buffer[]) => {
-    for (const [i, bytes] of after.entries()) expect(difference(bytes, before[i]), `track ${i}`).toBeLessThanOrEqual(1);
+    for (const [i, bytes] of after.entries()) expect(likeness(bytes, before[i]), `track ${i}`).toBeGreaterThan(0.99);
   };
   await reachReview(page);
-  await saved(page);
   const before = await tracks(page);
+  await shrunk(page, browserName);
   await page.reload();
   expectSame(await tracks(page));
+  await toSongs(page);
+  await page.getByRole('link', { name: 'Open northbound' }).click();
 
   const file = await download(page, SAVE_FILE);
+  const kept = (await keptRecordings(page)).reduce((sum, { bytes }) => sum + bytes, 0);
+  expect(file.bytes.length).toBeLessThan(kept + 100_000);
   await openApp(page);
   // Only the file is left to open it from.
   await page.getByRole('button', { name: 'Delete northbound' }).click();
@@ -46,9 +56,75 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
   await page.getByRole('link', { name: 'Back to review' }).click();
   expectSame(await tracks(page));
+  await shrunk(page, browserName);
   await page.getByRole('radio', { name: 'Original mix' }).check({ force: true });
   await page.getByRole('button', { name: 'Play' }).click();
   await expect(page.getByTestId('playback-time')).not.toHaveText(/^0:00/);
+});
+
+const BEEP_AT = 3 * 44_100;
+/** A file from version 4: ten seconds of WAV, quiet except for a beep after three seconds. */
+function olderFile() {
+  const seconds = 10;
+  const wav = Buffer.alloc(44 + seconds * 44_100 * 4);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(2, 22);
+  wav.writeUInt32LE(44_100, 24);
+  wav.writeUInt32LE(44_100 * 4, 28);
+  wav.writeUInt16LE(4, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(wav.length - 44, 40);
+  for (let i = BEEP_AT; i < BEEP_AT + 8820; i++) {
+    const value = Math.round(12_000 * Math.sin((2 * Math.PI * 880 * i) / 44_100));
+    wav.writeInt16LE(value, 44 + i * 4);
+    wav.writeInt16LE(value, 46 + i * 4);
+  }
+  const details = {
+    version: 4,
+    ticks: true,
+    title: 'Beep',
+    fileName: 'beep.mp3',
+    duration: seconds,
+    melody: Array.from({ length: 18 }, (_, i) => ({ start: i / 2, end: i / 2 + 0.45, midi: 69 })),
+    grid: { beats: Array.from({ length: 20 }, (_, i) => i / 2), beatsPerBar: 4, bpm: 120 },
+    settings: { difficulty: 'Beginner', accompaniment: 'backing', position: 0 },
+  };
+  const files = { 'project.json': strToU8(JSON.stringify(details)), 'original.wav': wav, 'backing.wav': wav };
+  return Buffer.from(zipSync(files, { level: 1 }));
+}
+
+test('makes a song from before smaller when it is opened, with the sound at the same time', async ({
+  page,
+  browserName,
+}) => {
+  await openApp(page);
+  // As the app was before: the song is kept as WAV.
+  await page.evaluate(() => Reflect.deleteProperty(window, 'AudioEncoder'));
+  await page
+    .getByLabel('Open saved project')
+    .setInputFiles({ name: 'beep.counterpoint', mimeType: 'application/octet-stream', buffer: olderFile() });
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Beep' })).toBeVisible();
+  await saved(page);
+  const before = await keptRecordings(page);
+  expect(before.map((r) => r.format)).toEqual(['wav', 'wav']);
+
+  await page.reload();
+  await shrunk(page, browserName);
+  if (browserName !== 'webkit')
+    for (const [i, { bytes }] of (await keptRecordings(page)).entries())
+      expect(bytes).toBeLessThan(before[i].bytes / 5);
+  await page.reload();
+  await page.getByRole('link', { name: 'Back to review' }).click();
+  const { bytes } = await download(page, 'Cleaned backing WAV');
+  let first = 44;
+  while (Math.abs(bytes.readInt16LE(first)) < 3000) first += 4;
+  // Within a thousandth of a second.
+  expect(Math.abs((first - 44) / 4 - BEEP_AT)).toBeLessThan(44);
 });
 
 test('renames a song from its review page', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import { openApp, toSongs } from './helpers';
+import { openApp, shrunk, toSongs } from './helpers';
 import { expect, type Page, test } from './test';
 
 const SECONDS = 120;
@@ -43,6 +43,8 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   const workflow = page.getByRole('navigation', { name: 'Workflow' });
   await drawn.waitFor();
   await expect(page.getByText('Saved in this browser')).toBeVisible();
+  // Copies made to compress the song are gone as well.
+  await shrunk(page, 'chromium');
   const before = await measure(page);
   // The original and the backing, two sides each, as decimal numbers.
   expect(before.megabytes).toBeLessThan(1.2 * ((SECONDS * 44100 * 4 * 4) / 1e6));
