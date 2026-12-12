@@ -1,4 +1,5 @@
 import { LONGEST_SAVED, MAX_SECONDS } from '@/core/audio/decode';
+import { BRIGHTEST, VOLUMES, type Volumes, WARMEST } from '@/core/audio/sound';
 import { barFinder, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import { DIFFICULTIES, makeScore } from '@/core/score/score';
@@ -101,6 +102,8 @@ export function readDetails(value: unknown): Details {
       ...(settings.followScore !== undefined && { followScore: settings.followScore === true }),
       ...(settings.speed !== undefined && { speed: number(settings.speed, SLOWEST, FASTEST) }),
       ...(settings.beatMarker !== undefined && { beatMarker: settings.beatMarker === true }),
+      ...(settings.volumes !== undefined && { volumes: readVolumes(settings.volumes) }),
+      ...(settings.tone !== undefined && { tone: whole(settings.tone, WARMEST, BRIGHTEST) }),
     },
     ...(sheet && { sheet }),
     ...readEdits(song.edits, (difficulty) => {
@@ -109,6 +112,12 @@ export function readDetails(value: unknown): Details {
       return score;
     }),
   };
+}
+
+function readVolumes(value: unknown): Partial<Volumes> {
+  const volumes = record(value);
+  const known = (Object.keys(VOLUMES) as (keyof Volumes)[]).filter((sound) => volumes[sound] !== undefined);
+  return Object.fromEntries(known.map((sound) => [sound, whole(volumes[sound], 0, 100)]));
 }
 
 /** The violin part of a song from sheet music, which the app read from a file and will draw and play. */

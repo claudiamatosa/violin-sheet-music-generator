@@ -1,3 +1,4 @@
+import type { Volumes } from '@/core/audio/sound';
 import type { Stereo } from '@/core/audio/types';
 import type { BeatGrid, Difficulty, Score, SungNote } from '@/core/score/types';
 import type { ScoreHistory } from './history';
@@ -13,6 +14,10 @@ export interface PracticeSettings {
   speed?: number;
   /** Whether the beat being played is marked in the score. It is, unless this is false. */
   beatMarker?: boolean;
+  /** How loud each sound is, where that was changed. */
+  volumes?: Partial<Volumes>;
+  /** How warm (below 0) or bright (above 0) the violin sounds. 0 is the default. */
+  tone?: number;
   /** Playback position in seconds, at the speed of the song. */
   position: number;
 }

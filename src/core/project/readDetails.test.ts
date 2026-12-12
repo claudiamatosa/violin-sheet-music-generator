@@ -16,6 +16,8 @@ const {
     followScore: true,
     speed: 0.75,
     beatMarker: false,
+    volumes: { violin: 55 },
+    tone: -2,
   },
   edits: {
     Expert: {
@@ -59,12 +61,14 @@ test('keeps everything a real song has', () => {
 
 test('opens songs that were never edited', () => {
   expect(readDetails({ ...details, edits: undefined }).edits).toBeUndefined();
-  const { followScore: __, speed: ___, beatMarker: ____, ...settings } = details.settings;
+  const { followScore: _f, speed: _s, beatMarker: _m, volumes: _v, tone: _t, ...settings } = details.settings;
   expect(readDetails({ ...details, settings }).settings).toEqual(settings);
 });
 
 test('leaves out anything it does not know', () => {
   expect(readDetails(changed('extra', 1))).not.toHaveProperty('extra');
+  const { volumes } = readDetails(changed('settings.volumes', { metronome: 0, drums: 50 })).settings;
+  expect(volumes).toEqual({ metronome: 0 });
 });
 
 test('shortens endless names', () => {
@@ -95,6 +99,13 @@ test.each([
   ['an unknown difficulty', changed('settings.difficulty', 'constructor')],
   ['a speed too slow to play', changed('settings.speed', 0.01)],
   ['a speed that is no number', changed('settings.speed', 'fast')],
+  ['a volume that is too loud', changed('settings.volumes.violin', 500)],
+  ['a volume below silence', changed('settings.volumes.recording', -1)],
+  ['part of a percent', changed('settings.volumes.metronome', 52.5)],
+  ['a volume that is no number', changed('settings.volumes.violin', 'loud')],
+  ['a list of volumes', changed('settings.volumes', [50])],
+  ['a tone that is too bright', changed('settings.tone', 99)],
+  ['part of a step in tone', changed('settings.tone', 0.5)],
   ['an unknown accompaniment', changed('settings.accompaniment', 'drums')],
   ['edits to an unknown difficulty', changed('edits.Easy', { past: [], present: null, future: [] })],
   ['a history that is not a list', changed('edits.Expert.past', 'x')],
