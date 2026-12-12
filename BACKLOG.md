@@ -26,7 +26,7 @@ These need no new design decisions, and touch the same few screens.
 ## Layout
 
 - [ ] [#39](https://github.com/claudiamatosa/violin-sheet-music-generator/issues/39) **"Your songs" shows more songs where there is room.** Otherwise the button to see all songs is at the bottom. `ImportPage.tsx` always shows two (`RECENT`), with the button in the heading.
-- [ ] [#40](https://github.com/claudiamatosa/violin-sheet-music-generator/issues/40) **Larger text on wider screens.** Text sizes are tokens from Figma, so this starts there. Decided: from 1200 px. The user said "by 2em", which as CSS means twice the size: confirm whether that or 2 px larger is meant before building.
+- [ ] [#40](https://github.com/claudiamatosa/violin-sheet-music-generator/issues/40) **Larger text on wider screens.** Text sizes are tokens from Figma, so this starts there. Decided: from 1200 px wide, text is 2 px larger.
 
 ## Playback
 
