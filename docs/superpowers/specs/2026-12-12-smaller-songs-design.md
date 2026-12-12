@@ -1,6 +1,6 @@
 # Smaller saved songs
 
-Date: 12 December 2026. Status: design, for approval.
+Date: 12 December 2026. Status: approved by the user on 12 December. A choice of quality is a separate issue.
 
 ## Why
 
