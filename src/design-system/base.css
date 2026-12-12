@@ -159,7 +159,14 @@ h3 {
     gap: var(--space-16);
   }
 
-  .columns:has(.output) {
+  .columns--review {
+    grid-template-columns: minmax(0, 1fr) 304px;
+  }
+}
+
+/* Narrower than this, the score would have too little room beside the backing track. */
+@media (max-width: 800px) {
+  .columns--review {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -156,3 +156,25 @@ test('shows both score downloads in a section below the score, at every width', 
     expect((await section.boundingBox())!.y).toBeGreaterThanOrEqual(paper.y + paper.height);
   }
 });
+
+test('puts the two outputs side by side where there is space, and below each other otherwise', async ({ page }) => {
+  await reachReview(page);
+  const score = page.getByRole('region', { name: 'Violin sheet music' });
+  const backing = page.getByRole('region', { name: 'Cleaned backing track' });
+  const layout = async () => {
+    const [a, b] = [(await score.boundingBox())!, (await backing.boundingBox())!];
+    const overflows = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    if (overflows) return 'too wide';
+    return b.x >= a.x + a.width ? 'side by side' : b.y >= a.y + a.height ? 'below' : 'overlapping';
+  };
+  for (const [width, expected] of [
+    [1280, 'side by side'],
+    [834, 'side by side'],
+    [801, 'side by side'],
+    [800, 'below'],
+    [412, 'below'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 1112 });
+    await expect.poll(layout, { message: `${width} pixels wide` }).toBe(expected);
+  }
+});
