@@ -1,3 +1,4 @@
+import { MODELS as READING_MODELS } from '@claudiamatosa/homr-web';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { MODELS, prepareModel, removeModels, removeOldModels, storedModelBytes } from './models';
 
@@ -96,4 +97,12 @@ test('clears out models from earlier versions, and nothing else', async () => {
 
 test('asks for one exact version of every model', () => {
   for (const { url } of Object.values(MODELS)) expect(url).toMatch(/\/resolve\/[0-9a-f]{40}\//);
+});
+
+test('keeps the reading models when old models are removed', async () => {
+  const cache = await caches.open('counterpart-models-v1');
+  for (const { url } of READING_MODELS) await cache.put(url, new Response());
+  await cache.put('https://models.test/retired.onnx', new Response());
+  await removeOldModels();
+  expect([...stored.get('counterpart-models-v1')!.keys()]).toEqual(READING_MODELS.map(({ url }) => url));
 });

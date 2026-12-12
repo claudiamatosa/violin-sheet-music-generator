@@ -1,3 +1,4 @@
+import { MODELS as READING_MODELS } from '@claudiamatosa/homr-web';
 import { EngineError } from './types';
 
 /** The app's first name. Another one here would leave 264 MB behind in people's browsers. */
@@ -90,7 +91,8 @@ const fingerprint = async (bytes: Uint8Array<ArrayBuffer>) =>
 
 /** Deletes models that this version of the app no longer uses. */
 export async function removeOldModels() {
-  const current = new Set(Object.values(MODELS).map(({ url }) => url));
+  // The models that read sheet music share the cache.
+  const current = new Set([...Object.values(MODELS), ...READING_MODELS].map(({ url }) => url));
   for (const name of await caches.keys()) {
     if (name.startsWith(PREFIX) && name !== CACHE) await caches.delete(name);
   }
