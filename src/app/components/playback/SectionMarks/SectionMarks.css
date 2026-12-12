@@ -1,0 +1,14 @@
+.section-mark {
+  position: absolute;
+  background: var(--surface-option-selected);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.section-mark--first {
+  border-left: 3px solid var(--action-primary);
+}
+
+.section-mark--last {
+  border-right: 3px solid var(--action-primary);
+}

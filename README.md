@@ -49,7 +49,7 @@ Committing runs Biome on the staged files. If it stops a commit, `npm run format
 - `pages/processing` shows progress while the score is made.
 - `pages/review` previews, compares and exports.
 - `pages/edit` changes the notes and adds rests and symbols, on tablets and computers.
-- `pages/practice` plays the written part and follows it.
+- `pages/practice` plays the written part and follows it, at any speed, from any note, or on repeat.
 
 `src/core` holds the logic, and never imports from `app`:
 
@@ -109,7 +109,7 @@ Everything runs in the browser, so each library had to work without a server. Ve
 | [jsPDF](https://github.com/parallax/jsPDF) and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) | PDF export                                       | Vector output, so printed scores are sharp at any size                    |
 | [fflate](https://github.com/101arrowz/fflate)                                                     | `.counterpoint` files                            | A small zip library, with a filter for checking sizes before unpacking    |
 
-Playback, mixing and WAV export use the Web Audio API and code in `src/core/audio`, without a library. Recordings are compressed with the WebCodecs API (`opus.ts`) and kept in Ogg files (`ogg.ts`). Each one is decoded and compared with the original before the WAV is removed.
+Playback, mixing and WAV export use the Web Audio API and code in `src/core/audio`, without a library. At another speed, the violin and the clicks are made again, and recordings are stretched a few seconds ahead (`stretch.ts`, `stretchedSource.ts`), so the pitch stays the same. Recordings are compressed with the WebCodecs API (`opus.ts`) and kept in Ogg files (`ogg.ts`). Each one is decoded and compared with the original before the WAV is removed.
 
 ### Interface
 

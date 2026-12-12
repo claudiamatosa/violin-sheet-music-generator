@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
+import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
 import { anchorAt, measureAt, type Point, placeAt, positionAt } from '@/app/components/score/ScoreView/geometry';
 import { highlight, keepInView } from '@/app/components/score/ScoreView/highlight';
 import { useAnchors } from '@/app/components/score/ScoreView/useAnchors';
@@ -22,6 +23,10 @@ interface EditableScoreProps {
   zoom: number;
   /** Written position being played, in sixteenths. */
   playing?: number;
+  /** Mark the beat being played. */
+  beatMarker?: boolean;
+  /** The part that repeats, in ticks. */
+  marked?: { from: number; to: number };
 }
 
 /** A press that may turn into a drag. */
@@ -45,7 +50,7 @@ const STILL = 4;
 const SIDEWAYS = 14;
 
 /** The score, where notes can be chosen, dragged and placed with a pointer or the keyboard. */
-export function EditableScore({ editor, zoom, playing }: EditableScoreProps) {
+export function EditableScore({ editor, zoom, playing, beatMarker = true, marked }: EditableScoreProps) {
   const t = useT();
   const text = useItemText();
   const { project, score, musicXml } = useOpenProject();
@@ -219,7 +224,8 @@ export function EditableScore({ editor, zoom, playing }: EditableScoreProps) {
             {text.pitch(dragged.midi, dragged.alter)}
           </strong>
         )}
-        {playing !== undefined && (
+        {marked && <SectionMarks {...marked} measures={drawn.measures} />}
+        {beatMarker && playing !== undefined && (
           <BeatMarker position={playing} measures={drawn.measures} anchors={anchors} beat={beatAt(score, playing)} />
         )}
         {draft && <ScoreDraft draft={draft} measures={drawn.measures} anchors={anchors} />}

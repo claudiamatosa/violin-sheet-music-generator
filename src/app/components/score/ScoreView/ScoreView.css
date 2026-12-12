@@ -2,6 +2,10 @@
   position: relative;
 }
 
+.score-canvas--choosing {
+  cursor: pointer;
+}
+
 .score-view {
   min-height: 120px;
   /* A centred sheet is as wide as this, so part of the empty side is outside. */

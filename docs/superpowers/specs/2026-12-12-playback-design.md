@@ -5,7 +5,7 @@ Issues #34 to #37. Both Edit and Practice play through `useScorePlayback`, so ea
 ## What people see
 
 - **Speed** panel: the tempo name and beats a minute, a slider with a minus and a plus button for one beat a minute at a time, and a button for each tempo name (Largo 50, Adagio 70, Andante 88, Moderato 112, Allegro 132, Presto 180). "Original" goes back. The range is half to one and a half times the speed of the song, as stretched sound gets worse beyond that. Names outside the range are left out.
-- **Repeat** panel: off, the whole piece, or a section. A section is chosen by first and last measure with minus and plus buttons, which work with touch and the keyboard. A line above the staff marks the section.
+- **Repeat** panel: off, the whole piece, or a section. A section is chosen by first and last measure with minus and plus buttons, which work with touch and the keyboard. A band behind the staff marks the section.
 - **Beat marker** switch: hides only the moving band. The score still follows.
 - **Start from a note** in Practice: pressing a note moves playback there. The left and right arrow keys do the same when the score has focus.
 

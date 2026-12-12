@@ -37,34 +37,6 @@ main:has(.transport) {
   color: var(--text-playback-position);
 }
 
-.transport input {
-  flex: 1;
-  min-width: 0;
-  height: 22px;
-  margin: 0;
-  appearance: none;
-  background:
-    linear-gradient(to right, var(--audio-timeline-elapsed) var(--played), var(--audio-timeline-rail) var(--played))
-    center / 100% 6px no-repeat;
-  cursor: pointer;
-}
-
-.transport input::-webkit-slider-thumb {
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--action-primary);
-}
-
-.transport input::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--action-primary);
-}
-
 .transport__time {
   font: var(--type-label-action);
   font-variant-numeric: tabular-nums;
@@ -92,7 +64,7 @@ main:has(.transport) {
     flex: 1;
   }
 
-  .transport input {
+  .transport .slider {
     order: 4;
     flex-basis: 100%;
   }

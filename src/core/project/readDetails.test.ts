@@ -9,7 +9,14 @@ const {
   backing: _b,
   ...details
 } = sampleProject({
-  settings: { difficulty: 'Expert', accompaniment: 'metronome', position: 12.5, followScore: true },
+  settings: {
+    difficulty: 'Expert',
+    accompaniment: 'metronome',
+    position: 12.5,
+    followScore: true,
+    speed: 0.75,
+    beatMarker: false,
+  },
   edits: {
     Expert: {
       past: [null],
@@ -52,7 +59,7 @@ test('keeps everything a real song has', () => {
 
 test('opens songs that were never edited', () => {
   expect(readDetails({ ...details, edits: undefined }).edits).toBeUndefined();
-  const { followScore: __, ...settings } = details.settings;
+  const { followScore: __, speed: ___, beatMarker: ____, ...settings } = details.settings;
   expect(readDetails({ ...details, settings }).settings).toEqual(settings);
 });
 
@@ -86,6 +93,8 @@ test.each([
   ['part of a beat in a bar', changed('grid.beatsPerBar', 3.5)],
   ['no speed', changed('grid.bpm', 0)],
   ['an unknown difficulty', changed('settings.difficulty', 'constructor')],
+  ['a speed too slow to play', changed('settings.speed', 0.01)],
+  ['a speed that is no number', changed('settings.speed', 'fast')],
   ['an unknown accompaniment', changed('settings.accompaniment', 'drums')],
   ['edits to an unknown difficulty', changed('edits.Easy', { past: [], present: null, future: [] })],
   ['a history that is not a list', changed('edits.Expert.past', 'x')],

@@ -292,3 +292,19 @@ test('keeps the selection when the window changes size', async ({ page }) => {
   await expect(panel(page)).toContainText('Selected note');
   await expect(page.locator('.selected-note')).toHaveCount(1);
 });
+
+test('has speed, repeat and the beat marker while editing too', async ({ page }) => {
+  await reachEditor(page);
+  await page.getByRole('switch', { name: 'Beat marker' }).click();
+  await page.getByRole('button', { name: 'Slower' }).click();
+  await page.getByRole('radio', { name: 'Section' }).check({ force: true });
+  await expect(page.getByTestId('section-mark').first()).toBeAttached();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(page.getByText('Repeating measures 1–4')).toBeVisible();
+  await expect(page.locator('.current-note').first()).toBeVisible();
+  await expect(page.getByTestId('beat-marker')).toHaveCount(0);
+  // Both settings belong to the song, so Practice has them as well.
+  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Practice' }).click();
+  await expect(page.getByRole('switch', { name: 'Beat marker' })).not.toBeChecked();
+  await expect(page.getByRole('radio', { name: /^Original ·/ })).not.toBeChecked();
+});

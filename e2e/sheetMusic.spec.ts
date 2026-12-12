@@ -17,7 +17,7 @@ test('practises with the piano and the metronome', async ({ page }) => {
   await reachSheetReview(page);
   await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' })).toBeVisible();
-  await expect(page.getByRole('radio')).toHaveCount(4);
+  await expect(page.getByRole('group', { name: 'Accompaniment' }).getByRole('radio')).toHaveCount(4);
   await expect(page.getByRole('radio', { name: 'Backing + metronome' })).toBeChecked();
   await expect(page.getByTestId('difficulty')).toHaveCount(0);
   await page.getByRole('button', { name: 'Play' }).click();

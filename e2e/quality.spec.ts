@@ -70,6 +70,11 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('alert').waitFor();
   },
   practice: reachPractice,
+  'repeating a section': async (page) => {
+    await reachPractice(page);
+    await page.getByRole('radio', { name: 'Section' }).check({ force: true });
+    await page.getByRole('button', { name: 'End one measure later' }).waitFor();
+  },
   songs: async (page) => {
     await reachReview(page);
     await toSongs(page);
@@ -175,7 +180,7 @@ test('can be used with the keyboard alone', async ({ page, isMobile }) => {
 
 test('everything a finger presses is big enough', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Needs a touch screen');
-  for (const name of ['import', 'review', 'editor', 'practice', 'songs']) {
+  for (const name of ['import', 'review', 'editor', 'practice', 'repeating a section', 'songs']) {
     await screens[name](page);
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('a, button, label.button, .choice__option span')]

@@ -212,6 +212,8 @@ test('stays inside the score and the violin’s range', async ({ page }) => {
 });
 
 test('zooms the score and still finds the right note', async ({ page }) => {
+  // Tall enough for the largest size above the playback bar.
+  await page.setViewportSize({ width: 1280, height: 960 });
   await reachEditor(page);
   for (const size of ['125%', '150%', '175%']) {
     await button(page, 'Zoom in').click();

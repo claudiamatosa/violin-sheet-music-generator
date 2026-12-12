@@ -1,7 +1,10 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { SidePanels } from '@/app/components/layout/SidePanels/SidePanels';
 import { AccompanimentPanel } from '@/app/components/playback/AccompanimentPanel/AccompanimentPanel';
+import { BeatMarkerSwitch } from '@/app/components/playback/BeatMarkerSwitch/BeatMarkerSwitch';
 import { FollowScore } from '@/app/components/playback/FollowScore/FollowScore';
+import { RepeatPanel } from '@/app/components/playback/RepeatPanel/RepeatPanel';
+import { SpeedPanel } from '@/app/components/playback/SpeedPanel/SpeedPanel';
 import { Transport } from '@/app/components/playback/Transport/Transport';
 import { DifficultyChoice } from '@/app/components/score/DifficultyChoice/DifficultyChoice';
 import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
@@ -23,7 +26,7 @@ export function EditorWorkspace() {
   const { title } = project;
   const editor = useScoreEditor();
   const [zoom, setZoom] = useState(1);
-  const { playback, written, place, playFrom } = useScorePlayback();
+  const { playback, written, place, doing, repeat, marked, playFrom } = useScorePlayback();
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
     if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
@@ -58,7 +61,13 @@ export function EditorWorkspace() {
               part={t('score.soloInKey', { key: keyName(t, score.key) })}
               details={[t('score.titleAndPart', { title }), t('score.allMeasures', { last: score.measures })]}
             >
-              <EditableScore editor={editor} zoom={zoom} playing={playback.playing ? written : undefined} />
+              <EditableScore
+                editor={editor}
+                zoom={zoom}
+                playing={playback.playing ? written : undefined}
+                beatMarker={project.settings.beatMarker}
+                marked={marked}
+              />
             </ScorePaper>
           </div>
           <EditorMessage editor={editor} />
@@ -66,10 +75,13 @@ export function EditorWorkspace() {
         <SidePanels>
           <NotePanel editor={editor} onPlayFrom={playFrom} />
           <AccompanimentPanel />
+          <SpeedPanel />
+          <RepeatPanel repeat={repeat} />
           <FollowScore />
+          <BeatMarkerSwitch />
         </SidePanels>
       </div>
-      <Transport playback={playback} place={place} />
+      <Transport playback={playback} place={place} doing={doing} />
     </>
   );
 }

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Player, type Track } from './player';
+import { type Loop, type Playable, Player } from './player';
 
 export interface Playback {
   playing: boolean;
   position: number;
   duration: number;
+  /** 1 is the speed of the song. Positions are in the seconds of the song at that speed. */
+  speed: number;
   toggle: () => void;
   playFrom: (seconds: number) => void;
   seek: (seconds: number) => void;
@@ -15,10 +17,10 @@ const REDRAW_EVERY = 0.05;
 
 /** `tracks` must keep its identity between renders; a new object starts a new player. */
 export function usePlayback(
-  tracks: Record<string, Track>,
+  tracks: Record<string, Playable>,
   levels: Record<string, number>,
   duration: number,
-  startAt = 0,
+  { startAt = 0, speed = 1, loop }: { startAt?: number; speed?: number; loop?: Loop } = {},
 ): Playback {
   const player = useRef<Player>(null);
   const [playing, setPlaying] = useState(false);
@@ -40,6 +42,16 @@ export function usePlayback(
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new player needs its levels too.
   useEffect(() => player.current?.setLevels(JSON.parse(levelKey)), [levelKey, tracks, duration]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new player needs the speed too.
+  useEffect(() => player.current?.setSpeed(speed), [speed, tracks, duration]);
+
+  const [from, to] = [loop?.from, loop?.to];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: and what to repeat.
+  useEffect(
+    () => player.current?.setLoop(from === undefined || to === undefined ? undefined : { from, to }),
+    [from, to, tracks, duration],
+  );
+
   useEffect(() => {
     if (!playing) return;
     let frame = requestAnimationFrame(function tick() {
@@ -60,6 +72,7 @@ export function usePlayback(
     playing,
     position,
     duration,
+    speed,
     toggle: () => {
       const current = player.current!;
       if (playing) {
