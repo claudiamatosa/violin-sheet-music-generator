@@ -103,6 +103,12 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+test('has the same sound controls as practice', () => {
+  setUp();
+  expect(screen.getByRole('slider', { name: 'Violin volume' })).toHaveValue('100');
+  expect(screen.getByRole('slider', { name: 'Violin tone' })).toHaveValue('0');
+});
+
 test('explains the keyboard until a note is chosen', async () => {
   const { canvas, key } = setUp();
   expect(panel()).toHaveTextContent('No note selected');
@@ -459,10 +465,10 @@ test('starts with nothing selected at another difficulty', async () => {
 test('zooms between sensible limits', async () => {
   const { press } = setUp();
   await press('Zoom out');
-  expect(screen.getByText('75%')).toBeInTheDocument();
+  expect(screen.getByText('75%', { selector: 'output' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
   await press('Zoom in');
-  expect(screen.getByText('100%')).toBeInTheDocument();
+  expect(screen.getByText('100%', { selector: 'output' })).toBeInTheDocument();
 });
 
 test('plays from the selected note, with any of the tracks', async () => {

@@ -191,3 +191,29 @@ test('spreads beats evenly through empty measures, even when they are joined', a
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   expectEven(await bands(8));
 });
+
+test('changes the volume and the violin tone without stopping, and remembers them', async ({ page, isMobile }) => {
+  await reachPractice(page);
+  const volume = page.getByRole('slider', { name: 'Violin volume' });
+  const tone = page.getByRole('slider', { name: 'Violin tone' });
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await volume.fill('40');
+  await tone.fill('-3');
+  await page.getByRole('button', { name: 'Metronome quieter' }).click();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(tone).toHaveAttribute('aria-valuetext', 'Warmer 3');
+  await saved(page);
+
+  await page.reload();
+  const isKept = async () => {
+    await expect(volume).toHaveValue('40');
+    await expect(tone).toHaveValue('-3');
+    await expect(page.getByRole('slider', { name: 'Metronome volume' })).toHaveValue('75');
+    await expect(page.getByRole('slider', { name: 'Cleaned backing volume' })).toHaveValue('70');
+  };
+  await isKept();
+  if (isMobile) return;
+  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit northbound' })).toBeVisible();
+  await isKept();
+});

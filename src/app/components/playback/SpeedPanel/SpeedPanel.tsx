@@ -1,10 +1,8 @@
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { speedFor, TEMPOS, tempoName, tempoRange } from '@/core/score/tempo';
-import { EditorTool } from '@/design-system/components/editor/EditorTool/EditorTool';
 import { Choice } from '@/design-system/components/forms/Choice/Choice';
-import { Slider } from '@/design-system/components/forms/Slider/Slider';
+import { SliderRow } from '@/design-system/components/forms/SliderRow/SliderRow';
 import { useT } from '@/i18n/useT';
-import './SpeedPanel.css';
 
 /** How fast the song plays: by tempo name, or one beat a minute at a time. The pitch stays the same. */
 export function SpeedPanel() {
@@ -26,37 +24,23 @@ export function SpeedPanel() {
   ];
   const chosen = speed === 1 ? 'original' : (presets.find((tempo) => tempo.bpm === bpm)?.name ?? '');
   return (
-    <section className="panel speed">
+    <section className="panel">
       <h2>{t('speed.title')}</h2>
       <p>{t('speed.hint')}</p>
       <output aria-live="off">
         <strong>{t(`tempo.${tempoName(bpm)}`)}</strong> {t('speed.bpm', { bpm })}
       </output>
-      <div className="speed__fine">
-        <EditorTool
-          outlined
-          icon="minus"
-          label={t('speed.slower')}
-          disabled={bpm <= least}
-          onClick={() => change(bpm - 1)}
-        />
-        <Slider
-          label={t('speed.title')}
-          valueText={t('speed.value', { name: t(`tempo.${tempoName(bpm)}`), bpm })}
-          min={least}
-          max={most}
-          step={1}
-          value={bpm}
-          onChange={change}
-        />
-        <EditorTool
-          outlined
-          icon="plus"
-          label={t('speed.faster')}
-          disabled={bpm >= most}
-          onClick={() => change(bpm + 1)}
-        />
-      </div>
+      <SliderRow
+        label={t('speed.title')}
+        valueText={t('speed.value', { name: t(`tempo.${tempoName(bpm)}`), bpm })}
+        less={t('speed.slower')}
+        more={t('speed.faster')}
+        min={least}
+        max={most}
+        step={1}
+        value={bpm}
+        onChange={change}
+      />
       <Choice
         label={t('speed.presets')}
         layout="list"

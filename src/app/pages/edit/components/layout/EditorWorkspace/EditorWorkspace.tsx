@@ -4,6 +4,7 @@ import { AccompanimentPanel } from '@/app/components/playback/AccompanimentPanel
 import { BeatMarkerSwitch } from '@/app/components/playback/BeatMarkerSwitch/BeatMarkerSwitch';
 import { FollowScore } from '@/app/components/playback/FollowScore/FollowScore';
 import { RepeatPanel } from '@/app/components/playback/RepeatPanel/RepeatPanel';
+import { SoundPanel } from '@/app/components/playback/SoundPanel/SoundPanel';
 import { SpeedPanel } from '@/app/components/playback/SpeedPanel/SpeedPanel';
 import { Transport } from '@/app/components/playback/Transport/Transport';
 import { DifficultyChoice } from '@/app/components/score/DifficultyChoice/DifficultyChoice';
@@ -75,6 +76,7 @@ export function EditorWorkspace() {
         <SidePanels>
           <NotePanel editor={editor} onPlayFrom={playFrom} />
           <AccompanimentPanel />
+          <SoundPanel />
           <SpeedPanel />
           <RepeatPanel repeat={repeat} />
           <FollowScore />

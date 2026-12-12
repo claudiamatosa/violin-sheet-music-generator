@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { lazyTrack, type Playable } from '@/core/audio/player';
 import { renderMetronome, renderViolin } from '@/core/audio/render';
+import { toneStrength, VOLUMES } from '@/core/audio/sound';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { usePlayback } from '@/core/audio/usePlayback';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
@@ -39,7 +40,8 @@ export function useScorePlayback() {
   const t = useT();
   const { changeSettings } = useProjectStore();
   const { project, score, performance, tracks } = useOpenProject();
-  const { accompaniment, position: savedPosition, speed: chosenSpeed = 1 } = project.settings;
+  const { accompaniment, position: savedPosition, speed: chosenSpeed = 1, tone = 0 } = project.settings;
+  const volumes = { ...VOLUMES, ...project.settings.volumes };
   const speed = useSettled(chosenSpeed, SETTLES_AFTER);
   const [kind, setKind] = useState<Repeat['kind']>('off');
   const [chosenSection, setSection] = useState<Section>({ first: 0, last: 0 });
@@ -77,15 +79,20 @@ export function useScorePlayback() {
     [notes, clicks, duration, recordings],
   );
   const levels = {
-    violin: 1,
-    original: accompaniment === 'original' ? 0.7 : 0,
-    backing: accompaniment.startsWith('backing') ? 0.7 : 0,
-    metronome: accompaniment.endsWith('metronome') ? 0.8 : 0,
+    violin: volumes.violin / 100,
+    original: accompaniment === 'original' ? volumes.recording / 100 : 0,
+    backing: accompaniment.startsWith('backing') ? volumes.recording / 100 : 0,
+    metronome: accompaniment.endsWith('metronome') ? volumes.metronome / 100 : 0,
   };
   // A section after the end of the recording can't be heard, so then everything repeats.
   const heard = isSection ? sectionTimes(section, score, performance) : undefined;
   const loop = kind === 'off' ? undefined : (heard ?? { from: 0, to: duration });
-  const playback = usePlayback(playable, levels, duration, { startAt: Math.min(savedPosition, duration), speed, loop });
+  const playback = usePlayback(playable, levels, duration, {
+    startAt: Math.min(savedPosition, duration),
+    speed,
+    loop,
+    tones: { violin: toneStrength(tone) },
+  });
 
   const { playing, position, seek } = playback;
   const written = Math.max(0, writtenAt(position));

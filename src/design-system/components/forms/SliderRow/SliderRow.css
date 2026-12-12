@@ -1,0 +1,25 @@
+.slider-row {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.slider-row__name {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+  font: var(--type-body-compact);
+  color: var(--text-instructions);
+}
+
+.slider-row__name strong {
+  font-weight: 600;
+  color: inherit;
+}
+
+.slider-row__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}

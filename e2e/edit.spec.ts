@@ -145,6 +145,16 @@ test('plays from the selected note with the original recording', async ({ page }
   await expect(page.locator('.current-note').first()).toBeVisible();
 });
 
+test('shows a volume only for the sounds that are heard', async ({ page }) => {
+  await reachEditor(page);
+  const metronome = page.getByRole('slider', { name: 'Metronome volume' });
+  await page.getByRole('radio', { name: 'Metronome only' }).check({ force: true });
+  await expect(metronome).toBeVisible();
+  await page.getByRole('radio', { name: 'No backing' }).check({ force: true });
+  await expect(metronome).toHaveCount(0);
+  await expect(page.getByRole('slider', { name: 'Violin volume' })).toBeVisible();
+});
+
 test('renames the song without losing the selection, changes or playback', async ({ page }) => {
   await reachEditor(page);
   await score(page).press('ArrowRight');

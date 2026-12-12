@@ -31,6 +31,19 @@ test.each([
   await waitFor(() => expect(audio.gains.map((g) => g.level)).toEqual(levels));
 });
 
+test('plays at the saved volumes, with the saved tone for the violin alone', async () => {
+  const sound = { volumes: { violin: 50, recording: 20, metronome: 10 }, tone: 5 };
+  const { user } = renderInApp(<PracticePage />, {
+    open: sampleOpen({ settings: { ...settings('backing-metronome'), ...sound } }),
+    path: '/practice',
+  });
+  await user.click(screen.getByRole('button', { name: 'Play' }));
+  // The tracks start in this order: violin, metronome, backing.
+  await waitFor(() => expect(audio.gains.map((g) => g.level)).toEqual([0.5, 0.1, 0.2]));
+  expect(audio.filters).toEqual([{ strength: 6 }]);
+  expect(screen.getByRole('slider', { name: 'Violin volume' })).toHaveValue('50');
+});
+
 test('starts at the saved place and says where that is in the score', () => {
   renderInApp(<PracticePage />, { open: sampleOpen({ settings: settings('none', 5) }), path: '/practice' });
   expect(measure()).toBe('Measure 3 of 8 · Beat 3');

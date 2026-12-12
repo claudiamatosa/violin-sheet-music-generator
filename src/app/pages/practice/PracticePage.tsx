@@ -5,6 +5,7 @@ import { AccompanimentPanel } from '@/app/components/playback/AccompanimentPanel
 import { BeatMarkerSwitch } from '@/app/components/playback/BeatMarkerSwitch/BeatMarkerSwitch';
 import { FollowScore } from '@/app/components/playback/FollowScore/FollowScore';
 import { RepeatPanel } from '@/app/components/playback/RepeatPanel/RepeatPanel';
+import { SoundPanel } from '@/app/components/playback/SoundPanel/SoundPanel';
 import { SpeedPanel } from '@/app/components/playback/SpeedPanel/SpeedPanel';
 import { Transport } from '@/app/components/playback/Transport/Transport';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
@@ -40,6 +41,7 @@ export function PracticePage() {
         />
         <SidePanels>
           <AccompanimentPanel />
+          <SoundPanel />
           <SpeedPanel />
           <RepeatPanel repeat={repeat} />
           <FollowScore />
