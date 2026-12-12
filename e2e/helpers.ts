@@ -111,13 +111,16 @@ export const keptRecordings = (page: Page) =>
     );
   });
 
+/** Whether songs stay WAV in this browser: WebKit on a Mac weakens the bass, but WebKit on Linux, as on GitHub, doesn't. */
+export const keepsWav = (browserName: string) => browserName === 'webkit' && process.platform === 'darwin';
+
 /** Waits until the recordings of the only song are compressed. Safari keeps WAV, as its encoder weakens the bass. */
-export async function shrunk(page: Page, browserName: string) {
-  const format = browserName === 'webkit' ? 'wav' : 'opus';
+export async function shrunk(page: Page, browserName: string, timeout = 20_000) {
+  const format = keepsWav(browserName) ? 'wav' : 'opus';
   // Long enough for Safari to have compressed them, if it were going to.
   if (format === 'wav') await page.waitForTimeout(3000);
   await expect
-    .poll(async () => (await keptRecordings(page)).map((r) => `${r.kind} ${r.format}`), { timeout: 20_000 })
+    .poll(async () => (await keptRecordings(page)).map((r) => `${r.kind} ${r.format}`), { timeout })
     .toEqual([`original ${format}`, `backing ${format}`]);
 }
 

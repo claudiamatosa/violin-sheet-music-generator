@@ -3,6 +3,7 @@ import { MODELS } from '../src/core/engine/models';
 import {
   chooseFile,
   download,
+  keepsWav,
   keptRecordings,
   likeness,
   openApp,
@@ -115,7 +116,7 @@ test('makes a song from before smaller when it is opened, with the sound at the 
 
   await page.reload();
   await shrunk(page, browserName);
-  if (browserName !== 'webkit')
+  if (!keepsWav(browserName))
     for (const [i, { bytes }] of (await keptRecordings(page)).entries())
       expect(bytes).toBeLessThan(before[i].bytes / 5);
   await page.reload();
