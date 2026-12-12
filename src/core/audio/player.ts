@@ -15,6 +15,18 @@ export function lazyTrack(sampleRate: number, make: () => Float32Array[]): Track
   };
 }
 
+/** Safari's audio session, which TypeScript doesn't describe yet. */
+type WithAudioSession = Navigator & { audioSession?: { type: string } };
+
+/**
+ * An iPhone in silent mode mutes Web Audio unless the page says that it plays music. This has to be said before the
+ * sound starts. Other browsers have no such setting.
+ */
+function playAsMusic() {
+  const { audioSession } = navigator as WithAudioSession;
+  if (audioSession) audioSession.type = 'playback';
+}
+
 /**
  * Plays several tracks in step, so each can be faded in or out without stopping.
  * A track is only loaded once it is heard: each copy of a song takes about 75 MB.
@@ -50,6 +62,7 @@ export class Player {
 
   async play() {
     this.wanted = true;
+    playAsMusic();
     this.context ??= new AudioContext();
     const { context } = this;
     try {

@@ -125,3 +125,22 @@ test('loads a track only once it is heard, then joins in at the right place', as
   expect(audio.sounding).toHaveLength(2);
   expect(load).toHaveBeenCalledOnce();
 });
+
+test('plays as music on an iPhone, so silent mode does not mute it', async () => {
+  const { player } = setUp();
+  const audioSession = { type: 'auto' };
+  vi.stubGlobal('navigator', { audioSession });
+  const types: string[] = [];
+  const Context = AudioContext;
+  vi.stubGlobal(
+    'AudioContext',
+    class extends Context {
+      constructor() {
+        super();
+        types.push(audioSession.type);
+      }
+    },
+  );
+  await player.play();
+  expect(types).toEqual(['playback']);
+});
