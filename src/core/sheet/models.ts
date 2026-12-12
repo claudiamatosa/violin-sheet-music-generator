@@ -16,5 +16,5 @@ export const loadSheetModel = (model: Model, onBytes: (received: number) => void
       if (data.type === 'done') resolve(data.bytes);
       else reject(new EngineError(data.reason, data.detail));
     };
-    worker.postMessage({ model });
+    worker.postMessage({ name: model.name });
   });

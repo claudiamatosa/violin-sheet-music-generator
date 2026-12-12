@@ -38,6 +38,8 @@ export type FailureReason =
   | 'too-long'
   | 'not-practice'
   | 'newer-practice'
+  | 'reading-download'
+  | 'too-large'
   | 'failed';
 
 export class EngineError extends Error {

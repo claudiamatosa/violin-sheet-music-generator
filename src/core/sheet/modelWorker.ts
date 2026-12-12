@@ -2,7 +2,7 @@
  * Downloads one model for reading sheet music, or reads it from the cache, in a worker: the page itself may only
  * contact its own site, and the models are cached where the audio models are.
  */
-import type { Model } from '@claudiamatosa/homr-web';
+import { MODELS, type Model } from '@claudiamatosa/homr-web';
 import { prepareModel } from '@/core/engine/models';
 import { EngineError, type FailureReason } from '@/core/engine/types';
 
@@ -13,9 +13,13 @@ export type ModelReply =
 
 const reply = (message: ModelReply, transfer: Transferable[] = []) => self.postMessage(message, { transfer });
 
-self.onmessage = async ({ data }: MessageEvent<{ model: Model }>) => {
+// The page names a model, and only a model from the pinned list is fetched: this worker has no security policy of
+// its own, so it never takes an address from the page.
+self.onmessage = async ({ data }: MessageEvent<{ name: Model['name'] }>) => {
   try {
-    const read = await prepareModel(data.model, (received) => reply({ type: 'bytes', received }));
+    const model = MODELS.find(({ name }) => name === data.name);
+    if (!model) throw new EngineError('download', `Unknown model ${String(data.name)}`);
+    const read = await prepareModel(model, (received) => reply({ type: 'bytes', received }));
     const bytes = await read();
     reply({ type: 'done', bytes }, [bytes]);
   } catch (error) {

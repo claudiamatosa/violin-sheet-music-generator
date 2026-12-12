@@ -24,7 +24,8 @@ test('downloads a reading model once, in a worker, and hands its bytes back', as
   const progress = vi.fn();
   const loading = loadSheetModel(model, progress);
   const worker = FakeWorker.last;
-  expect(worker.postMessage).toHaveBeenCalledWith({ model });
+  // Only the name: the worker takes the address and fingerprint from homr-web's pinned list.
+  expect(worker.postMessage).toHaveBeenCalledWith({ name: 'numbers' });
   worker.onmessage!({ data: { type: 'bytes', received: 2 } });
   const bytes = new Uint8Array([1, 2, 3, 4]).buffer;
   worker.onmessage!({ data: { type: 'done', bytes } });
