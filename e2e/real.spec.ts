@@ -48,3 +48,16 @@ test('makes a score without WebGPU, after the warning @real @slow', async ({ pag
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(page.workers()).toHaveLength(0);
 });
+
+// homr-web with its real models, reading a PDF of two pages.
+test('reads a PDF with the real reading models @real', async ({ page }) => {
+  test.setTimeout(20 * 60_000);
+  page.on('console', (message) => message.type() === 'error' && console.log(message.text()));
+  await page.goto('/?sheet=real');
+  await page.getByLabel('Choose a file').setInputFiles('e2e/fixtures/two-pages.pdf');
+  await expect(page.getByText('Check the violin part against the page').or(page.getByRole('alert'))).toBeVisible({
+    timeout: 18 * 60_000,
+  });
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(page.workers()).toHaveLength(0);
+});

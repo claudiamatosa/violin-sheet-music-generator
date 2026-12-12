@@ -10,6 +10,7 @@ import type { Source } from '@/core/project/sources';
 import type { Project } from '@/core/project/types';
 import { remove } from '@/core/score/edit';
 import type { Score } from '@/core/score/types';
+import type { SheetReader, SheetReading, SheetUpdate } from '@/core/sheet/types';
 import english from '@/i18n/en.json';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { download } from '@/shared/download';
@@ -63,6 +64,20 @@ function setUp(library = fakeLibrary()) {
       signal.addEventListener('abort', () => fail(signal.reason));
     });
   const engineLike: Engine = { speed: async () => 'slow', analyse };
+  const reading = {} as {
+    update: (u: SheetUpdate) => void;
+    finish: (r: SheetReading) => void;
+    fail: (e: Error) => void;
+    signal: AbortSignal;
+    files: File[];
+  };
+  const reader: SheetReader = {
+    read: (files, update, signal) =>
+      new Promise((finish, fail) => {
+        Object.assign(reading, { update, finish, fail, signal, files });
+        signal.addEventListener('abort', () => fail(signal.reason));
+      }),
+  };
   let store!: ProjectStore;
   const Page = () => {
     store = useProjectStore();
@@ -72,7 +87,7 @@ function setUp(library = fakeLibrary()) {
     {
       path: '*',
       element: (
-        <ProjectProvider engine={engineLike} library={library}>
+        <ProjectProvider engine={engineLike} reader={reader} library={library}>
           <Page />
         </ProjectProvider>
       ),
@@ -85,6 +100,7 @@ function setUp(library = fakeLibrary()) {
   );
   return {
     engine,
+    reading,
     library,
     router,
     store: () => store,
@@ -379,4 +395,57 @@ test('says when sheet music has no notes', async () => {
   await act(() => store().process(sheet('empty.musicxml', () => bytes(empty))));
   expect(path()).toBe('/');
   expect(store().problem).toEqual({ reason: 'no-music', retry: undefined });
+});
+
+const pdf = (): Source => ({
+  title: 'Ode',
+  fileName: 'ode.pdf',
+  files: [new File(['%PDF-'], 'ode.pdf')],
+  load: async () => new ArrayBuffer(0),
+});
+const odeXml = () => new TextDecoder().decode(odeToJoy());
+
+test('reads a PDF on the reading screen, then opens it on review', async () => {
+  const { store, path, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  expect(path()).toBe('/processing');
+  expect(store().job).toMatchObject({ sheet: true, progress: { step: 'readingTools', fraction: 0 } });
+  expect(reading.files.map((f) => f.name)).toEqual(['ode.pdf']);
+  act(() => reading.update({ step: 'tools', done: 50, total: 100 }));
+  expect(store().job!.progress).toEqual({ step: 'readingTools', fraction: 0.5 });
+  act(() => reading.update({ step: 'pages', done: 1, total: 2 }));
+  expect(store().job!.progress).toEqual({ step: 'pages', fraction: 0.5, pages: 2 });
+  expect(store().job!.log.map((l) => l.id)).toEqual(['log.readingTools', 'log.openedSheet']);
+  await act(async () => reading.finish({ musicXml: odeXml(), hardToRead: false }));
+  expect(path()).toMatch(/^\/songs\/.+\/review$/);
+  expect(store().open).toMatchObject({ fromSheet: true, project: { fileName: 'ode.pdf' } });
+  expect(store().job).toBeUndefined();
+});
+
+test('warns after reading when a page is hard to read, and opens it when asked', async () => {
+  const { store, path, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  await act(async () => reading.finish({ musicXml: odeXml(), hardToRead: true }));
+  expect(path()).toBe('/');
+  expect(store().hardToRead).toBe('ode.pdf');
+  expect(store().open).toBeUndefined();
+  await act(async () => store().readAnyway());
+  expect(path()).toMatch(/^\/songs\/.+\/review$/);
+  expect(store().hardToRead).toBeUndefined();
+});
+
+test('says when no music is found in a PDF', async () => {
+  const { store, path, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  await act(async () => reading.fail(new EngineError('no-music')));
+  expect(path()).toBe('/');
+  expect(store().problem).toEqual({ reason: 'no-music', retry: undefined, sheet: true });
+});
+
+test('stops reading when the reading screen is left', async () => {
+  const { store, router, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  await act(() => router.navigate('/'));
+  expect(reading.signal.aborted).toBe(true);
+  expect(store()).toMatchObject({ job: undefined, problem: undefined });
 });

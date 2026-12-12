@@ -5,6 +5,7 @@ import { RequireProject } from '@/app/RequireProject';
 import type { Engine } from '@/core/engine/types';
 import type { Library } from '@/core/project/library';
 import type { Project } from '@/core/project/types';
+import type { SheetReader } from '@/core/sheet/types';
 import { sampleProject } from '@/test/projects';
 
 /** Where stories inside a song take place. */
@@ -20,7 +21,7 @@ export function InSong({ song, children }: { song?: Partial<Project>; children: 
     remove: async () => {},
   };
   return (
-    <ProjectProvider engine={{} as Engine} library={library}>
+    <ProjectProvider engine={{} as Engine} reader={{} as SheetReader} library={library}>
       <Routes>
         <Route element={<RequireProject />}>
           <Route path="/songs/:id/*" element={children} />

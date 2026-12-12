@@ -16,7 +16,7 @@ const visit = (hash: string) => {
   history.replaceState(null, '', `#${hash}`);
   render(
     <I18nProvider locale="en" messages={english}>
-      <App router={createRouter(engine, library)} />
+      <App router={createRouter(engine, library, { read: () => new Promise(() => {}) })} />
     </I18nProvider>,
   );
 };

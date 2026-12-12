@@ -99,3 +99,23 @@ test('says when scores can’t be made in this browser at all', async () => {
   await user.upload(screen.getByLabelText('Choose another file'), new File(['<score-partwise/>'], 'tune.musicxml'));
   expect(store.process).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ fileName: 'tune.musicxml' }));
 });
+
+test('warns that a page may be hard to read, and reads it anyway when asked', async () => {
+  const readAnyway = vi.fn();
+  const { user } = renderInApp(<ImportPage />, { hardToRead: 'scan.pdf', readAnyway });
+  expect(screen.getByRole('heading', { name: 'This page may be hard to read' })).toBeInTheDocument();
+  expect(screen.getByText(/scan\.pdf is small or blurry/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Read it anyway' }));
+  expect(readAnyway).toHaveBeenCalledOnce();
+});
+
+test('reads a PDF, and several pictures as one piece in name order', async () => {
+  const { user, store } = renderInApp(<ImportPage />);
+  await user.upload(screen.getByLabelText('Choose a file'), new File(['%PDF-'], 'tune.pdf'));
+  expect(store.process).toHaveBeenLastCalledWith(expect.objectContaining({ fileName: 'tune.pdf' }));
+  const pages = ['page-10.png', 'page-2.png', 'page-1.png'].map((name) => new File(['x'], name));
+  await user.upload(screen.getByLabelText('Choose a file'), pages);
+  const last = vi.mocked(store.process).mock.lastCall![0];
+  expect(last.files!.map((f: File) => f.name)).toEqual(['page-1.png', 'page-2.png', 'page-10.png']);
+  expect(last.title).toBe('page-1');
+});

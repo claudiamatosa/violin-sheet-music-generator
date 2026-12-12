@@ -1,6 +1,6 @@
-import { type Engine, EngineError, type FailureReason, type LogEntry, STEPS, type Step } from './types';
+import { type Engine, EngineError, type FailureReason, type LogEntry, STEPS } from './types';
 
-const LOG: Record<Step, LogEntry> = {
+const LOG: Record<(typeof STEPS)[number], LogEntry> = {
   tools: { id: 'log.tools' },
   separate: { id: 'log.separated' },
   notes: { id: 'log.notes', values: { found: 22, tidied: 3 } },

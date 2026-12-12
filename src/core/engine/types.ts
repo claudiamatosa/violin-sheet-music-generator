@@ -3,17 +3,21 @@ import type { BeatGrid, SungNote } from '@/core/score/types';
 import type { Speed } from './hardware';
 
 export const STEPS = ['tools', 'separate', 'notes', 'score'] as const;
-export type Step = (typeof STEPS)[number];
+/** The steps of reading sheet music from PDFs and pictures. */
+export const SHEET_STEPS = ['readingTools', 'pages', 'reading', 'writing'] as const;
+export type Step = (typeof STEPS)[number] | (typeof SHEET_STEPS)[number];
 
 export interface Progress {
   step: Step;
   /** 0 to 1 within the step. */
   fraction: number;
+  /** Pages being read, once known. */
+  pages?: number;
 }
 
 /** Something worth telling the person waiting. The words are in en.json. */
 export interface LogEntry {
-  id: 'log.opened' | 'log.tools' | 'log.separated' | 'log.notes' | 'log.beat';
+  id: 'log.opened' | 'log.tools' | 'log.separated' | 'log.notes' | 'log.beat' | 'log.openedSheet' | 'log.readingTools';
   values?: Record<string, string | number>;
 }
 

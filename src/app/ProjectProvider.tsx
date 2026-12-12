@@ -26,13 +26,14 @@ import {
   type ProjectStore,
 } from '@/core/project/projectStore';
 import { sheetSong } from '@/core/project/sheetSong';
-import type { Source } from '@/core/project/sources';
+import { isPicturedMusic, type Source } from '@/core/project/sources';
 import type { PracticeSettings, Project } from '@/core/project/types';
 import { useAutosave } from '@/core/project/useAutosave';
 import { toMusicXml } from '@/core/score/musicxml';
 import { type Cut, leavesRecording, perform } from '@/core/score/performance';
 import { isSheetMusic, readMusicXml } from '@/core/score/readMusicXml';
 import { makeScore } from '@/core/score/score';
+import type { SheetReader, SheetUpdate } from '@/core/sheet/types';
 import { useT } from '@/i18n/useT';
 import { download } from '@/shared/download';
 import { fileSlug, formatTime } from '@/shared/format';
@@ -43,10 +44,12 @@ const DEFAULT_SETTINGS: PracticeSettings = { difficulty: 'Beginner', accompanime
 /** Holds the song being worked on, and keeps it saved in this browser. */
 export function ProjectProvider({
   engine,
+  reader,
   library,
   children,
 }: {
   engine: Engine;
+  reader: SheetReader;
   library: Library;
   children: ReactNode;
 }) {
@@ -55,6 +58,8 @@ export function ProjectProvider({
   const { pathname } = useLocation();
   const [job, setJob] = useState<Job>();
   const [problem, setProblem] = useState<Problem>();
+  // A song read from pictures that may be hard to read, until the person decides.
+  const [hardToRead, setHardToRead] = useState<{ fileName: string; song: Project }>();
   const [project, setProject] = useState<Project>();
   const [songs, setSongs] = useState<SavedSong[]>();
   const running = useRef<AbortController>(null);
@@ -101,8 +106,58 @@ export function ProjectProvider({
     }
   };
 
+  /** A PDF or pictures are read by homr-web into MusicXML, then opened as sheet music is. */
+  const readPictures = async (source: Source) => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    running.current = controller;
+    signal.addEventListener('abort', () => setJob(undefined));
+    setProblem(undefined);
+    setHardToRead(undefined);
+    setJob({ source, progress: { step: 'readingTools', fraction: 0 }, log: [], sheet: true });
+    void navigate(PATHS.processing);
+    let opened = false;
+    const onUpdate = ({ step, done, total }: SheetUpdate) => {
+      if (signal.aborted) return;
+      setJob((job) => {
+        if (!job) return job;
+        if (step === 'tools') return { ...job, progress: { step: 'readingTools', fraction: total ? done / total : 1 } };
+        const log = opened
+          ? job.log
+          : [
+              ...job.log,
+              { id: 'log.readingTools' as const },
+              { id: 'log.openedSheet' as const, values: { name: source.fileName, pages: total } },
+            ];
+        opened = true;
+        return { ...job, log, progress: { step: 'pages', fraction: total ? done / total : 1, pages: total } };
+      });
+    };
+    try {
+      const { musicXml, hardToRead } = await reader.read(source.files ?? [], onUpdate, signal);
+      signal.throwIfAborted();
+      const xml = new TextEncoder().encode(musicXml);
+      const song = sheetSong(readMusicXml(xml.buffer as ArrayBuffer, 'read.musicxml'), source);
+      if (hardToRead) {
+        setJob(undefined);
+        setHardToRead({ fileName: source.fileName, song });
+        void navigate(PATHS.import, { replace: true });
+        return;
+      }
+      setProject(song);
+      void navigate(songPath(song.id, 'review'), { replace: true });
+    } catch (error) {
+      if (signal.aborted) return;
+      console.error(error);
+      const reason = reasonFor(error);
+      void navigate(PATHS.import, { replace: true });
+      setProblem({ reason, retry: WORTH_RETRYING.has(reason) ? source : undefined, sheet: true });
+    }
+  };
+
   const process = async (source: Source) => {
     if (!mayReplaceSong()) return;
+    if (isPicturedMusic(source.fileName)) return readPictures(source);
     if (isSheetMusic(source.fileName)) return openSheet(source);
     const controller = new AbortController();
     const { signal } = controller;
@@ -189,6 +244,14 @@ export function ProjectProvider({
     saving,
     songs,
     process,
+    hardToRead: hardToRead?.fileName,
+    readAnyway: () => {
+      if (!hardToRead) return;
+      const { song } = hardToRead;
+      setHardToRead(undefined);
+      setProject(song);
+      void navigate(songPath(song.id, 'review'));
+    },
     speed: () => engine.speed(),
     openFile,
     openSong,

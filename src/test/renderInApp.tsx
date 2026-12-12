@@ -12,6 +12,7 @@ export function renderInApp(ui: ReactNode, { path = '/', ...state }: { path?: st
   const store = {
     saving: 'saved' as const,
     process: vi.fn<ProjectStore['process']>(),
+    readAnyway: vi.fn<ProjectStore['readAnyway']>(),
     speed: vi.fn<ProjectStore['speed']>(async () => 'fast'),
     openFile: vi.fn<ProjectStore['openFile']>(),
     openSong: vi.fn<ProjectStore['openSong']>(),

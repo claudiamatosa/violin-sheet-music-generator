@@ -7,16 +7,17 @@ import { ReviewPage } from '@/app/pages/review/ReviewPage';
 import { SongsPage } from '@/app/pages/songs/SongsPage';
 import type { Engine } from '@/core/engine/types';
 import type { Library } from '@/core/project/library';
+import type { SheetReader } from '@/core/sheet/types';
 import { CrashPage } from './components/layout/CrashPage/CrashPage';
 import { PATHS } from './paths';
 import { RequireProject } from './RequireProject';
 import { Root } from './Root';
 
 /** Hash addresses, because GitHub Pages cannot send every path to the app. */
-export const createRouter = (engine: Engine, library: Library) =>
+export const createRouter = (engine: Engine, library: Library, reader: SheetReader) =>
   createHashRouter([
     {
-      element: <Root engine={engine} library={library} />,
+      element: <Root engine={engine} reader={reader} library={library} />,
       errorElement: <CrashPage />,
       children: [
         { path: PATHS.import, element: <ImportPage /> },

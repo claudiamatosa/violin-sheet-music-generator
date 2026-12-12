@@ -15,11 +15,15 @@ export interface Job {
   log: LogEntry[];
   /** Length of the song, once it has been read. */
   seconds?: number;
+  /** Read from a PDF or pictures. */
+  sheet?: boolean;
 }
 
 export interface Problem {
   reason: FailureReason | 'song-not-found';
   retry?: Source;
+  /** From reading a PDF or pictures. */
+  sheet?: boolean;
 }
 
 /** Whether the open song is safely in this browser. The last two need the user's help. */
@@ -52,6 +56,10 @@ export interface ProjectStore {
   /** Saved songs, latest first, once they have been read. */
   songs?: SavedSong[];
   process: (source: Source) => Promise<void>;
+  /** The file read from pictures that may be hard to read, waiting for the person to decide. */
+  hardToRead?: string;
+  /** Opens the song read from pictures that may be hard to read. */
+  readAnyway: () => void;
   /** How scores can be made here: on the graphics card, only on the processor, or not at all. */
   speed: () => Promise<Speed>;
   openFile: (file: File) => Promise<void>;
