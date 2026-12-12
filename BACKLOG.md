@@ -4,7 +4,6 @@ The next changes, in a suggested order. Work on them one by one. Each has a GitH
 
 How to work is in `AGENTS.md`: Figma and the code change together, every change has unit and end to end tests, and the full checks run before every push. Ask before merging or pushing to `main`, as that deploys the app.
 
-- [ ] Allow adjusting volume and tone in practice mode and edit mode
 - [ ] Add score creation from scratch
 - [ ] Move to CSS modules
 - [ ] Add full screen in all screen sizes, with a bar at the top showing the name of the piece and a close button
