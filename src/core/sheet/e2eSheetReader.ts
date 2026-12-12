@@ -28,10 +28,13 @@ export const e2eSheetReader: SheetReader = {
     if (scenario === 'download') throw new EngineError('reading-download');
     if (FAILURES[scenario]) throw new EngineError(FAILURES[scenario]);
     const pages = Math.max(2, files.length);
+    // As homr-web does: reading starts without a total, and a page is reported once it is read.
+    onUpdate({ step: 'pages', done: 0, total: 0 });
     for (let done = 1; done <= pages; done++) {
-      onUpdate({ step: 'pages', done, total: pages });
       await step();
+      onUpdate({ step: 'pages', done, total: pages });
     }
+    await step();
     return { musicXml: odeToJoy, hardToRead: scenario === 'hard' };
   },
 };

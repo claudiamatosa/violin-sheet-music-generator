@@ -113,24 +113,20 @@ export function ProjectProvider({
     running.current = controller;
     signal.addEventListener('abort', () => setJob(undefined));
     setProblem(undefined);
-    setHardToRead(undefined);
     setJob({ source, progress: { step: 'readingTools', fraction: 0 }, log: [], sheet: true });
     void navigate(PATHS.processing);
-    let opened = false;
     const onUpdate = ({ step, done, total }: SheetUpdate) => {
       if (signal.aborted) return;
       setJob((job) => {
         if (!job) return job;
         if (step === 'tools') return { ...job, progress: { step: 'readingTools', fraction: total ? done / total : 1 } };
-        const log = opened
-          ? job.log
-          : [
-              ...job.log,
-              { id: 'log.readingTools' as const },
-              { id: 'log.openedSheet' as const, values: { name: source.fileName, pages: total } },
-            ];
-        opened = true;
-        return { ...job, log, progress: { step: 'pages', fraction: total ? done / total : 1, pages: total } };
+        const isLogged = (id: LogEntry['id']) => job.log.some((entry) => entry.id === id);
+        const log = [...job.log];
+        if (!isLogged('log.readingTools')) log.push({ id: 'log.readingTools' });
+        if (!total) return { ...job, log, progress: { step: 'pages', fraction: 0 } };
+        if (!isLogged('log.openedSheet'))
+          log.push({ id: 'log.openedSheet', values: { name: source.fileName, pages: total } });
+        return { ...job, log, progress: { step: 'pages', fraction: done / total, pages: total } };
       });
     };
     try {
@@ -157,6 +153,7 @@ export function ProjectProvider({
 
   const process = async (source: Source) => {
     if (!mayReplaceSong()) return;
+    setHardToRead(undefined);
     if (isPicturedMusic(source.fileName)) return readPictures(source);
     if (isSheetMusic(source.fileName)) return openSheet(source);
     const controller = new AbortController();
@@ -193,6 +190,7 @@ export function ProjectProvider({
 
   const openFile = async (file: File) => {
     if (!mayReplaceSong()) return;
+    setHardToRead(undefined);
     try {
       const song = await openPracticeFile(file);
       setProject(song);
@@ -208,6 +206,7 @@ export function ProjectProvider({
     async (id: string) => {
       if (opening.current === id) return;
       opening.current = id;
+      setHardToRead(undefined);
       const song = await library.open(id).catch((error) => void console.error(error));
       // Another song may have been asked for while this one was being read.
       if (opening.current !== id) return;
@@ -246,7 +245,7 @@ export function ProjectProvider({
     process,
     hardToRead: hardToRead?.fileName,
     readAnyway: () => {
-      if (!hardToRead) return;
+      if (!hardToRead || !mayReplaceSong()) return;
       const { song } = hardToRead;
       setHardToRead(undefined);
       setProject(song);

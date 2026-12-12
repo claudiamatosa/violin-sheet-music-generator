@@ -11,9 +11,13 @@ const REASONS: Record<ReadErrorKind, FailureReason> = {
   memory: 'failed',
 };
 
+/** The limits of homr-web, checked here as well so that nobody waits for the models first. */
+const LARGEST_FILE = 200 * 1024 ** 2;
+const MOST_FILES = 200;
+
 interface Parts {
   createReader: typeof createReader;
-  loadModel: (model: Model, onBytes: (received: number) => void) => Promise<ArrayBuffer>;
+  loadModel: (model: Model, onBytes: (received: number) => void, signal: AbortSignal) => Promise<ArrayBuffer>;
   models: readonly Model[];
 }
 
@@ -22,13 +26,17 @@ export function makeSheetReader({ createReader, loadModel, models }: Parts): She
   const total = models.reduce((sum, m) => sum + m.bytes, 0);
   return {
     async read(files, onUpdate, signal) {
+      if (files.length > MOST_FILES || files.some((file) => file.size > LARGEST_FILE))
+        throw new EngineError('too-large');
       let finished = 0;
       const reader = await createReader({
         // The models are fetched by a worker: the page itself may only contact its own site.
         loadModel: async (model) => {
           signal.throwIfAborted();
-          const bytes = await loadModel(model, (received) =>
-            onUpdate({ step: 'tools', done: finished + received, total }),
+          const bytes = await loadModel(
+            model,
+            (received) => onUpdate({ step: 'tools', done: finished + received, total }),
+            signal,
           );
           finished += model.bytes;
           return bytes;
@@ -42,13 +50,15 @@ export function makeSheetReader({ createReader, loadModel, models }: Parts): She
       });
       try {
         signal.throwIfAborted();
+        // Says that reading has started: homr-web reports a page only once it is read.
+        onUpdate({ step: 'pages', done: 0, total: 0 });
         const { musicXml, warnings } = await reader.read(files, { signal });
         return { musicXml, hardToRead: warnings.some((w) => w.kind === 'low-resolution') };
       } catch (error) {
         if (error instanceof ReadError) throw new EngineError(REASONS[error.kind], error.message);
         throw error;
       } finally {
-        // Ending homr-web's worker is what gives back the memory of its models.
+        // Closing ends the worker, which is what gives back the memory of the models.
         reader.close();
       }
     },

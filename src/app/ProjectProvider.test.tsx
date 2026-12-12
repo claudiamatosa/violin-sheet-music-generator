@@ -449,3 +449,58 @@ test('stops reading when the reading screen is left', async () => {
   expect(reading.signal.aborted).toBe(true);
   expect(store()).toMatchObject({ job: undefined, problem: undefined });
 });
+
+test('shows that reading has started before the first page is done', async () => {
+  const { store, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  act(() => reading.update({ step: 'pages', done: 0, total: 0 }));
+  expect(store().job!.progress).toEqual({ step: 'pages', fraction: 0 });
+  expect(store().job!.log.map((l) => l.id)).toEqual(['log.readingTools']);
+});
+
+test('opens a violin part alone without a backing', async () => {
+  const { store, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  const violin = new TextDecoder().decode(odeToJoy(true));
+  await act(async () => reading.finish({ musicXml: violin, hardToRead: false }));
+  expect(store().open).toMatchObject({ fromSheet: true });
+  expect(store().open!.tracks.backing).toBeUndefined();
+});
+
+test('forgets a piece that is hard to read when something else is chosen', async () => {
+  const { store, reading } = setUp();
+  const waitOnIt = async () => {
+    await act(async () => void store().process(pdf()));
+    await act(async () => reading.finish({ musicXml: odeXml(), hardToRead: true }));
+    expect(store().hardToRead).toBe('ode.pdf');
+  };
+  await waitOnIt();
+  await act(() => store().process(sheet('broken.musicxml', () => new ArrayBuffer(3))));
+  expect(store().hardToRead).toBeUndefined();
+  expect(store().problem).toMatchObject({ reason: 'unreadable' });
+  await waitOnIt();
+  vi.mocked(openPracticeFile).mockRejectedValueOnce(new EngineError('not-practice'));
+  await act(() => store().openFile(new File(['x'], 'a.counterpoint')));
+  expect(store().hardToRead).toBeUndefined();
+  await waitOnIt();
+  await act(() => store().openSong('missing'));
+  expect(store().hardToRead).toBeUndefined();
+});
+
+test('asks before a piece that is hard to read replaces a song that is not saved', async () => {
+  const library = fakeLibrary();
+  library.save.mockRejectedValueOnce(new DOMException('', 'QuotaExceededError'));
+  vi.mocked(openPracticeFile).mockResolvedValueOnce(sampleProject());
+  const { store, reading } = setUp(library);
+  await act(() => store().openFile(new File([], 'a.counterpoint')));
+  expect(store().saving).toBe('no-space');
+  const before = store().open!.project.id;
+  vi.stubGlobal('confirm', () => true);
+  await act(async () => void store().process(pdf()));
+  await act(async () => reading.finish({ musicXml: odeXml(), hardToRead: true }));
+  vi.stubGlobal('confirm', () => false);
+  act(() => store().readAnyway());
+  expect(store().open!.project.id).toBe(before);
+  expect(store().hardToRead).toBe('ode.pdf');
+  vi.unstubAllGlobals();
+});

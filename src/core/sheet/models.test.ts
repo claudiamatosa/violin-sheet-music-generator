@@ -24,7 +24,7 @@ test('downloads a reading model once, in a worker, and hands its bytes back', as
   const progress = vi.fn();
   const loading = loadSheetModel(model, progress);
   const worker = FakeWorker.last;
-  // Only the name: the worker takes the address and fingerprint from homr-web's pinned list.
+  // Only the name: the worker takes the address and fingerprint from the pinned list in homr-web.
   expect(worker.postMessage).toHaveBeenCalledWith({ name: 'numbers' });
   worker.onmessage!({ data: { type: 'bytes', received: 2 } });
   const bytes = new Uint8Array([1, 2, 3, 4]).buffer;
@@ -39,5 +39,14 @@ test('says when a reading model does not download', async () => {
   const loading = loadSheetModel(model, () => {});
   FakeWorker.last.onmessage!({ data: { type: 'failed', reason: 'download', detail: 'offline' } });
   await expect(loading).rejects.toMatchObject({ reason: 'download' });
+  expect(FakeWorker.last.terminate).toHaveBeenCalled();
+});
+
+test('stops a download at once when asked', async () => {
+  vi.stubGlobal('Worker', FakeWorker);
+  const controller = new AbortController();
+  const loading = loadSheetModel(model, () => {}, controller.signal);
+  controller.abort();
+  await expect(loading).rejects.toMatchObject({ name: 'AbortError' });
   expect(FakeWorker.last.terminate).toHaveBeenCalled();
 });

@@ -1,6 +1,6 @@
 /** Reading sheet music from PDFs and pictures, which homr-web does in the browser. */
 
-/** Progress: model bytes while the reading tools download, then pages read. */
+/** Progress: model bytes while the reading tools download, then pages read. The total is 0 until it is known. */
 export interface SheetUpdate {
   step: 'tools' | 'pages';
   done: number;

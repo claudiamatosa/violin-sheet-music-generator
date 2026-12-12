@@ -22,7 +22,7 @@ npm run dev          # the app
 npm run storybook    # the design kit
 ```
 
-Making a score needs a recent Chrome or Edge with WebGPU. The first one downloads about 260 MB of models, which the browser keeps.
+Making a score from a recording is fastest in a browser with WebGPU, such as a recent Chrome or Edge, and works more slowly without it. The first one downloads about 260 MB of models, and the first PDF or photo of sheet music about 175 MB. The browser keeps them.
 
 ## Testing
 
@@ -84,15 +84,17 @@ Firefox and Safari are tested as well, without holding back a deployment.
 
 - The page can only load and contact files from the same site. `vite.config.ts` adds that policy when building.
 - `.counterpoint` files can come from anyone, so `readDetails.ts` checks every value before using it.
-- The audio models are fixed to exact versions, and checked against their fingerprints after downloading.
+- The models are fixed to exact versions, and checked against their fingerprints after downloading. Workers download them, and only from a fixed list.
 
 ## Licence
 
 [MIT](LICENSE). The build lists the licences of everything it includes in `licenses.md`.
 
+Sheet music is read with [homr-web](https://github.com/claudiamatosa/homr-web), a port of [homr](https://github.com/liebharc/homr), licensed under AGPL-3.0 with a permission for apps that only call it. The permission requires the credit shown while sheet music is read. The homr model weights are licensed under CC BY-SA 4.0.
+
 ## Library choices
 
-Everything runs in the browser, so each library had to work without a server. Versions are exact, and all the packages have permissive licences.
+Everything runs in the browser, so each library had to work without a server. Versions are exact. The packages have permissive licences, except homr-web (see [Licence](#licence)).
 
 ### Audio and music
 
@@ -102,6 +104,7 @@ Everything runs in the browser, so each library had to work without a server. Ve
 | [Basic Pitch](https://github.com/spotify/basic-pitch-ts)                                          | Finding the sung notes                           | A small model, published with the app                                     |
 | [Beat This!](https://huggingface.co/openmirlab/beat-this-onnx)                                    | Finding beats and bar lines                      | Detects bar starts as well as beats, which are needed for notation        |
 | [ONNX Runtime Web](https://onnxruntime.ai)                                                        | Running HTDemucs and Beat This!                  | Uses the graphics chip through WebGPU                                     |
+| [homr-web](https://github.com/claudiamatosa/homr-web)                                             | Reading PDFs and photos of sheet music           | A port of homr that runs in the browser, with no upload                   |
 | [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org)                                        | Drawing the score                                | Reads MusicXML, so the preview and the exported file have the same source |
 | [jsPDF](https://github.com/parallax/jsPDF) and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) | PDF export                                       | Vector output, so printed scores are sharp at any size                    |
 | [fflate](https://github.com/101arrowz/fflate)                                                     | `.counterpoint` files                            | A small zip library, with a filter for checking sizes before unpacking    |

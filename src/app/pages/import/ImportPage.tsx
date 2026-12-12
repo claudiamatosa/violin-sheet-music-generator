@@ -84,7 +84,12 @@ export function ImportPage() {
                     <Button appearance="primary" onClick={() => makeSlowly(slowFile)}>
                       {t('import.slow.proceed')}
                     </Button>
-                    <FileButton appearance="secondary" accept={ACCEPTED_FILES} onFile={(f) => void importFile(f)}>
+                    <FileButton
+                      appearance="secondary"
+                      accept={ACCEPTED_FILES}
+                      onFile={(f) => void importFile(f)}
+                      onFiles={(f) => void importFiles(f)}
+                    >
                       {t('import.another')}
                     </FileButton>
                   </>
@@ -92,7 +97,7 @@ export function ImportPage() {
               >
                 {t('import.slow.text')}
               </Notice>
-            ) : hardToRead ? (
+            ) : hardToRead && !refused ? (
               <div className="hard-to-read" role="status">
                 <InfoNote title={t('import.hard.title')} heading="h3">
                   {t('import.hard.text', { name: hardToRead })}
@@ -125,6 +130,7 @@ export function ImportPage() {
                       appearance={retry ? 'secondary' : 'primary'}
                       accept={ACCEPTED_FILES}
                       onFile={(f) => void importFile(f)}
+                      onFiles={(f) => void importFiles(f)}
                     >
                       {t('import.another')}
                     </FileButton>

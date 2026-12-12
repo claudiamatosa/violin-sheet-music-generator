@@ -51,3 +51,14 @@
     padding: var(--space-16) var(--space-14);
   }
 }
+
+.hard-to-read {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.hard-to-read .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}

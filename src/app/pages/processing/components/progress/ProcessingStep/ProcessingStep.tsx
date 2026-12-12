@@ -19,7 +19,7 @@ interface ProcessingStepProps {
   pages?: number;
 }
 
-export function ProcessingStep({ step, state, fraction, seconds, pages = 1 }: ProcessingStepProps) {
+export function ProcessingStep({ step, state, fraction, seconds, pages }: ProcessingStepProps) {
   const t = useT();
   const heard = t('processing.songDetail', { done: formatTime(fraction * seconds), total: formatTime(seconds) });
   const detail = {
@@ -28,7 +28,9 @@ export function ProcessingStep({ step, state, fraction, seconds, pages = 1 }: Pr
     notes: heard,
     score: t('processing.scoreDetail'),
     readingTools: t('processing.toolsDetail', { done: Math.round(fraction * READING_MB), total: READING_MB }),
-    pages: t('processing.pagesDetail', { done: Math.min(pages, Math.floor(fraction * pages) + 1), total: pages }),
+    pages: pages
+      ? t('processing.pagesDetail', { done: Math.min(pages, Math.floor(fraction * pages) + 1), total: pages })
+      : '',
     reading: '',
     writing: '',
   }[step];

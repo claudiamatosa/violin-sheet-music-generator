@@ -105,7 +105,10 @@ export async function removeOldModels() {
 export async function storedModelBytes() {
   if (!(await caches.has(CACHE))) return 0;
   const urls = new Set((await (await caches.open(CACHE)).keys()).map(({ url }) => url));
-  return Object.values(MODELS).reduce((sum, { url, bytes }) => sum + (urls.has(url) ? bytes : 0), 0);
+  return [...Object.values(MODELS), ...READING_MODELS].reduce(
+    (sum, { url, bytes }) => sum + (urls.has(url) ? bytes : 0),
+    0,
+  );
 }
 
 /** Deletes every model. They download again for the next song. Says whether there was anything to delete. */

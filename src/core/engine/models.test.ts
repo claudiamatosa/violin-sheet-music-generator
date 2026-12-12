@@ -106,3 +106,9 @@ test('keeps the reading models when old models are removed', async () => {
   await removeOldModels();
   expect([...stored.get('counterpart-models-v1')!.keys()]).toEqual(READING_MODELS.map(({ url }) => url));
 });
+
+test('counts the reading models in the space used', async () => {
+  const cache = await caches.open('counterpart-models-v1');
+  for (const { url } of READING_MODELS) await cache.put(url, new Response());
+  expect(await storedModelBytes()).toBe(READING_MODELS.reduce((sum, { bytes }) => sum + bytes, 0));
+});

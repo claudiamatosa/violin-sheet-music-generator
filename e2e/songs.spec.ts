@@ -205,9 +205,9 @@ test('removes the downloaded audio tools', async ({ page }) => {
     await cache.put(url, new Response('model'));
   }, MODELS.beats.url);
   await toSongs(page);
-  await expect(page.getByText('Audio tools use 83 MB')).toBeVisible();
-  await page.getByRole('button', { name: 'Remove audio tools' }).click();
-  await expect(page.getByText(/Audio tools use/)).toBeHidden();
+  await expect(page.getByText('Music tools use 83 MB')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove music tools' }).click();
+  await expect(page.getByText(/Music tools use/)).toBeHidden();
   expect(await page.evaluate(() => caches.has('counterpart-models-v1'))).toBe(false);
 });
 

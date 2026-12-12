@@ -9,8 +9,8 @@ vi.mock('@/core/engine/models', () => ({ storedModelBytes: vi.fn(), removeModels
 test('says how much space the tools take, and removes them', async () => {
   vi.mocked(storedModelBytes).mockResolvedValue(263_699_053);
   const { user } = renderInApp(<AudioTools />);
-  expect(await screen.findByRole('heading', { name: 'Audio tools use 264 MB' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Remove audio tools' }));
+  expect(await screen.findByRole('heading', { name: 'Music tools use 264 MB' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Remove music tools' }));
   expect(removeModels).toHaveBeenCalledOnce();
   await waitFor(() => expect(screen.queryByRole('heading')).not.toBeInTheDocument());
 });

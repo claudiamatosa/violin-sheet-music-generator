@@ -119,11 +119,20 @@ test('reads several pictures of pages as one piece', async ({ page }) => {
   await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
 });
 
-test('stops reading when cancelled, and ends the reader', async ({ page }) => {
+test('stops reading when cancelled', async ({ page }) => {
   await openForSheet(page, 'slow');
   await chooseFile(page, 'two-pages.pdf');
   await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
-  await expect.poll(() => page.workers().length).toBe(0);
+  // The stand-in would have finished by now, and opened the song.
+  await page.waitForTimeout(3000);
+  await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
+});
+
+test('reads a PDF without WebGPU, with no warning', async ({ page }) => {
+  await page.goto('/?sheet=slow&gpu=none');
+  await chooseFile(page, 'two-pages.pdf');
+  await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
+  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
 });

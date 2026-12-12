@@ -40,6 +40,8 @@ test('reports model bytes and pages as progress', async () => {
   expect(updates).toEqual([
     { step: 'tools', done: 10, total: 40 },
     { step: 'tools', done: 40, total: 40 },
+    // Reading has started; how many pages there are is known after the first.
+    { step: 'pages', done: 0, total: 0 },
     { step: 'pages', done: 1, total: 2 },
   ]);
 });
@@ -79,4 +81,31 @@ test('closes the reader after a read, and lets a stop through as it is', async (
   });
   await expect(stopped.reader.read(files, () => {}, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
   expect(stopped.close).toHaveBeenCalled();
+});
+
+test('passes the stop on to the model download', async () => {
+  const controller = new AbortController();
+  const loadModel = vi.fn(async (_model: unknown, _onBytes: unknown, signal: AbortSignal) => {
+    controller.abort();
+    signal.throwIfAborted();
+    return new ArrayBuffer(1);
+  });
+  const createReader = async (options: { loadModel(m: unknown): Promise<ArrayBuffer> }) =>
+    options.loadModel({ bytes: 1 });
+  const reader = makeSheetReader({ createReader: createReader as never, loadModel: loadModel as never, models: [] });
+  await expect(reader.read(files, () => {}, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+  expect(loadModel).toHaveBeenCalledWith(expect.anything(), expect.anything(), controller.signal);
+});
+
+test('refuses files that are too large before downloading anything', async () => {
+  const createReader = vi.fn();
+  const reader = makeSheetReader({ createReader, loadModel: vi.fn(), models: [] });
+  const large = new File(['%PDF-'], 'large.pdf');
+  Object.defineProperty(large, 'size', { value: 300 * 1024 ** 2 });
+  const many = Array.from({ length: 201 }, (_, i) => new File(['x'], `${i}.png`));
+  for (const tooMuch of [[large], many])
+    await expect(reader.read(tooMuch, () => {}, new AbortController().signal)).rejects.toMatchObject({
+      reason: 'too-large',
+    });
+  expect(createReader).not.toHaveBeenCalled();
 });
