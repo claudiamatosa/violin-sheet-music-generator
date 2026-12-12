@@ -117,3 +117,13 @@ test('converts songs saved before scores counted in ticks', async () => {
   store.close();
   expect((await browserLibrary().open('old'))?.sheet).toEqual(sheetProject().sheet);
 });
+
+test('chooses the metronome when a kept song asks for a backing it does not have', async () => {
+  const library = browserLibrary();
+  const { backing: _, ...project } = sheetProject();
+  const alone = { ...project, id: 'alone' };
+  await library.save({ ...alone, settings: { ...alone.settings, accompaniment: 'backing' } });
+  expect((await library.open('alone'))!.settings.accompaniment).toBe('metronome');
+  await library.save(sampleProject({ id: 'both', settings: { ...alone.settings, accompaniment: 'original' } }));
+  expect((await library.open('both'))!.settings.accompaniment).toBe('original');
+});

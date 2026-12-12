@@ -3,8 +3,6 @@ import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScor
 import { TICKS_PER_QUARTER } from '@/core/score/ticks';
 import './BeatMarker.css';
 
-/** A beat, in ticks. */
-const BEAT = TICKS_PER_QUARTER;
 /** How far the band reaches past the middle of the first note, in staff line gaps. */
 const MARGIN = 1;
 
@@ -13,22 +11,24 @@ interface BeatMarkerProps {
   position: number;
   measures: DrawnMeasure[];
   anchors: Anchor[];
+  /** How long a beat is in this measure, in ticks, so the band moves with the clicks. */
+  beat?: number;
 }
 
 /** A quiet band behind the beat being played. It moves once a beat, so it can be counted from the corner of an eye. */
-export function BeatMarker({ position, measures, anchors }: BeatMarkerProps) {
+export function BeatMarker({ position, measures, anchors, beat = TICKS_PER_QUARTER }: BeatMarkerProps) {
   const measure = measures.find((m) => m.start <= position && position < m.end);
   if (!measure) return null;
-  const start = measure.start + Math.floor((position - measure.start) / BEAT) * BEAT;
+  const start = measure.start + Math.floor((position - measure.start) / beat) * beat;
   const { gap, top } = measure;
   const left = xOf(measure, anchors, start) - MARGIN * gap;
-  const end = start + BEAT;
+  const end = start + beat;
   const right = end >= measure.end ? measure.right : xOf(measure, anchors, end) - MARGIN * gap;
   return (
     <span
       className="beat-marker"
       data-testid="beat-marker"
-      data-beat={(start - measure.start) / BEAT + 1}
+      data-beat={(start - measure.start) / beat + 1}
       style={{ left, width: Math.max(gap, right - left), top: top - gap, height: 6 * gap }}
     />
   );

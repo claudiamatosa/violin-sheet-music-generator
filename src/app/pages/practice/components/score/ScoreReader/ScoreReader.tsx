@@ -2,6 +2,7 @@ import { ScoreHistory } from '@/app/components/score/ScoreHistory/ScoreHistory';
 import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
 import { ScoreView } from '@/app/components/score/ScoreView/ScoreView';
 import { useOpenProject } from '@/core/project/projectStore';
+import { beatAt } from '@/core/score/bars';
 import { Badge } from '@/design-system/components/feedback/Badge/Badge';
 import { keyName, useT } from '@/i18n/useT';
 import { formatTime } from '@/shared/format';
@@ -31,7 +32,7 @@ export function ScoreReader({ position, playing }: { position?: number; playing?
             musicXml={musicXml}
             label={t('practice.scoreLabel', { title })}
             position={position}
-            showBeat={playing}
+            beat={playing && position !== undefined ? beatAt(score, position) : undefined}
           />
         </ScorePaper>
       </section>

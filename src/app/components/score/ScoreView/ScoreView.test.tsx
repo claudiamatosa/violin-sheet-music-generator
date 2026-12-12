@@ -118,14 +118,14 @@ test('highlights only the note being played', async () => {
 });
 
 test('marks the beat only while playing', async () => {
-  const view = (showBeat: boolean) => (
-    <ScoreView musicXml="<xml/>" label="Full score" position={5 * 240} showBeat={showBeat} />
-  );
-  const { rerender } = render(view(false));
+  const view = (beat?: number) => <ScoreView musicXml="<xml/>" label="Full score" position={5 * 240} beat={beat} />;
+  const { rerender } = render(view());
   await resize(800);
   expect(screen.queryByTestId('beat-marker')).not.toBeInTheDocument();
-  rerender(view(true));
+  rerender(view(960));
   expect(screen.getByTestId('beat-marker')).toHaveAttribute('data-beat', '2');
+  rerender(view(480));
+  expect(screen.getByTestId('beat-marker')).toHaveAttribute('data-beat', '3');
 });
 
 test.each([

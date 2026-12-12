@@ -1,5 +1,5 @@
 import { button, changes, panel, score } from './editor';
-import { chooseFile, openApp, saved, toSongs } from './helpers';
+import { chooseFile, openApp, recordText, saved, toSongs } from './helpers';
 import { expect, type Page, test } from './test';
 
 /** A triplet, an acciaccatura, and a change from 4/4 to 3/8 and back. */
@@ -78,4 +78,13 @@ test('opens a song saved before scores counted in ticks', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: /Winter Song/ })).toBeVisible();
   await page.locator('.vf-note').first().waitFor();
   await expect(page.getByText('8 measures', { exact: false }).first()).toBeVisible();
+});
+
+test('marks the beats of each time signature while playing', async ({ page }) => {
+  await openWaltz(page);
+  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  const beats = await recordText(page, '.beat-marker', 'data-beat');
+  await page.getByRole('button', { name: 'Play' }).click();
+  // 4/4, two measures of 3/8, and 4/4 again.
+  await expect.poll(async () => (await beats()).join(''), { timeout: 15_000 }).toMatch(/^12341231231234/);
 });

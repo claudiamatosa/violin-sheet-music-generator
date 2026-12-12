@@ -17,8 +17,8 @@ interface ScoreViewProps {
   expectHeight?: (width: number) => number;
   /** Written position in sixteenths; the note sounding there is highlighted and kept in view. */
   position?: number;
-  /** Also mark the beat at that position. */
-  showBeat?: boolean;
+  /** Also mark the beat at that position: how long a beat is there, in ticks. */
+  beat?: number;
 }
 
 export function ScoreView({
@@ -29,7 +29,7 @@ export function ScoreView({
   centred,
   expectHeight,
   position,
-  showBeat,
+  beat,
 }: ScoreViewProps) {
   const { host, drawn } = useDrawnScore(musicXml, { firstBar, lastBar, centred, expectHeight });
   const canvas = useRef<HTMLDivElement>(null);
@@ -48,8 +48,8 @@ export function ScoreView({
   return (
     <div ref={canvas} className="score-canvas" role="img" aria-label={label}>
       <div ref={host} className="score-view" />
-      {showBeat && position !== undefined && (
-        <BeatMarker position={position} measures={drawn.measures} anchors={anchors} />
+      {beat !== undefined && position !== undefined && (
+        <BeatMarker position={position} measures={drawn.measures} anchors={anchors} beat={beat} />
       )}
     </div>
   );

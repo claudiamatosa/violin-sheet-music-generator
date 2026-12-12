@@ -42,6 +42,10 @@ const isCompound = ({ beats, beatType }: Pick<Meter, 'beats' | 'beatType'>) =>
 export const clickLength = (meter: Pick<Meter, 'beats' | 'beatType'>) =>
   isCompound(meter) ? (3 * WHOLE) / meter.beatType : WHOLE / meter.beatType;
 
+/** The same for the bar a position is in. */
+export const beatAt = (score: Pick<Score, 'meters' | 'measures'>, position: number) =>
+  clickLength(meterAt(score, measureAt(score, position)));
+
 /** Quarter notes in a bar of the first time signature, where one number has to stand for the whole score. */
 export const firstBeatsPerBar = (score: Meters) => barLength(score.meters[0]) / TICKS_PER_QUARTER;
 

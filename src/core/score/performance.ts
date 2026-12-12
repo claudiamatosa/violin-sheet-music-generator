@@ -69,14 +69,24 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
   // A score in the recording's own beat keeps the recording's clicks, as it always had. Others click per bar.
   const [first] = score.meters;
   const clicksFromGrid = score.meters.length === 1 && first.beatType === 4 && first.beats === grid.beatsPerBar;
-  for (const part of parts) {
+  for (const [i, part] of parts.entries()) {
+    // After a jump, the note before is another one, so grace notes there take their time from their own note.
+    const isJump = parts[i - 1]?.end !== part.start;
     const time = (position: number) => part.at + secondsAt(grid, position) - part.from;
     for (const note of sounding) {
       const end = endOf(note);
       if (end <= part.start || note.start >= part.end) continue;
       const held = end === part.end ? (pauses.find((p) => p.at === end)?.hold ?? 0) : 0;
+      let from = Math.max(note.start, part.start);
+      if (isJump && note.start === part.start && note.graces) {
+        const each = Math.min(note.graces[0].length, note.length / 3 / note.graces.length);
+        for (const grace of note.graces) {
+          notes.push({ start: time(from), end: time(from + each), midi: grace.midi });
+          from += each;
+        }
+      }
       notes.push({
-        start: time(Math.max(note.start, part.start)),
+        start: time(from),
         end: time(Math.min(end, part.end)) + held,
         midi: note.midi,
       });
@@ -174,12 +184,21 @@ function clicksIn(score: Score, part: Part) {
 /** A 32nd, in ticks: the time a grace note takes from the note before it. An acciaccatura takes half. */
 const GRACE = 120;
 
+interface Sound {
+  start: number;
+  length: number;
+  midi: number;
+  /** The grace notes just before this one, for when the music jumps straight to it. */
+  graces?: Sound[];
+}
+
 /** Notes as they sound, with grace notes just before their note, taking their time from the note before. */
-function withGraces(notes: WrittenNote[]): { start: number; length: number; midi: number }[] {
-  const out: { start: number; length: number; midi: number }[] = [];
+function withGraces(notes: WrittenNote[]): Sound[] {
+  const out: Sound[] = [];
   for (const note of notes) {
     const graces = note.graces ?? [];
     let { start, length } = note;
+    let leading: Sound[] | undefined;
     if (graces.length) {
       const before = out.at(-1);
       const touching = before && endOf(before) === note.start;
@@ -191,14 +210,15 @@ function withGraces(notes: WrittenNote[]): { start: number; length: number; midi
       const graceLength = Math.min(each, room / graces.length);
       const from = fromNote ? note.start : note.start - graceLength * graces.length;
       if (touching) before.length = from - before.start;
-      for (const [i, grace] of graces.entries())
-        out.push({ start: from + i * graceLength, length: graceLength, midi: grace.midi });
+      const sounds = graces.map(({ midi }, i) => ({ start: from + i * graceLength, length: graceLength, midi }));
+      out.push(...sounds);
+      if (!fromNote) leading = sounds;
       if (fromNote) {
         start += graceLength * graces.length;
         length -= graceLength * graces.length;
       }
     }
-    out.push({ start, length, midi: note.midi });
+    out.push({ start, length, midi: note.midi, ...(leading && { graces: leading }) });
   }
   return out;
 }

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { mixedMeters } from '@/test/projects';
-import { barFinder, barLength, barStart, clickLength, measureAt, meterAt, totalLength } from './bars';
+import { barFinder, barLength, barStart, beatAt, clickLength, measureAt, meterAt, totalLength } from './bars';
 import { SIXTEENTH, TICKS_PER_QUARTER, WHOLE } from './ticks';
 
 test('counts in ticks', () => {
@@ -37,4 +37,16 @@ test('finds bars by halves the same way', () => {
   const score = mixedMeters();
   const find = barFinder(score);
   for (let p = -10; p < totalLength(score) + 2000; p += 60) expect(find(p), String(p)).toBe(measureAt(score, p));
+});
+
+test('gives the beat of the bar a position is in', () => {
+  const score = {
+    meters: [
+      { measure: 0, beats: 4, beatType: 4 as const },
+      { measure: 1, beats: 6, beatType: 8 as const },
+      { measure: 2, beats: 3, beatType: 8 as const },
+    ],
+    measures: 3,
+  };
+  expect([0, 3840, 3840 + 2880].map((position) => beatAt(score, position))).toEqual([960, 1440, 480]);
 });

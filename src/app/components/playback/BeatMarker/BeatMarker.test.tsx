@@ -43,3 +43,20 @@ test('divides an empty measure equally', () => {
 test('disappears outside the score', () => {
   expect(marker(99 * S)).toBeNull();
 });
+
+test('moves with the clicks of the time signature', () => {
+  const count = (end: number, beat: number) => {
+    const seen = new Set<string>();
+    for (let position = 0; position < end; position += S) {
+      const bar = [{ ...measures[0], end }];
+      const { unmount } = render(<BeatMarker position={position} measures={bar} anchors={[]} beat={beat} />);
+      seen.add(screen.getByTestId('beat-marker').dataset.beat!);
+      unmount();
+    }
+    return [...seen];
+  };
+  // 6/8 in two dotted quarters, 3/8 in three eighths, 2/2 in two halves.
+  expect(count(12 * S, 6 * S)).toEqual(['1', '2']);
+  expect(count(6 * S, 2 * S)).toEqual(['1', '2', '3']);
+  expect(count(16 * S, 8 * S)).toEqual(['1', '2']);
+});

@@ -2,6 +2,8 @@ import { EngineError } from '@/core/engine/types';
 import { SAMPLE_RATE, type Stereo } from './types';
 
 export const MAX_SECONDS = 10 * 60;
+/** The longest a saved song can be: sheet music ends with up to a beat and time for the last notes to ring. */
+export const LONGEST_SAVED = MAX_SECONDS + 5;
 
 export async function decodeSong(bytes: ArrayBuffer): Promise<Stereo> {
   let audio: AudioBuffer;

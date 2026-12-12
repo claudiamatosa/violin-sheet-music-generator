@@ -1,4 +1,4 @@
-import { MAX_SECONDS } from '@/core/audio/decode';
+import { LONGEST_SAVED, MAX_SECONDS } from '@/core/audio/decode';
 import { barFinder, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import { DIFFICULTIES, makeScore } from '@/core/score/score';
@@ -90,7 +90,7 @@ export function readDetails(value: unknown): Details {
   return {
     title: text(song.title),
     fileName: text(song.fileName),
-    duration: number(song.duration, 0, MAX_SECONDS + 1),
+    duration: number(song.duration, 0, LONGEST_SAVED),
     melody,
     grid,
     settings: {

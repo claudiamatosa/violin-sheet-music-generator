@@ -152,3 +152,35 @@ test('grace notes before the first note take their time from it', () => {
     [62, 0.0625, 0.5],
   ]);
 });
+
+test('grace notes before the first note of a repeat are heard every time', () => {
+  const notes = [
+    { start: 0, length: 3840, midi: 60 },
+    { start: 3840, length: 3840, midi: 62, graces: [{ midi: 64 }, { midi: 65 }] },
+  ];
+  const s = mixedMeters({
+    notes,
+    meters: [{ measure: 0, beats: 4, beatType: 4 }],
+    measures: 2,
+    signs: { 1: ['repeat-start', 'repeat-end'] },
+  });
+  expect(perform(s, even(s), 4, true).notes.map((n) => [n.midi, n.start, n.end])).toEqual([
+    [60, 0, 1.875],
+    [64, 1.875, 1.9375],
+    [65, 1.9375, 2],
+    [62, 2, 4],
+    // Going back, the note before is another one: the time comes from the note the grace notes lead to.
+    [64, 4, 4.0625],
+    [65, 4.0625, 4.125],
+    [62, 4.125, 6],
+  ]);
+});
+
+test('grace notes after a pause are heard once', () => {
+  const notes = [
+    { start: 0, length: 1920, midi: 60, marks: ['hold' as const] },
+    { start: 1920, length: 1920, midi: 62, graces: [{ midi: 64 }] },
+  ];
+  const s = mixedMeters({ notes, meters: [{ measure: 0, beats: 4, beatType: 4 }], measures: 1 });
+  expect(perform(s, even(s), 2, true).notes.filter((n) => n.midi === 64)).toHaveLength(1);
+});
