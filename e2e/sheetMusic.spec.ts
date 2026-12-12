@@ -15,7 +15,7 @@ test('opens sheet music straight on review', async ({ page }) => {
 
 test('practises with the piano and the metronome', async ({ page }) => {
   await reachSheetReview(page);
-  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' })).toBeVisible();
   await expect(page.getByRole('radio')).toHaveCount(4);
   await expect(page.getByRole('radio', { name: 'Backing + metronome' })).toBeChecked();
@@ -30,7 +30,7 @@ test('practises with the piano and the metronome', async ({ page }) => {
 test('edits a song from sheet music', async ({ page }) => {
   test.skip(test.info().project.name === 'phone', 'The editor needs a bigger screen.');
   await reachSheetReview(page);
-  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit score' }).click();
+  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit', exact: true }).click();
   await page.locator('.vf-note').first().waitFor();
   await expect(page.getByRole('radio', { name: 'Beginner' })).toHaveCount(0);
   await score(page).focus();
@@ -44,7 +44,7 @@ test('edits a song from sheet music', async ({ page }) => {
 
 test('exports the violin part and the piano backing', async ({ page }) => {
   await reachSheetReview(page);
-  const xml = await download(page, 'MusicXML');
+  const xml = await download(page, 'Download MusicXML');
   expect(xml.bytes.toString()).toContain('<step>F</step>');
   const backing = await download(page, /^Cleaned backing WAV$/);
   expect(backing.name).toMatch(/\.wav$/);
@@ -56,7 +56,7 @@ test('offers the metronome when the music has no piano part', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Metronome' })).toBeVisible();
   await expect(page.getByText('This sheet music has no piano part, so there is no backing track.')).toBeVisible();
   await expect(page.getByRole('button', { name: /WAV$/ })).toHaveCount(1);
-  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Metronome only' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Cleaned backing' })).toHaveCount(0);
 });

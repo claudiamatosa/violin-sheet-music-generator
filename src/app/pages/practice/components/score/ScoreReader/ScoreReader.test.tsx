@@ -10,6 +10,8 @@ test('shows the whole score in an area the keyboard can scroll', () => {
   expect(reader).toHaveTextContent('Beginner');
   expect(reader).toHaveTextContent('8 measures · 0:16');
   expect(screen.getByRole('region', { name: 'Score, scrollable' })).toHaveAttribute('tabindex', '0');
+  // Changes are undone and reset in Edit.
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Full violin score for Winter Song' })).toBeInTheDocument();
 });
 

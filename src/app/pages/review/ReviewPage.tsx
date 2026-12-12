@@ -1,5 +1,4 @@
 import { AppShell } from '@/app/components/layout/AppShell/AppShell';
-import { NewSongLink } from '@/app/components/navigation/NewSongLink/NewSongLink';
 import { useSongRename } from '@/app/hooks/useSongRename';
 import { useOpenProject } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
@@ -17,7 +16,6 @@ export function ReviewPage() {
       withSong
       breadcrumb={title}
       songCrumb
-      headerAction={<NewSongLink />}
       eyebrow={t('review.eyebrow')}
       title={title}
       songTitle

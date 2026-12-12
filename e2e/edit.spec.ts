@@ -1,5 +1,5 @@
 import { button, changes, note, panel, score } from './editor';
-import { download, openApp, reachEditor, reachReview, SAVE_FILE, saved } from './helpers';
+import { download, openApp, reachEditor, reachReview, SAVE_FILE, saved, toReview } from './helpers';
 import { expect, test } from './test';
 
 test('drags a note to a new pitch, then undoes and redoes it', async ({ page }) => {
@@ -72,9 +72,9 @@ test('adds symbols, which reach the score and its exports', async ({ page }) => 
   await expect(page.locator('.score-view').getByText('//')).toBeVisible();
   await button(page, 'End later').click();
   await expect(panel(page)).toContainText('Slur ends onMeasure 1 · Beat 3');
-  await page.getByRole('link', { name: 'Back to review' }).click();
+  await toReview(page);
   await expect(page.getByText('8 changes')).toBeVisible();
-  const xml = (await download(page, 'MusicXML')).bytes.toString();
+  const xml = (await download(page, 'Download MusicXML')).bytes.toString();
   for (const tag of ['fermata', 'caesura', 'up-bow', 'fingering', 'dynamics', 'slur', 'wedge'])
     expect(xml).toContain(`<${tag}`);
   expect((await download(page, 'Download PDF')).bytes.length).toBeGreaterThan(5000);
@@ -102,19 +102,22 @@ test('keeps separate changes for each difficulty', async ({ page }) => {
   await expect(changes(page)).toHaveText('1 change');
 });
 
-test('resets to the generated score from review, and can undo that', async ({ page }) => {
+test('resets to the generated score from review, and can undo that in Edit', async ({ page }) => {
   await reachEditor(page);
   await score(page).press('ArrowRight');
   await score(page).press('Delete');
-  await page.getByRole('link', { name: 'Back to review' }).click();
+  await toReview(page);
   await button(page, 'Reset score').click();
   await page.keyboard.press('Escape');
   await expect(page.getByText('1 change', { exact: true })).toBeVisible();
   await button(page, 'Reset score').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Reset score' }).click();
   await expect(page.getByText('As generated')).toBeVisible();
+  // Undo belongs to Edit.
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+  await page.getByRole('main').getByRole('link', { name: 'Edit', exact: true }).click();
   await button(page, 'Undo').click();
-  await expect(page.getByText('1 change', { exact: true })).toBeVisible();
+  await expect(changes(page)).toHaveText('1 change');
 });
 
 test('saves changes in the file', async ({ page }) => {
@@ -127,6 +130,7 @@ test('saves changes in the file', async ({ page }) => {
     .getByLabel('Open saved project')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+  await toReview(page);
   await expect(page.getByText('1 change', { exact: true })).toBeVisible();
 });
 
@@ -167,7 +171,7 @@ test('renames the song without losing the selection, changes or playback', async
 test('works by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Needs a touch screen');
   await reachReview(page);
-  await page.getByRole('link', { name: 'Edit score' }).first().tap();
+  await page.getByRole('link', { name: 'Edit', exact: true }).first().tap();
   await page.locator('.vf-note').first().waitFor();
   const { x, y } = await note(page, 2);
   await page.touchscreen.tap(x, y);
@@ -226,8 +230,8 @@ test('adds repeats, endings and jumps, which reach the exports', async ({ page }
   await page.reload();
   await expect(changes(page)).toHaveText('9 changes');
   await page.locator('.vf-note').first().waitFor();
-  await page.getByRole('link', { name: 'Back to review' }).click();
-  const xml = (await download(page, 'MusicXML')).bytes.toString();
+  await toReview(page);
+  const xml = (await download(page, 'Download MusicXML')).bytes.toString();
   for (const part of ['direction="forward"', 'direction="backward"', '<ending number="2"', '<segno/>', '<coda/>'])
     expect(xml).toContain(part);
   expect((await download(page, 'Download PDF')).bytes.length).toBeGreaterThan(5000);
@@ -246,11 +250,11 @@ test('rearranges the backing track to follow a repeat', async ({ page }) => {
   await page.getByRole('slider', { name: 'Position' }).fill('3');
   await expect(page.getByTestId('measure')).toContainText('Measure 1 of 6 · Beat 3');
 
-  await page.getByRole('link', { name: 'Back to review' }).click();
+  await toReview(page);
   const seconds = async () => ((await download(page, 'Cleaned backing WAV')).bytes.length - 44) / 4 / 44100;
   expect(await seconds()).toBeCloseTo(14, 0);
   await page.reload();
-  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await page.getByRole('switch', { name: 'Match backing to score' }).click();
   await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:12$/);
 });

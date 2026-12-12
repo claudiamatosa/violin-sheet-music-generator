@@ -1,4 +1,4 @@
-import { reachPractice, recordText } from './helpers';
+import { reachPractice, recordText, toReview } from './helpers';
 import { expect, test } from './test';
 
 test('follows the written notes during playback', async ({ page }) => {
@@ -45,9 +45,9 @@ test('turns note following off', async ({ page }) => {
 
 test('keeps the difficulty when going back to review', async ({ page }) => {
   await reachPractice(page);
-  await page.getByRole('link', { name: 'Back to review' }).click();
+  await toReview(page);
   await page.getByRole('radio', { name: 'Intermediate' }).check({ force: true });
-  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await expect(page.getByTestId('difficulty')).toHaveText('Intermediate');
 });
 
@@ -66,7 +66,7 @@ test('spreads beats evenly through empty measures, even when they are joined', a
   test.skip(isMobile, 'Phones cannot empty a measure');
   await reachPractice(page);
   const workflow = page.getByRole('navigation', { name: 'Workflow' });
-  await workflow.getByRole('link', { name: 'Edit score' }).click();
+  await workflow.getByRole('link', { name: 'Edit', exact: true }).click();
   await page.locator('.vf-note').first().waitFor();
   const score = page.getByRole('application');
   await score.focus();
@@ -98,7 +98,7 @@ test('spreads beats evenly through empty measures, even when they are joined', a
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   expectEven(await bands(4));
   // Practice joins the two empty measures into one long rest.
-  await workflow.getByRole('link', { name: 'Practice score' }).click();
+  await workflow.getByRole('link', { name: 'Practice', exact: true }).click();
   await page.locator('.vf-note').first().waitFor();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   expectEven(await bands(8));

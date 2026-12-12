@@ -25,18 +25,6 @@
   text-transform: uppercase;
 }
 
-.next-step {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  font: var(--type-body-compact);
-}
-
-.next-step .tile {
-  min-width: 30px;
-  min-height: 30px;
-}
-
 .recent {
   display: grid;
   gap: var(--space-12);

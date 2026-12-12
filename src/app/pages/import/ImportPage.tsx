@@ -14,7 +14,6 @@ import { FileButton } from '@/design-system/components/actions/FileButton/FileBu
 import { Badge } from '@/design-system/components/feedback/Badge/Badge';
 import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
 import { Notice } from '@/design-system/components/feedback/Notice/Notice';
-import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { useT } from '@/i18n/useT';
 import './ImportPage.css';
 
@@ -142,12 +141,6 @@ export function ImportPage() {
             ) : (
               <DropZone onFiles={(f) => void importFiles(f)} />
             )}
-            <p className="next-step">
-              <span className="tile">
-                <Icon name="arrow" />
-              </span>
-              {t('import.next')}
-            </p>
           </section>
           {songs && songs.length > 0 && (
             <section className="recent">

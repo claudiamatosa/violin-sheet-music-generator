@@ -1,10 +1,10 @@
 import { screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { renderInApp } from '@/test/renderInApp';
-import { NewSongLink } from './NewSongLink';
+import { NewScoreLink } from './NewScoreLink';
 
-test('leads to adding a song', async () => {
-  const { user, path } = renderInApp(<NewSongLink />, { path: '/songs' });
-  await user.click(screen.getByRole('link', { name: 'New song' }));
+test('leads to making another score', async () => {
+  const { user, path } = renderInApp(<NewScoreLink />, { path: '/songs' });
+  await user.click(screen.getByRole('link', { name: 'New score' }));
   expect(path()).toBe('/');
 });

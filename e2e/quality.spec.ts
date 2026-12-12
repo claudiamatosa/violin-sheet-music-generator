@@ -61,7 +61,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   'no piano part': (page) => reachSheetReview(page, 'violin-only.musicxml'),
   'metronome practice': async (page) => {
     await reachSheetReview(page);
-    await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
     await page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' }).waitFor();
   },
   'no music': async (page) => {
@@ -122,7 +122,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await chooseFile(page, 'exact-rhythm.musicxml');
     await page.getByRole('heading', { level: 1, name: 'Triplet Waltz' }).waitFor();
     if (test.info().project.name === 'phone') return;
-    await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit score' }).click();
+    await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit', exact: true }).click();
     await page.locator('.vf-note').first().waitFor();
     await page.getByRole('application').press('ArrowRight');
     await page.getByRole('button', { name: 'Remove triplet' }).waitFor();
@@ -130,7 +130,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   editor: async (page) => {
     if (test.info().project.name !== 'phone') return chooseFirstNote(page);
     await reachReview(page);
-    await page.getByRole('link', { name: 'Edit score' }).click();
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
     await page.getByText('Editing needs a bigger screen').waitFor();
   },
 };

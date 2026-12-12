@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect } from 'react';
 import { Link } from 'react-router';
+import { NewScoreLink } from '@/app/components/navigation/NewScoreLink/NewScoreLink';
 import { SongsLink } from '@/app/components/navigation/SongsLink/SongsLink';
 import { WorkflowNav } from '@/app/components/navigation/WorkflowNav/WorkflowNav';
 import { FileActions } from '@/app/components/saving/FileActions/FileActions';
@@ -17,7 +18,6 @@ interface AppShellProps {
   breadcrumb?: string;
   /** The breadcrumb is the song's own name. */
   songCrumb?: boolean;
-  headerAction?: ReactNode;
   eyebrow: string;
   title: string;
   /** The title is the song's own name. */
@@ -39,7 +39,6 @@ export function AppShell({
   withSong = false,
   breadcrumb,
   songCrumb,
-  headerAction,
   eyebrow,
   title,
   songTitle,
@@ -87,7 +86,7 @@ export function AppShell({
           </nav>
           <div className="workspace__actions">
             {!actionsInHeading && <FileActions song={withSong} />}
-            {headerAction}
+            <NewScoreLink />
           </div>
         </header>
         <main id="content" tabIndex={-1}>

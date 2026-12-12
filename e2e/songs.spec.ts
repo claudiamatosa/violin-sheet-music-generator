@@ -12,6 +12,7 @@ import {
   SAVE_FILE,
   saved,
   shrunk,
+  toReview,
   toSongs,
 } from './helpers';
 import { expect, type Page, test } from './test';
@@ -55,7 +56,7 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
   await page
     .getByLabel('Open saved project')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
-  await page.getByRole('link', { name: 'Back to review' }).click();
+  await toReview(page);
   expectSame(await tracks(page));
   await shrunk(page, browserName);
   await page.getByRole('radio', { name: 'Original mix' }).check({ force: true });
@@ -120,7 +121,7 @@ test('makes a song from before smaller when it is opened, with the sound at the 
     for (const [i, { bytes }] of (await keptRecordings(page)).entries())
       expect(bytes).toBeLessThan(before[i].bytes / 5);
   await page.reload();
-  await page.getByRole('link', { name: 'Back to review' }).click();
+  await toReview(page);
   const { bytes } = await download(page, 'Cleaned backing WAV');
   let first = 44;
   while (Math.abs(bytes.readInt16LE(first)) < 3000) first += 4;
@@ -150,7 +151,7 @@ test('remembers the place in a practice', async ({ page }) => {
 
 test('opens, renames and deletes earlier songs', async ({ page }) => {
   await reachReview(page);
-  await page.getByRole('link', { name: 'New song' }).click();
+  await page.getByRole('link', { name: 'New score' }).click();
   await chooseFile(page, 'tone.wav');
   await expect(page.getByText('Ready to export')).toBeVisible();
   await toSongs(page);
@@ -198,7 +199,7 @@ test.describe('with a full disk', { tag: '@chrome' }, () => {
   test('says when there is no room, and saves once there is', async ({ page }) => {
     await reachReview(page);
     await saved(page);
-    await page.getByRole('link', { name: 'New song' }).click();
+    await page.getByRole('link', { name: 'New score' }).click();
     await page.evaluate(() => {
       const { put } = IDBObjectStore.prototype;
       Object.assign(window, { makeRoom: () => Object.assign(IDBObjectStore.prototype, { put }) });
@@ -293,7 +294,7 @@ test('shows two songs without mixing them up', async ({ page }) => {
   await page.getByRole('radio', { name: 'Expert' }).check({ force: true });
   await saved(page);
   const first = page.url();
-  await page.getByRole('link', { name: 'New song' }).click();
+  await page.getByRole('link', { name: 'New score' }).click();
   await chooseFile(page, 'tone.wav');
   await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Beginner' })).toBeChecked();
@@ -320,7 +321,7 @@ test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
     await alert.getByRole('button', { name: 'Save to computer' }).click();
     expect((await started).suggestedFilename()).toBe('northbound.counterpoint');
 
-    await page.getByRole('link', { name: 'New song' }).click();
+    await page.getByRole('link', { name: 'New score' }).click();
     const questions: string[] = [];
     page.once('dialog', (dialog) => {
       questions.push(dialog.message());

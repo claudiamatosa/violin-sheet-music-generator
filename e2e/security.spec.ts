@@ -40,7 +40,7 @@ test('shows code in a song’s name as plain words', async ({ page }) => {
     .getByLabel('Choose a file')
     .setInputFiles({ name: `${name}.mp3`, mimeType: 'audio/mpeg', buffer: readFileSync(fixture('northbound.mp3')) });
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-  const xml = (await download(page, 'MusicXML')).bytes.toString();
+  const xml = (await download(page, 'Download MusicXML')).bytes.toString();
   expect(xml).not.toContain('<img');
   expect((await download(page, 'Download PDF')).name).toBe('img-src-x-onerror-alert-1-beginner.pdf');
 });
@@ -84,7 +84,7 @@ test('accepts a good song after a bad one', async ({ page }) => {
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByLabel('Choose another file').setInputFiles(fixture('tone.wav'));
   await expect(page.getByText('Ready to export')).toBeVisible();
-  await page.getByRole('link', { name: 'New song' }).click();
+  await page.getByRole('link', { name: 'New score' }).click();
   await chooseFile(page);
   await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
 });

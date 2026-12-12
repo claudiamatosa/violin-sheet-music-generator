@@ -1,5 +1,5 @@
 import { button, changes, note, panel, score } from './editor';
-import { download, reachEditor } from './helpers';
+import { download, reachEditor, toReview } from './helpers';
 import { expect, type Page, test } from './test';
 
 const isOn = (page: Page, name: string) => expect(button(page, name)).toHaveAttribute('aria-pressed', 'true');
@@ -238,8 +238,8 @@ test('plays jumps and a coda in the order they are written', async ({ page }) =>
   await choose(page, 4);
   await expect(panel(page)).toContainText('Measure 3');
   await button(page, 'Coda').click();
-  await page.getByRole('link', { name: 'Back to review' }).click();
-  await page.getByRole('main').getByRole('link', { name: 'Practice score' }).click();
+  await toReview(page);
+  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await page.getByRole('switch', { name: 'Match backing to score' }).click();
   // Measures 1, 2, 1 again, then 3 to the end: one measure, or two seconds, more than the recording.
   await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:14$/);
@@ -266,7 +266,7 @@ test('exports the notes as they were changed', async ({ page }) => {
   await reachEditor(page);
   await choose(page);
   await button(page, 'Sharp').click();
-  await page.getByRole('link', { name: 'Back to review' }).click();
-  const xml = (await download(page, 'MusicXML')).bytes.toString();
+  await toReview(page);
+  const xml = (await download(page, 'Download MusicXML')).bytes.toString();
   expect(xml).toContain('<pitch><step>G</step><alter>1</alter><octave>4</octave></pitch>');
 });

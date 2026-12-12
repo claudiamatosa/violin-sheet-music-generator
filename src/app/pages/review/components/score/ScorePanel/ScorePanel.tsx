@@ -1,9 +1,9 @@
 import { DifficultyChoice } from '@/app/components/score/DifficultyChoice/DifficultyChoice';
-import { ScoreHistory } from '@/app/components/score/ScoreHistory/ScoreHistory';
 import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
 import { expectedHeight } from '@/app/components/score/ScoreView/expectedHeight';
 import { ScoreView } from '@/app/components/score/ScoreView/ScoreView';
 import { OutputPanel } from '@/app/pages/review/components/layout/OutputPanel/OutputPanel';
+import { ScoreChanges } from '@/app/pages/review/components/score/ScoreChanges/ScoreChanges';
 import { ScoreExports } from '@/app/pages/review/components/score/ScoreExports/ScoreExports';
 import { songPath } from '@/app/paths';
 import { useOpenProject } from '@/core/project/projectStore';
@@ -37,19 +37,23 @@ export function ScorePanel() {
           <DifficultyChoice />
         </div>
       )}
-      <div className="practice-entry">
+      <div className="score-entry score-entry--edit">
+        <p>
+          <strong>{t('review.edit')}</strong>
+          <span>{t('review.editHint')}</span>
+        </p>
+        <ButtonLink to={songPath(project.id, 'edit')}>{t('review.editScore')}</ButtonLink>
+      </div>
+      <div className="score-entry">
         <p>
           <strong>{t('review.practice')}</strong>
           <span>{t('review.practiceDetails', { measures: score.measures, time: formatTime(project.duration) })}</span>
         </p>
-        <span className="practice-entry__edit">
-          <ButtonLink to={songPath(project.id, 'edit')}>{t('review.editScore')}</ButtonLink>
-        </span>
         <ButtonLink appearance="primary" to={songPath(project.id, 'practice')}>
           {t('review.openScore')} <span aria-hidden="true">→</span>
         </ButtonLink>
       </div>
-      <ScoreHistory />
+      <ScoreChanges />
       <ScorePaper
         title={project.title}
         part={t('score.solo')}

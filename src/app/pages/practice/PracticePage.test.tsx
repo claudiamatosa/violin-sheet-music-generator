@@ -55,12 +55,12 @@ test('remembers the place that was reached', () => {
   expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ position: 7 });
 });
 
-test('can stop following the notes, and goes back to review', async () => {
+test('can stop following the notes, and starts a new score', async () => {
   const { user, path } = renderInApp(<PracticePage />, { open: sampleOpen(), path: '/practice' });
   await user.click(screen.getByRole('switch', { name: 'Follow notes' }));
   expect(screen.getByRole('switch')).not.toBeChecked();
-  await user.click(screen.getByRole('link', { name: /Back to review/ }));
-  expect(path()).toBe('/songs/winter/review');
+  await user.click(screen.getByRole('link', { name: /New score/ }));
+  expect(path()).toBe('/');
 });
 
 test('copies no recording before one is heard', () => {

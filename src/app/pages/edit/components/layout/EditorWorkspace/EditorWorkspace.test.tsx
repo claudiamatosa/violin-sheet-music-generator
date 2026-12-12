@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 test('brings the tools, score, panels and playback together', () => {
   renderInApp(<EditorWorkspace />, { open: sampleOpen() });
-  for (const name of ['Edit score', 'Editing tools', 'No note selected', 'Playback'])
+  for (const name of ['Edit', 'Editing tools', 'No note selected', 'Playback'])
     expect(screen.getByRole('region', { name })).toBeInTheDocument();
   expect(screen.getByRole('application')).toBeInTheDocument();
 });

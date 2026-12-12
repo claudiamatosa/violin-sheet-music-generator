@@ -10,7 +10,7 @@ const step = (name: string) => screen.getByRole('link', { name });
 test('shows every step from the start, but opens them only once there is a score', () => {
   renderInApp(<WorkflowNav />);
   expect(step('Import')).toHaveAttribute('aria-current', 'step');
-  for (const name of ['Review & export', 'Edit score', 'Practice score']) {
+  for (const name of ['Review & export', 'Edit', 'Practice']) {
     expect(step(name)).toHaveAttribute('aria-disabled', 'true');
     expect(step(name)).not.toHaveAttribute('href');
   }
@@ -24,9 +24,9 @@ test('counts processing as part of import, even with an earlier song open', () =
 
 test('moves between the pages of the open song', async () => {
   const { user, path } = renderInApp(<WorkflowNav />, { path: '/songs/winter/practice', open: sampleOpen() });
-  expect(step('Practice score')).toHaveAttribute('aria-current', 'step');
+  expect(step('Practice')).toHaveAttribute('aria-current', 'step');
   expect(step('Import')).toHaveTextContent('✓');
-  await user.click(step('Edit score'));
+  await user.click(step('Edit'));
   expect(path()).toBe('/songs/winter/edit');
   await user.click(step('Review & export'));
   expect(path()).toBe('/songs/winter/review');
