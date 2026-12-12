@@ -274,3 +274,13 @@ test('never distorts the violin alone, even at the brightest', () => {
   expect(peak).toBeGreaterThan(0);
   expect(peak * 10 ** (toneStrength(BRIGHTEST) / 20)).toBeLessThan(0.9);
 });
+
+test('sends every sound through its tone and level, then one limit for all of them', async () => {
+  const { audio, player } = setUp();
+  player.setTones({ violin: 6 });
+  await player.play();
+  expect(audio.paths).toEqual([
+    ['tone', 'level', 'limit', 'speakers'],
+    ['level', 'limit', 'speakers'],
+  ]);
+});

@@ -4,7 +4,7 @@
   width: 100%;
 }
 
-.slider-row__name {
+.slider-row__heading {
   display: flex;
   justify-content: space-between;
   gap: var(--space-8);
@@ -13,9 +13,8 @@
   color: var(--text-instructions);
 }
 
-.slider-row__name strong {
+.slider-row__name {
   font-weight: 600;
-  color: inherit;
 }
 
 .slider-row__line {

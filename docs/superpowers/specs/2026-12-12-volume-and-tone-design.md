@@ -27,7 +27,7 @@
 ## How it is built
 
 - `PracticeSettings` gets two optional fields: `volumes` (violin, recording, metronome) and `tone`. `readDetails.ts` checks and copies both. The file version stays the same, as older apps ignore the new fields.
-- `Player` gets a tone for the violin track: a high-shelf filter between the source and the gain. Natural is 0 dB, which leaves the sound unchanged. The brightest setting must not distort at the starting volumes.
+- `Player` gets a tone for the violin track: a high-shelf filter between the source and the gain. Natural is 0 dB, which leaves the sound unchanged. The brightest setting must not distort at the starting volumes. All sounds meet in one limiter, which turns down only the moments that are louder than full volume.
 - `useScorePlayback` reads the levels and tone from the settings instead of fixed numbers.
 - The minus, slider and plus row in `SpeedPanel` becomes a component in `src/design-system`, used by both panels.
 - `SoundPanel` goes in `src/app/components/playback`.

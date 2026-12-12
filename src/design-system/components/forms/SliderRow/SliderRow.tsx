@@ -24,8 +24,8 @@ export function SliderRow({ label, valueText, named, less, more, min, max, step,
     <div className="slider-row">
       {/* The slider has the same name and value for screen readers. */}
       {named && (
-        <p className="slider-row__name" aria-hidden="true">
-          <strong>{label}</strong>
+        <p className="slider-row__heading" aria-hidden="true">
+          <span className="slider-row__name">{label}</span>
           <span>{valueText}</span>
         </p>
       )}

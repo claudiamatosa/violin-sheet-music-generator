@@ -55,6 +55,7 @@ export class Player {
   private buffers = new Map<string, AudioBuffer>();
   private gains = new Map<string, GainNode>();
   private filters = new Map<string, BiquadFilterNode>();
+  private limiter?: DynamicsCompressorNode;
   private sources = new Map<string, { stop: () => void }>();
   private startedAt = 0;
   private offset = 0;
@@ -166,6 +167,7 @@ export class Player {
     this.buffers.clear();
     this.gains.clear();
     this.filters.clear();
+    this.limiter = undefined;
   }
 
   /** Starts every audible track that is not playing yet, in time with the rest. */
@@ -224,11 +226,24 @@ export class Player {
     return filter;
   }
 
+  /**
+   * Where all the sounds meet. Together they can be louder than speakers can play, which crackles, so the loudest
+   * moments are turned down. Anything quieter is left exactly as it is.
+   */
+  private output() {
+    if (!this.limiter) {
+      const options = { threshold: 0, knee: 0, ratio: 20, attack: 0, release: 0.1 };
+      this.limiter = new DynamicsCompressorNode(this.context!, options);
+      this.limiter.connect(this.context!.destination);
+    }
+    return this.limiter;
+  }
+
   private gain(name: string) {
     let gain = this.gains.get(name);
     if (!gain) {
       gain = new GainNode(this.context!, { gain: this.levels[name] ?? 0 });
-      gain.connect(this.context!.destination);
+      gain.connect(this.output());
       this.gains.set(name, gain);
     }
     return gain;
