@@ -73,6 +73,8 @@
   "failure.reading-download.title": "The reading tools didn’t download",
   "failure.song-not-found.text": "It may have been deleted, or saved in another browser. If you saved it to your computer, open that file instead.",
   "failure.song-not-found.title": "That song isn’t in this browser",
+  "failure.sound.text": "The sound in this file can’t be played in this browser. Update the browser, or try another one.",
+  "failure.sound.title": "We couldn’t open that file",
   "failure.time-signature.text": "A measure can have up to 32 beats, from whole notes to 32nd notes. Try another piece, or change the time signature in a notation app.",
   "failure.time-signature.title": "We can’t use this time signature",
   "failure.too-large.text": "Choose a file under 200 MB, with at most 200 pages.",

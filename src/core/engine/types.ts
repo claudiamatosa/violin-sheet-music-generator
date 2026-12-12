@@ -42,6 +42,7 @@ export type FailureReason =
   | 'too-long'
   | 'not-practice'
   | 'newer-practice'
+  | 'sound'
   | 'reading-download'
   | 'too-large'
   | 'failed';
