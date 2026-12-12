@@ -42,7 +42,7 @@
 .button--large {
   gap: 9px;
   padding: 11px 18px;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + var(--text-larger));
 }
 
 /* Fingers need more room than a mouse pointer. */

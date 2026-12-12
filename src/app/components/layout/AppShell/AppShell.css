@@ -36,7 +36,7 @@
   align-items: center;
   gap: var(--space-10);
   font:
-    500 1.1875rem / 1.3 'Playfair Display Variable',
+    500 calc(1.1875rem + var(--text-larger)) / 1.3 'Playfair Display Variable',
     serif;
   color: var(--text-on-action);
 }
@@ -52,7 +52,7 @@
 .sidebar__heading {
   margin: 32px 9px var(--space-12);
   font:
-    600 0.625rem / 1.6 'Inter Variable',
+    600 calc(0.625rem + var(--text-larger)) / 1.6 'Inter Variable',
     sans-serif;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -74,7 +74,7 @@
   padding: var(--space-8) var(--space-36);
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface-card);
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem + var(--text-larger));
 }
 
 .workspace__header nav {
@@ -201,7 +201,7 @@ main {
   }
 
   .heading h1 {
-    font-size: 2rem;
+    font-size: calc(2rem + var(--text-larger));
   }
 
   .heading__row > .button {

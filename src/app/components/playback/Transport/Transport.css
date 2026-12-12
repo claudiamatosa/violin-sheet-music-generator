@@ -26,13 +26,13 @@ main:has(.transport) {
 
 .transport p strong {
   display: block;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem + var(--text-larger));
   color: var(--text-practice-emphasis);
 }
 
 .transport p span {
   font:
-    500 0.6875rem / 1.4 'Inter Variable',
+    500 calc(0.6875rem + var(--text-larger)) / 1.4 'Inter Variable',
     sans-serif;
   color: var(--text-playback-position);
 }

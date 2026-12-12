@@ -15,7 +15,7 @@
 
 .info-note :is(h2, h3) {
   font:
-    700 0.75rem / 1.4 'Inter Variable',
+    700 calc(0.75rem + var(--text-larger)) / 1.4 'Inter Variable',
     sans-serif;
   color: var(--text-practice-emphasis);
 }
