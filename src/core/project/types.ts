@@ -13,6 +13,12 @@ export interface PracticeSettings {
   position: number;
 }
 
+/** Recordings as they are kept: each is WAV, or Ogg Opus once compressed. */
+export interface Recordings {
+  original?: ArrayBuffer;
+  backing?: ArrayBuffer;
+}
+
 export interface Project {
   /** Its place in this browser's library, and in page addresses. */
   id: string;
@@ -28,6 +34,8 @@ export interface Project {
   original?: Stereo;
   /** The accompaniment: from the recording, or the piano part of sheet music. Missing when there is none. */
   backing?: Stereo;
+  /** The same recordings as they came compressed in a file, so they are kept as they are. */
+  compressed?: Recordings;
   settings: PracticeSettings;
   /** Changes to the score. Each difficulty has its own notes, so each keeps its own changes. */
   edits?: Partial<Record<Difficulty, ScoreHistory>>;

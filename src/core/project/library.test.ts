@@ -1,12 +1,16 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { decodeSound } from '@/core/audio/opus';
+import { decodeOwnWav } from '@/core/audio/wav';
 import { remove } from '@/core/score/edit';
 import { sampleOpen, sampleProject, sheetProject } from '@/test/projects';
 import { record } from './history';
 import { browserLibrary } from './library';
 
+vi.mock('@/core/audio/opus', async (original) => ({ ...(await original()), decodeSound: vi.fn() }));
 beforeEach(() => {
+  vi.mocked(decodeSound).mockImplementation(async (bytes) => decodeOwnWav(bytes));
   vi.stubGlobal('indexedDB', new IDBFactory());
 });
 
@@ -126,4 +130,91 @@ test('chooses the metronome when a kept song asks for a backing it does not have
   expect((await library.open('alone'))!.settings.accompaniment).toBe('metronome');
   await library.save(sampleProject({ id: 'both', settings: { ...alone.settings, accompaniment: 'original' } }));
   expect((await library.open('both'))!.settings.accompaniment).toBe('original');
+});
+
+describe('compressed recordings', () => {
+  /** Stands for a compressed recording: the library only looks at how it begins. */
+  const ogg = (length: number) => new TextEncoder().encode('OggS'.padEnd(length, '.')).buffer as ArrayBuffer;
+  const bytesOf = async (id: string) => (await browserLibrary().list()).find((song) => song.id === id)?.bytes;
+  beforeEach(() => {
+    vi.mocked(decodeSound).mockImplementation(async (bytes) => {
+      const v = bytes[0] === 'O'.charCodeAt(0) ? bytes.length / 100 : 0;
+      return v ? { left: new Float32Array([v]), right: new Float32Array([v]) } : decodeOwnWav(bytes);
+    });
+  });
+
+  test('take the place of WAV, one at a time, and the size follows', async () => {
+    const library = browserLibrary();
+    await library.save(sampleProject({ id: 'a' }));
+    expect(await bytesOf('a')).toBe(152);
+    expect(await library.shrink('a', { original: ogg(10) })).toBe(true);
+    expect(await bytesOf('a')).toBe(86);
+    const half = (await library.open('a'))!;
+    expect(half.original?.left[0]).toBeCloseTo(0.1);
+    expect(half.backing?.left[7]).toBeCloseTo(0.25, 3);
+    await library.shrink('a', { backing: ogg(20) });
+    expect(await bytesOf('a')).toBe(30);
+    expect((await library.open('a'))!.backing?.left[0]).toBeCloseTo(0.2);
+    // A later change to the song keeps the size and the recordings.
+    await library.save({ ...half, title: 'Changed' });
+    expect(await bytesOf('a')).toBe(30);
+    const sounds = (await library.sounds('a'))!;
+    expect([sounds.original?.byteLength, sounds.backing?.byteLength]).toEqual([10, 20]);
+  });
+
+  test('never replace one that is compressed already, as from another tab', async () => {
+    const library = browserLibrary();
+    await library.save(sampleProject({ id: 'a' }));
+    await library.shrink('a', { original: ogg(10) });
+    expect(await browserLibrary().shrink('a', { original: ogg(12) })).toBe(false);
+    expect((await library.sounds('a'))!.original?.byteLength).toBe(10);
+  });
+
+  test('do not bring back a deleted song, or add a recording the song does not have', async () => {
+    const library = browserLibrary();
+    await library.save(sampleProject({ id: 'a' }));
+    await library.remove('a');
+    expect(await library.shrink('a', { original: ogg(10) })).toBe(false);
+    expect(await library.list()).toEqual([]);
+    expect(await library.sounds('a')).toBeUndefined();
+    await library.save(sheetProject({ piano: false }, { id: 'violin' }));
+    expect(await library.shrink('violin', { backing: ogg(10) })).toBe(false);
+    expect((await library.open('violin'))!.backing).toBeUndefined();
+  });
+
+  test('leave the WAV when the browser has no room', async () => {
+    const library = browserLibrary();
+    await library.save(sampleProject({ id: 'a' }));
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    await expect(library.shrink('a', { original: ogg(10) })).rejects.toThrow('Full');
+    expect((await library.open('a'))!.original?.left[0]).toBeCloseTo(0.5, 3);
+    expect(await bytesOf('a')).toBe(152);
+  });
+
+  test('are kept as they come from a file', async () => {
+    const library = browserLibrary();
+    const song = sampleProject({ id: 'a', compressed: { original: ogg(10), backing: ogg(20) } });
+    await library.save(song);
+    expect(await bytesOf('a')).toBe(30);
+    const opened = (await library.open('a'))!;
+    expect(opened.original?.left[0]).toBeCloseTo(0.1);
+    expect(opened).not.toHaveProperty('compressed');
+  });
+
+  test('are out of sight for an older version of the app, which would play them as noise', async () => {
+    const library = browserLibrary();
+    await library.save(sampleProject({ id: 'a' }));
+    await library.shrink('a', { original: ogg(10), backing: ogg(20) });
+    const kept = await new Promise<Record<string, unknown>>((resolve) => {
+      const request = indexedDB.open('counterpart', 1);
+      request.onsuccess = () => {
+        const get = request.result.transaction('audio').objectStore('audio').get('a');
+        get.onsuccess = () => resolve(get.result);
+      };
+    });
+    expect(kept.original).toBeUndefined();
+    expect(kept.backing).toBeUndefined();
+  });
 });

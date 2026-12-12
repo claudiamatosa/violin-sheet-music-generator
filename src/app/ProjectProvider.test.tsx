@@ -46,6 +46,8 @@ function fakeLibrary(...songs: Project[]) {
     save: vi.fn<Library['save']>(async (song) => void kept.set(song.id, song)),
     rename: vi.fn<Library['rename']>(async (id, title) => void kept.set(id, { ...kept.get(id)!, title })),
     remove: vi.fn<Library['remove']>(async (id) => void kept.delete(id)),
+    sounds: vi.fn<Library['sounds']>(async () => undefined),
+    shrink: vi.fn<Library['shrink']>(async () => false),
   };
 }
 

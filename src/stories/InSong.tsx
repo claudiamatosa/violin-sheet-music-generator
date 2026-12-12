@@ -19,6 +19,8 @@ export function InSong({ song, children }: { song?: Partial<Project>; children: 
     save: async () => {},
     rename: async () => {},
     remove: async () => {},
+    sounds: async () => undefined,
+    shrink: async () => false,
   };
   return (
     <ProjectProvider engine={{} as Engine} reader={{} as SheetReader} library={library}>

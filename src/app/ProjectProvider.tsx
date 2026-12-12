@@ -29,6 +29,7 @@ import { sheetSong } from '@/core/project/sheetSong';
 import { isPicturedMusic, type Source } from '@/core/project/sources';
 import type { PracticeSettings, Project } from '@/core/project/types';
 import { useAutosave } from '@/core/project/useAutosave';
+import { useShrinking } from '@/core/project/useShrinking';
 import { toMusicXml } from '@/core/score/musicxml';
 import { type Cut, leavesRecording, perform } from '@/core/score/performance';
 import { isSheetMusic, readMusicXml } from '@/core/score/readMusicXml';
@@ -226,6 +227,8 @@ export function ProjectProvider({
   const readSongs = useCallback(async () => {
     setSongs(await library.list().catch(() => []));
   }, [library]);
+
+  useShrinking(library, project, saving === 'saved', readSongs);
 
   const changeHistory = (change: (history: ScoreHistory) => ScoreHistory) =>
     setProject((p) => {

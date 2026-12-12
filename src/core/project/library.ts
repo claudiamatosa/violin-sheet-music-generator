@@ -1,9 +1,10 @@
+import { decodeSound } from '@/core/audio/opus';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
-import { decodeOwnWav, encodeWav } from '@/core/audio/wav';
+import { encodeWav } from '@/core/audio/wav';
 import { withOwnAccompaniment } from './accompaniment';
 import { changeCount } from './history';
 import { inTicks } from './inTicks';
-import type { Project } from './types';
+import type { Project, Recordings } from './types';
 
 export interface SavedSong {
   id: string;
@@ -25,23 +26,39 @@ export interface Library {
   save: (project: Project) => Promise<void>;
   rename: (id: string, title: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** The recordings as they are kept. */
+  sounds: (id: string) => Promise<Recordings | undefined>;
+  /** Puts compressed recordings in the place of WAV. Says whether it did: not when the song has gone, for one. */
+  shrink: (id: string, compressed: Recordings) => Promise<boolean>;
 }
 
-type Details = Omit<Project, 'original' | 'backing'> & { changedAt: number; bytes: number };
+type Details = Omit<Project, 'original' | 'backing' | 'compressed'> & { changedAt: number; bytes: number };
 /** Songs saved since scores count in ticks have `ticks`. */
 type Saved = Details & { ticks?: true };
-/** Songs from sheet music have no original, and a backing only when there is a piano part. */
-interface Audio {
-  original?: ArrayBuffer;
-  backing?: ArrayBuffer;
+/**
+ * Songs from sheet music have no original, and a backing only when there is a piano part. Compressed recordings are in
+ * a place of their own: a tab with an older version of the app would play them as loud noise.
+ */
+interface Audio extends Recordings {
+  opus?: Recordings;
 }
+const KINDS = ['original', 'backing'] as const;
+
+const recordingsOf = ({ original, backing, opus }: Audio): Recordings => ({
+  ...((opus?.original ?? original) && { original: opus?.original ?? original }),
+  ...((opus?.backing ?? backing) && { backing: opus?.backing ?? backing }),
+});
+const sizeOf = (audio: Audio) => {
+  const { original, backing } = recordingsOf(audio);
+  return (original?.byteLength ?? 0) + (backing?.byteLength ?? 0);
+};
 
 const DETAILS = 'songs';
 const AUDIO = 'audio';
 
 /**
- * IndexedDB, because localStorage holds about 5 MB and a song's audio is often 70 MB.
- * Audio never changes, so it is kept apart and written once; details are written after every change.
+ * IndexedDB, because localStorage holds about 5 MB and the audio of a new song is often 70 MB.
+ * Audio is kept apart and written twice at most, as WAV and then compressed; details are written after every change.
  */
 export function browserLibrary(): Library {
   let database: Promise<IDBDatabase> | undefined;
@@ -110,31 +127,37 @@ export function browserLibrary(): Library {
           .sort((a, b) => b.changedAt - a.changedAt);
       }),
 
-    open: (id) =>
-      transact('readonly', async (details, audio) => {
-        const [song, sound] = await Promise.all([
-          result<Saved | undefined>(details.get(id)),
-          result<Audio | undefined>(audio.get(id)),
-        ]);
-        if (!song || !sound) return undefined;
-        // Songs saved before scores counted in ticks count in sixteenths. They are saved in ticks on their next change.
-        const { changedAt: _, bytes: __, ticks: ___, ...project } = (song.ticks ? song : inTicks(song)) as Saved;
-        return withOwnAccompaniment({
-          ...project,
-          ...(sound.original && { original: fromWav(sound.original) }),
-          ...(sound.backing && { backing: fromWav(sound.backing) }),
-        });
-      }),
+    open: async (id) => {
+      const [song, sound] = await transact('readonly', (details, audio) =>
+        Promise.all([result<Saved | undefined>(details.get(id)), result<Audio | undefined>(audio.get(id))]),
+      );
+      if (!song || !sound) return undefined;
+      const kept = recordingsOf(sound);
+      const original = kept.original && (await decodeSound(new Uint8Array(kept.original)));
+      const backing = kept.backing && (await decodeSound(new Uint8Array(kept.backing)));
+      // Songs saved before scores counted in ticks count in sixteenths. They are saved in ticks on their next change.
+      const { changedAt: _, bytes: __, ticks: ___, ...project } = (song.ticks ? song : inTicks(song)) as Saved;
+      return withOwnAccompaniment({
+        ...project,
+        ...(original && { original }),
+        ...(backing && { backing }),
+      });
+    },
 
-    save: ({ original, backing, ...project }) =>
+    save: ({ original, backing, compressed, ...project }) =>
       transact('readwrite', async (details, audio) => {
-        const bytes = wavBytes(original) + wavBytes(backing);
-        details.put({ ...project, changedAt: Date.now(), bytes, ticks: true } satisfies Saved);
-        if (await result(audio.getKey(project.id))) return;
+        const put = (bytes: number) =>
+          details.put({ ...project, changedAt: Date.now(), bytes, ticks: true } satisfies Saved);
+        if (await result(audio.getKey(project.id))) {
+          const before = await result<Details | undefined>(details.get(project.id));
+          return void (await result(put(before?.bytes ?? 0)));
+        }
         const sound: Audio = {
-          ...(original && { original: toWav(original) }),
-          ...(backing && { backing: toWav(backing) }),
+          ...(original && !compressed?.original && { original: toWav(original) }),
+          ...(backing && !compressed?.backing && { backing: toWav(backing) }),
+          ...(compressed && { opus: compressed }),
         };
+        put(sizeOf(sound));
         await result(audio.put(sound, project.id));
         // Asks the browser not to clear songs by itself when space runs low.
         void navigator.storage?.persist?.().catch(() => {});
@@ -150,6 +173,32 @@ export function browserLibrary(): Library {
       transact('readwrite', async (details, audio) => {
         await Promise.all([result(details.delete(id)), result(audio.delete(id))]);
       }),
+
+    sounds: async (id) => {
+      const sound = await transact('readonly', (_, audio) => result<Audio | undefined>(audio.get(id)));
+      return sound && recordingsOf(sound);
+    },
+
+    shrink: (id, compressed) =>
+      transact('readwrite', async (details, audio) => {
+        const [song, sound] = await Promise.all([
+          result<Details | undefined>(details.get(id)),
+          result<Audio | undefined>(audio.get(id)),
+        ]);
+        if (!song || !sound) return false;
+        const next: Audio = { ...sound, opus: { ...sound.opus } };
+        let isChanged = false;
+        for (const kind of KINDS) {
+          if (!compressed[kind] || !next[kind]) continue;
+          next.opus![kind] = compressed[kind];
+          delete next[kind];
+          isChanged = true;
+        }
+        if (!isChanged) return false;
+        await result(audio.put(next, id));
+        await result(details.put({ ...song, bytes: sizeOf(next) }));
+        return true;
+      }),
   };
 }
 
@@ -160,5 +209,3 @@ const result = <T>(request: IDBRequest<T>) =>
   });
 
 const toWav = ({ left, right }: Stereo) => encodeWav(left, right, SAMPLE_RATE);
-const fromWav = (wav: ArrayBuffer) => decodeOwnWav(new Uint8Array(wav));
-const wavBytes = (recording?: Stereo) => (recording ? 44 + recording.left.length * 4 : 0);
