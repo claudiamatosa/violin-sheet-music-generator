@@ -4,14 +4,6 @@ The remaining changes asked for on 12 December 2026, in a suggested order. Work 
 
 How to work is in `AGENTS.md`: Figma and the code change together, every change has unit and end to end tests, and the full checks run before every push. Ask before merging or pushing to `main`, as that deploys the app.
 
-## First: check on the iPhone
-
-- [ ] [#33](https://github.com/claudiamatosa/violin-sheet-music-generator/issues/33) **Reading a PDF crashes or reloads the page.** The fix is merged but not tried on a phone. Reading two pages peaked at 4.7 GB in WebKit on a Mac, and now at 1.4 GB. If a phone still closes the page, the import screen now explains it.
-  - A 4-page PDF still failed on 12 December at about 15:00, but the fix was not live yet, so that was the old version.
-  - Once the fix is live, read a one-page PDF and the same 4-page one on the iPhone, in Chrome and in DuckDuckGo. If it works, close the issue.
-  - If it still crashes, the next step is to release each model when its step ends, or run each step in a worker of its own. About 830 MB was in real use while reading, about 480 MB of it for the models and OpenCV. The work is in the homr-web repository.
-  - Related: [#22](https://github.com/claudiamatosa/violin-sheet-music-generator/issues/22), the same question for recordings.
-
 ## Small changes
 
 These need no new design decisions, and touch the same few screens.
